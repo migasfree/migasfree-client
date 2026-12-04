@@ -17,6 +17,7 @@
 Tests for server availability check functionality.
 """
 
+import subprocess
 import unittest
 from unittest.mock import MagicMock, patch
 
@@ -42,7 +43,12 @@ class TestAvailability(unittest.TestCase):
         """Test service check on Linux using 'service' command"""
         mock_run.return_value = MagicMock(returncode=0)
         self.assertTrue(_is_service_running_linux('test-service'))
-        mock_run.assert_called_with(['service', 'test-service', 'status'], capture_output=True, timeout=5)
+        mock_run.assert_called_with(
+            ['service', 'test-service', 'status'],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            timeout=5,
+        )
 
     @patch('subprocess.run')
     def test_is_service_running_linux_systemctl(self, mock_run):
@@ -54,10 +60,10 @@ class TestAvailability(unittest.TestCase):
     @patch('subprocess.run')
     def test_is_service_running_windows(self, mock_run):
         """Test service check on Windows using 'sc query'"""
-        mock_run.return_value = MagicMock(stdout='STATE : 4 RUNNING')
+        mock_run.return_value = MagicMock(stdout=b'STATE : 4 RUNNING')
         self.assertTrue(_is_service_running_windows('test-service'))
 
-        mock_run.return_value = MagicMock(stdout='STATE : 1 STOPPED')
+        mock_run.return_value = MagicMock(stdout=b'STATE : 1 STOPPED')
         self.assertFalse(_is_service_running_windows('test-service'))
 
     @patch('migasfree_client.availability._is_service_running', return_value=True)

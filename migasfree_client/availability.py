@@ -50,7 +50,8 @@ def _is_service_running_linux(service_name):
     try:
         result = subprocess.run(
             ['service', service_name, 'status'],
-            capture_output=True,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
             timeout=5,
         )
         # 'service' returns 0 if running, non-zero otherwise
@@ -69,7 +70,8 @@ def _is_service_running_linux(service_name):
     try:
         result = subprocess.run(
             ['systemctl', 'is-active', '--quiet', service_name],
-            capture_output=True,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
             timeout=5,
         )
         is_running = result.returncode == 0
@@ -87,7 +89,8 @@ def _is_service_running_linux(service_name):
     try:
         result = subprocess.run(
             ['rc-service', service_name, 'status'],
-            capture_output=True,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
             timeout=5,
         )
         # rc-service returns 0 if running
@@ -120,12 +123,17 @@ def _is_service_running_windows(service_name):
     try:
         result = subprocess.run(
             ['sc', 'query', service_name],
-            capture_output=True,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
             timeout=5,
-            text=True,
+        )
+        stdout = (
+            result.stdout.decode('utf-8', errors='ignore')
+            if isinstance(result.stdout, bytes)
+            else (result.stdout or '')
         )
         # Check if "RUNNING" appears in the output
-        is_running = 'RUNNING' in result.stdout
+        is_running = 'RUNNING' in stdout
         logger.debug('Service %s is %s (via sc query)', service_name, 'running' if is_running else 'not running')
         return is_running
     except FileNotFoundError:
