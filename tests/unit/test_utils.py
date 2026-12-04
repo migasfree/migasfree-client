@@ -239,19 +239,58 @@ class TestTypeConversion:
 class TestSystemFunctions:
     """Tests for system-related functions"""
 
-    @patch('os.getuid', return_value=0)
+    @patch('os.geteuid', return_value=0)
     @pytest.mark.skipif(sys.platform == 'win32', reason='Unix-only test')
-    def test_is_root_user_true(self, mock_getuid):
+    def test_is_root_user_true(self, mock_geteuid):
         """Test is_root_user returns True for root"""
         result = utils.is_root_user()
         assert result is True
 
-    @patch('os.getuid', return_value=1000)
+    @patch('os.geteuid', return_value=1000)
     @pytest.mark.skipif(sys.platform == 'win32', reason='Unix-only test')
-    def test_is_root_user_false(self, mock_getuid):
+    def test_is_root_user_false(self, mock_geteuid):
         """Test is_root_user returns False for non-root"""
         result = utils.is_root_user()
         assert result is False
+
+    @patch('migasfree_client.utils.system.is_windows', return_value=False)
+    def test_is_root_user_fallback_getuid(self, mock_is_windows):
+        """Test is_root_user falls back to getuid if geteuid is not available"""
+        original_geteuid = getattr(os, 'geteuid', None)
+        try:
+            if hasattr(os, 'geteuid'):
+                delattr(os, 'geteuid')
+            with patch('os.getuid', return_value=0):
+                assert utils.is_root_user() is True
+            with patch('os.getuid', return_value=1000):
+                assert utils.is_root_user() is False
+        finally:
+            if original_geteuid is not None:
+                os.geteuid = original_geteuid
+
+    @patch('migasfree_client.utils.system.is_windows', return_value=True)
+    def test_is_root_user_windows_admin(self, mock_is_windows):
+        """Test is_root_user on Windows when user is admin"""
+        mock_ctypes = MagicMock()
+        mock_ctypes.windll.shell32.IsUserAnAdmin.return_value = 1
+        with patch.dict('sys.modules', {'ctypes': mock_ctypes}):
+            assert utils.is_root_user() is True
+
+    @patch('migasfree_client.utils.system.is_windows', return_value=True)
+    def test_is_root_user_windows_non_admin(self, mock_is_windows):
+        """Test is_root_user on Windows when user is not admin"""
+        mock_ctypes = MagicMock()
+        mock_ctypes.windll.shell32.IsUserAnAdmin.return_value = 0
+        with patch.dict('sys.modules', {'ctypes': mock_ctypes}):
+            assert utils.is_root_user() is False
+
+    @patch('migasfree_client.utils.system.is_windows', return_value=True)
+    def test_is_root_user_windows_exception(self, mock_is_windows):
+        """Test is_root_user on Windows handles exceptions gracefully"""
+        mock_ctypes = MagicMock()
+        mock_ctypes.windll.shell32.IsUserAnAdmin.side_effect = OSError('Access denied')
+        with patch.dict('sys.modules', {'ctypes': mock_ctypes}):
+            assert utils.is_root_user() is False
 
 
 class TestExecuteFunction:

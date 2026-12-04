@@ -65,15 +65,17 @@ def get_user_info(user):
 
 def is_root_user():
     if is_windows():
-        import ctypes
+        try:
+            import ctypes
 
-        return ctypes.windll.shell32.IsUserAnAdmin() != 0
+            return ctypes.windll.shell32.IsUserAnAdmin() != 0
+        except Exception:
+            return False
 
-    user_info = get_user_info(os.getuid())
-    if not isinstance(user_info, dict):
-        return False
+    if hasattr(os, 'geteuid'):
+        return os.geteuid() == 0
 
-    return user_info.get('gid') == 0
+    return os.getuid() == 0
 
 
 def slugify(s):
