@@ -13,6 +13,7 @@
 # You should have received a copy of the GNU General Public License
 # along with this program. If not, see <http://www.gnu.org/licenses/>.
 
+import contextlib
 import copy
 import errno
 import gettext
@@ -79,6 +80,25 @@ class MigasFreeSync(CodeEvaluatorMixin, HardwareCollectorMixin, SoftwareManagerM
         self._show_message(_('Killing %s before time') % self.CMD)
         logger.critical('Exiting %s, signal: %s', self.CMD, signal_number)
         sys.exit(errno.EINPROGRESS)
+
+    @contextlib.contextmanager
+    def _sync_execution_context(self, operation_name):
+        try:
+            yield
+        except SystemExit as exc:
+            if exc.code not in (None, 0, utils.ALL_OK, errno.EAGAIN):
+                self._report_error(_('%s interrupted or failed (exit code %s)') % (operation_name, exc.code))
+                self.upload_execution_errors()
+            raise
+        except KeyboardInterrupt:
+            self._report_error(_('%s interrupted by user') % operation_name)
+            self.upload_execution_errors()
+            raise
+        except Exception as exc:
+            logger.exception('Unexpected error during %s: %s', operation_name, exc)
+            self._report_error(_('%s error: %s') % (operation_name, exc))
+            self.upload_execution_errors()
+            raise
 
     def _show_running_options(self):
         super()._show_running_options()
@@ -241,21 +261,48 @@ class MigasFreeSync(CodeEvaluatorMixin, HardwareCollectorMixin, SoftwareManagerM
         self._error_file_descriptor = open(self.ERROR_FILE, 'wb')  # noqa: SIM115
 
     def upload_execution_errors(self):
-        self._error_file_descriptor.close()
-        self._error_file_descriptor = None
+        if self._error_file_descriptor is not None:
+            with contextlib.suppress(Exception):
+                self._error_file_descriptor.flush()
+            try:
+                self._error_file_descriptor.close()
+            except Exception as e:
+                logger.warning('Failed to close error file descriptor: %s', e)
+            finally:
+                self._error_file_descriptor = None
 
-        if os.stat(self.ERROR_FILE).st_size:
+        has_errors = False
+        try:
+            has_errors = os.stat(self.ERROR_FILE).st_size > 0
+        except OSError:
+            has_errors = False
+
+        if has_errors:
+            if not self._computer_id:
+                with contextlib.suppress(Exception):
+                    self.get_computer_id()
+
             self.show_stage(_('Sending errors to server...'), stage='connection')
             with self.console.status(''):
-                self._url_request.run(
-                    url=self.api_endpoint(self.URLS['upload_errors']),
-                    data={'id': self._computer_id, 'description': utils.read_file(self.ERROR_FILE, 'r')},
-                    debug=self._debug,
-                )
-            self.operation_ok()
+                try:
+                    response = self._url_request.run(
+                        url=self.api_endpoint(self.URLS['upload_errors']),
+                        data={'id': self._computer_id, 'description': utils.read_file(self.ERROR_FILE, 'r')},
+                        debug=self._debug,
+                        exit_on_error=False,
+                    )
+                except Exception as e:
+                    logger.warning('Error requesting upload_errors: %s', e)
+                    response = {'error': {'info': str(e), 'code': errno.EIO}}
 
-            if not self._debug:
-                os.remove(self.ERROR_FILE)
+            is_error = isinstance(response, dict) and 'error' in response
+            if is_error:
+                self.operation_failed(_('Failed to send errors to server'))
+            else:
+                self.operation_ok()
+                if not self._debug:
+                    with contextlib.suppress(OSError):
+                        os.remove(self.ERROR_FILE)
 
     def upload_attributes(self):
         response = self.get_properties()
@@ -329,90 +376,96 @@ class MigasFreeSync(CodeEvaluatorMixin, HardwareCollectorMixin, SoftwareManagerM
 
         self.operation_ok()
         self.upload_old_errors()
-        self._execute_path(settings.PRE_SYNC_PATH)
-        self.upload_attributes()
-        self.upload_faults()
 
-        if self.pms:
-            software_before = self.pms.query_all()
-            logger.debug('Actual software: %s', software_before)
+        with self._sync_execution_context(_('Synchronization')):
+            self._execute_path(settings.PRE_SYNC_PATH)
+            self.upload_attributes()
+            self.upload_faults()
 
-            software_history = self.software_history(software_before)
+            if self.pms:
+                software_before = self.pms.query_all()
+                logger.debug('Actual software: %s', software_before)
 
-            self.create_repositories()
-            self.clean_pms_cache()
-            self.mandatory_pkgs()
-            if self.migas_auto_update_packages is True:
-                self._update_packages()
+                software_history = self.software_history(software_before)
 
-            self.upload_software(software_before, software_history)
+                self.create_repositories()
+                self.clean_pms_cache()
+                self.mandatory_pkgs()
+                if self.migas_auto_update_packages is True:
+                    self._update_packages()
 
-        if self.migas_upload_hardware and self.hardware_capture_is_required():
-            self.update_hardware_inventory()
+                self.upload_software(software_before, software_history)
 
-        self.sync_logical_devices()
+            if self.migas_upload_hardware and self.hardware_capture_is_required():
+                self.update_hardware_inventory()
 
-        self._traits()
+            self.sync_logical_devices()
 
-        self._events()
+            self._traits()
 
-        self._execute_path(settings.POST_SYNC_PATH)
-        self.upload_execution_errors()
-        self.end_synchronization(start_date)
-        self.end_of_transmission()
-        self.show_stage(_('Completed operations'), stage='finish')
+            self._events()
+
+            self._execute_path(settings.POST_SYNC_PATH)
+            self.upload_execution_errors()
+            self.end_synchronization(start_date)
+            self.end_of_transmission()
+            self.show_stage(_('Completed operations'), stage='finish')
 
     def cmd_attributes(self):
         self.show_stage(_('Connecting to migasfree server...'), stage='connection')
         self.operation_ok()
         self.upload_old_errors()
-        self.upload_attributes()
-        self.upload_execution_errors()
-        self.end_of_transmission()
-        self.show_stage(_('Completed operations'), stage='finish')
+        with self._sync_execution_context(_('Attributes')):
+            self.upload_attributes()
+            self.upload_execution_errors()
+            self.end_of_transmission()
+            self.show_stage(_('Completed operations'), stage='finish')
 
     def cmd_faults(self):
         self.show_stage(_('Connecting to migasfree server...'), stage='connection')
         self.operation_ok()
         self.upload_old_errors()
-        self.upload_faults()
-        self.upload_execution_errors()
-        self.end_of_transmission()
-        self.show_stage(_('Completed operations'), stage='finish')
+        with self._sync_execution_context(_('Faults')):
+            self.upload_faults()
+            self.upload_execution_errors()
+            self.end_of_transmission()
+            self.show_stage(_('Completed operations'), stage='finish')
 
     def cmd_devices(self):
         self.show_stage(_('Connecting to migasfree server...'), stage='connection')
         self.operation_ok()
         self.upload_old_errors()
-        self.sync_logical_devices()
-        self.upload_execution_errors()
-        self.end_of_transmission()
-        self.show_stage(_('Completed operations'), stage='finish')
+        with self._sync_execution_context(_('Devices')):
+            self.sync_logical_devices()
+            self.upload_execution_errors()
+            self.end_of_transmission()
+            self.show_stage(_('Completed operations'), stage='finish')
 
     def cmd_hardware(self):
         self.show_stage(_('Connecting to migasfree server...'), stage='connection')
         self.operation_ok()
         self.upload_old_errors()
-        self.update_hardware_inventory()
-        self.upload_execution_errors()
-        self.end_of_transmission()
-        self.show_stage(_('Completed operations'), stage='finish')
+        with self._sync_execution_context(_('Hardware')):
+            self.update_hardware_inventory()
+            self.upload_execution_errors()
+            self.end_of_transmission()
+            self.show_stage(_('Completed operations'), stage='finish')
 
     def cmd_software(self):
         if self.pms:
             self.show_stage(_('Connecting to migasfree server...'), stage='connection')
             self.operation_ok()
             self.upload_old_errors()
+            with self._sync_execution_context(_('Software')):
+                software_before = self.pms.query_all()
+                logger.debug('Actual software: %s', software_before)
 
-            software_before = self.pms.query_all()
-            logger.debug('Actual software: %s', software_before)
+                software_history = self.software_history(software_before)
+                self.upload_software(software_before, software_history)
 
-            software_history = self.software_history(software_before)
-            self.upload_software(software_before, software_history)
-
-            self.upload_execution_errors()
-            self.end_of_transmission()
-            self.show_stage(_('Completed operations'), stage='finish')
+                self.upload_execution_errors()
+                self.end_of_transmission()
+                self.show_stage(_('Completed operations'), stage='finish')
 
     def _traits(self, show=True):
         traits = self.get_traits()
@@ -524,10 +577,11 @@ class MigasFreeSync(CodeEvaluatorMixin, HardwareCollectorMixin, SoftwareManagerM
         software_history = self.software_history(software_before)
 
         self._show_message(_('Installing package: %s') % pkg)
-        ret = self.pms.install(pkg)
-
-        self.upload_software(software_before, software_history)
-        self.end_of_transmission()
+        with self._sync_execution_context(_('Package installation')):
+            ret = self.pms.install(pkg)
+            self.upload_software(software_before, software_history)
+            self.upload_execution_errors()
+            self.end_of_transmission()
 
         return ret
 
@@ -538,10 +592,11 @@ class MigasFreeSync(CodeEvaluatorMixin, HardwareCollectorMixin, SoftwareManagerM
         software_history = self.software_history(software_before)
 
         self._show_message(_('Removing package: %s') % pkg)
-        ret = self.pms.remove(pkg)
-
-        self.upload_software(software_before, software_history)
-        self.end_of_transmission()
+        with self._sync_execution_context(_('Package removal')):
+            ret = self.pms.remove(pkg)
+            self.upload_software(software_before, software_history)
+            self.upload_execution_errors()
+            self.end_of_transmission()
 
         return ret
 

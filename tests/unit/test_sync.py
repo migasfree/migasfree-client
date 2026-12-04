@@ -28,6 +28,7 @@ class TestMigasFreeSync(unittest.TestCase):
             'migasfree_client.utils.get_mfc_computer_name', return_value='test-computer'
         ):
             self.sync = MigasFreeSync()
+            self.sync._check_sign_keys = MagicMock(return_value=True)
             self.sync.pms = MagicMock()
             self.sync._url_request = MagicMock()
             self.sync._computer_id = 123
@@ -272,6 +273,85 @@ class TestMigasFreeSync(unittest.TestCase):
         with patch.object(self.sync, 'api_endpoint', return_value='http://api'):
             result = self.sync._save_computer('user', 'pass')
             self.assertEqual(result, 123)
+
+    @patch('migasfree_client.availability.check_availability', return_value=(True, 0))
+    @patch.object(MigasFreeSync, 'upload_old_errors')
+    @patch.object(MigasFreeSync, '_execute_path')
+    @patch.object(MigasFreeSync, 'upload_execution_errors')
+    def test_cmd_synchronize_interrupted_by_signal(self, mock_upload_errors, mock_exec_path, mock_old, mock_avail):
+        """Test cmd_synchronize uploads errors when interrupted by signal (SystemExit EINPROGRESS)"""
+        import errno
+
+        mock_exec_path.side_effect = SystemExit(errno.EINPROGRESS)
+        with self.assertRaises(SystemExit) as ctx:
+            self.sync.cmd_synchronize()
+        self.assertEqual(ctx.exception.code, errno.EINPROGRESS)
+        mock_upload_errors.assert_called_once()
+
+    @patch('migasfree_client.availability.check_availability', return_value=(True, 0))
+    @patch.object(MigasFreeSync, 'upload_old_errors')
+    @patch.object(MigasFreeSync, 'upload_attributes')
+    @patch.object(MigasFreeSync, 'upload_execution_errors')
+    def test_cmd_synchronize_interrupted_by_keyboard(self, mock_upload_errors, mock_attrs, mock_old, mock_avail):
+        """Test cmd_synchronize uploads errors on KeyboardInterrupt"""
+        with patch.object(self.sync, '_execute_path'):
+            mock_attrs.side_effect = KeyboardInterrupt()
+            with self.assertRaises(KeyboardInterrupt):
+                self.sync.cmd_synchronize()
+            mock_upload_errors.assert_called_once()
+
+    @patch('migasfree_client.availability.check_availability', return_value=(True, 0))
+    @patch.object(MigasFreeSync, 'upload_old_errors')
+    @patch.object(MigasFreeSync, 'upload_attributes')
+    @patch.object(MigasFreeSync, 'upload_execution_errors')
+    def test_cmd_synchronize_exception_handling(self, mock_upload_errors, mock_attrs, mock_old, mock_avail):
+        """Test cmd_synchronize uploads errors on unhandled Exception"""
+        with patch.object(self.sync, '_execute_path'):
+            mock_attrs.side_effect = ValueError('unexpected test failure')
+            with self.assertRaises(ValueError):
+                self.sync.cmd_synchronize()
+            mock_upload_errors.assert_called_once()
+
+    @patch('os.stat')
+    @patch('migasfree_client.utils.read_file', return_value='new errors')
+    @patch('os.remove')
+    def test_upload_execution_errors_retains_file_on_server_error(self, mock_remove, mock_read, mock_stat):
+        """Test that upload_execution_errors preserves ERROR_FILE if server returns error"""
+        mock_stat.return_value.st_size = 50
+        self.sync.ERROR_FILE = '/tmp/errors'
+        self.sync._url_request.run.return_value = {'error': {'info': 'server error', 'code': 500}}
+        with patch.object(self.sync, 'operation_failed') as mock_failed, patch.object(
+            self.sync, 'operation_ok'
+        ) as mock_ok:
+            self.sync.upload_execution_errors()
+            self.sync._url_request.run.assert_called_once()
+            mock_remove.assert_not_called()
+            mock_failed.assert_called_once()
+            mock_ok.assert_not_called()
+
+    @patch('os.stat')
+    @patch('migasfree_client.utils.read_file', return_value='new errors')
+    @patch('os.remove')
+    def test_upload_execution_errors_success_flow(self, mock_remove, mock_read, mock_stat):
+        """Test that upload_execution_errors removes ERROR_FILE on success"""
+        mock_stat.return_value.st_size = 50
+        self.sync.ERROR_FILE = '/tmp/errors'
+        self.sync._url_request.run.return_value = {'status': 'saved'}
+        with patch.object(self.sync, 'operation_failed') as mock_failed, patch.object(
+            self.sync, 'operation_ok'
+        ) as mock_ok:
+            self.sync.upload_execution_errors()
+            self.sync._url_request.run.assert_called_once()
+            mock_remove.assert_called_once_with('/tmp/errors')
+            mock_ok.assert_called_once()
+            mock_failed.assert_not_called()
+
+    def test_upload_execution_errors_safe_when_empty_or_missing(self):
+        """Test upload_execution_errors does not fail when no descriptor and file missing"""
+        self.sync._error_file_descriptor = None
+        self.sync.ERROR_FILE = '/nonexistent/errors/path'
+        # Should not raise any exception
+        self.sync.upload_execution_errors()
 
 
 if __name__ == '__main__':

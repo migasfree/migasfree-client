@@ -163,15 +163,23 @@ class RendererMixin:
             self.console.print('\t{}: {}'.format(_('Architecture'), self.pms.get_system_architecture()))
 
     def _write_error(self, msg, append=False):
-        _mode = 'ab' if append else 'wb'
+        _mode = 'ab' if append or os.path.isfile(self.ERROR_FILE) else 'wb'
 
-        if not self._error_file_descriptor:
-            self._error_file_descriptor = open(self.ERROR_FILE, _mode)  # noqa: SIM115
+        if not self._error_file_descriptor or getattr(self._error_file_descriptor, 'closed', False):
+            try:
+                self._error_file_descriptor = open(self.ERROR_FILE, _mode)  # noqa: SIM115
+            except OSError as e:
+                logger.error('Failed to open error file %s: %s', self.ERROR_FILE, e)
+                return
 
         _text = '{}\n{}\n{}\n\n'.format('-' * 20, time.strftime('%Y-%m-%d %H:%M:%S'), str(msg))
         _text = bytes(_text, encoding='utf8')
 
-        self._error_file_descriptor.write(_text)
+        try:
+            self._error_file_descriptor.write(_text)
+            self._error_file_descriptor.flush()
+        except OSError as e:
+            logger.error('Failed to write to error file %s: %s', self.ERROR_FILE, e)
 
     def _usage_examples(self):
         raise NotImplementedError

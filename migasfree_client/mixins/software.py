@@ -156,7 +156,6 @@ class SoftwareManagerMixin:
         self._check_pms()
 
         after = self.pms.query_all()
-        utils.write_file(settings.SOFTWARE_FILE, '\n'.join(after))
 
         diff_software = utils.compare_lists(before, after)
         if diff_software:
@@ -185,4 +184,7 @@ class SoftwareManagerMixin:
             'upload_software',
             {'id': self._computer_id, 'inventory': after, 'history': history},
         )
-        return self._handle_response(response)
+        ret = self._handle_response(response)
+        if not (isinstance(response, dict) and 'error' in response):
+            utils.write_file(settings.SOFTWARE_FILE, '\n'.join(after))
+        return ret

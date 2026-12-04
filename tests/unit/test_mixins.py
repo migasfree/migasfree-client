@@ -92,9 +92,31 @@ class TestSoftwareManagerMixin(unittest.TestCase):
 
     def test_upload_software(self):
         self.comp.pms.query_all.return_value = ['pkg1']
-        with patch('migasfree_client.utils.write_file'), patch('migasfree_client.utils.compare_lists', return_value=[]):
+        with patch('migasfree_client.utils.write_file') as mock_write, patch(
+            'migasfree_client.utils.compare_lists', return_value=[]
+        ):
             self.comp.upload_software([], {})
             self.comp.pms.query_all.assert_called()
+            mock_write.assert_called_once()
+
+    def test_upload_software_no_write_on_api_error(self):
+        self.comp.pms.query_all.return_value = ['pkg1']
+        self.comp._api_call = MagicMock(return_value={'error': {'info': 'server failure'}})
+        with patch('migasfree_client.utils.write_file') as mock_write, patch(
+            'migasfree_client.utils.compare_lists', return_value=[]
+        ):
+            self.comp.upload_software([], {})
+            mock_write.assert_not_called()
+
+    def test_upload_software_no_write_on_exception(self):
+        self.comp.pms.query_all.return_value = ['pkg1']
+        self.comp._api_call = MagicMock(side_effect=RuntimeError('network timeout'))
+        with patch('migasfree_client.utils.write_file') as mock_write, patch(
+            'migasfree_client.utils.compare_lists', return_value=[]
+        ):
+            with self.assertRaises(RuntimeError):
+                self.comp.upload_software([], {})
+            mock_write.assert_not_called()
 
 
 if __name__ == '__main__':
