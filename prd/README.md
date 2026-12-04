@@ -42,12 +42,13 @@ graph TD
 | Module | Subcommands | Core Functionality |
 | :--- | :--- | :--- |
 | **Identity & Security** | `register`, `import-mtls`, `remove-keys` | Handles machine enrollment, credential verification, cryptographic key generation (`server.pub`, `<project>.pri`), and mTLS certificates import. |
-| **State Synchronization** | `sync`, `traits` | Orchestrates full system synchronization including attribute uploads, package updates, hardware/software snapshots, and traits execution. |
-| **Package Operations** | `install`, `purge`, `search` | Exposes standard package management routines mapped dynamically to the local OS package manager (APT, DNF, PACMAN, Zypper, WPT). |
-| **System Classification** | `tags`, `info`, `label` | Allows reading and writing system taxonomy labels, managing group tags, and retrieving unique system IDs. |
-| **Device & Peripherals** | `device` | Provisions, manages, and assigns logical and physical devices/printers based on telemetry and server-side rules. |
+| **State Synchronization** | `sync`, `traits`, `attributes` | Orchestrates full system synchronization including attribute uploads, package updates, hardware/software snapshots, and traits execution. |
+| **Package Operations** | `install`, `purge`, `search`, `packages` | Exposes standard package management routines mapped dynamically to the local OS package manager (APT, DNF, PACMAN, Zypper, WPT). |
+| **System Classification** | `tags`, `info`, `label`, `user-check` | Allows reading and writing system taxonomy labels, managing group tags, and retrieving unique system IDs. |
+| **Catalog & Apps** | `apps`, `categories` | Queries available software catalog and application categories from the server. |
+| **Device & Peripherals** | `devices` | Provisions, manages, and assigns logical and physical devices/printers based on telemetry and server-side rules. |
 | **Resource Distribution** | `upload` | Empowers authorized packagers to upload packages and package sets directly to the Migasfree server repositories. |
-| **Client Configuration** | `conf` | Manages local client options (`/etc/migasfree.conf`) dynamically via the CLI. |
+| **Client Configuration** | `conf`, `network`, `version`, `eval` | Manages local client options (`/etc/migasfree.conf`), network telemetry, client versions, and isolated script execution. |
 
 ---
 
@@ -60,15 +61,23 @@ graph TD
 | `tags` | View or assign tags to categorize the computer on the server. | **Root / Administrator** | [CLI Tags Command](./pages/03-cli-command-tags.md) |
 | `upload` | Push custom packages or files to server-side repositories. | **User (Authorized Packager)** | [CLI Upload Command](./pages/04-cli-command-upload.md) |
 | `conf` | Configure local settings (Server URL, proxy, package cache, auto-updates). | **Root / Administrator** | [CLI Conf Command](./pages/05-cli-command-conf.md) |
-| `device` | Query, assign, or configure physical and logical devices/printers. | **Root / Administrator** | [CLI Sync Command](./pages/01-cli-command-sync.md#device) |
-| `info` | Retrieve comprehensive computer metadata and telemetry (UUID, CPU, RAM, status, network). | **Root / Administrator** | [CLI Sync Command](./pages/01-cli-command-sync.md#info) |
-| `attributes` | Query assigned organizational attributes and identity (CID). | **Root / Administrator** | N/A |
-| `traits` | Query system attributes and configuration traits retrieved from server. | **Root / Administrator** | [CLI Sync Command](./pages/01-cli-command-sync.md#traits) |
-| `apps` | Query the catalog of available applications for this computer. | **Root / Administrator** | N/A |
-| `search` | Local query to the package manager (APT, DNF, etc.) without server interaction. | **Public** | N/A |
-| `label` | Show terminal-rendered identification details for support desks. | **Root / Administrator** | [CLI Sync Command](./pages/01-cli-command-sync.md#label) |
-| `import-mtls` | Bulk-import administrative certificates from a tar archive. | **Root / Administrator** | [CLI Register Command](./pages/02-cli-command-register.md#import-mtls) |
-| `remove-keys` | Revoke all local project keys and certificates. | **Root / Administrator** | [CLI Register Command](./pages/02-cli-command-register.md#remove-keys) |
+| `apps` | Query the catalog of available applications for this computer. | **Root / Administrator** | [CLI Apps Command](./pages/06-cli-command-apps.md) |
+| `categories` | Query software catalog categories available on the server. | **Root / Administrator** | [CLI Categories Command](./pages/07-cli-command-categories.md) |
+| `devices` | Query, assign, or configure physical and logical devices/printers. | **Root / Administrator** | [CLI Devices Command](./pages/08-cli-command-devices.md) |
+| `info` | Retrieve comprehensive computer metadata and telemetry (UUID, CPU, RAM, status, network). | **Root / Administrator** | [CLI Reference](../docs/reference/cli.md#info) |
+| `attributes` | Query assigned organizational attributes and identity (CID). | **Root / Administrator** | [CLI Reference](../docs/reference/cli.md#attributes) |
+| `traits` | Query system attributes and configuration traits retrieved from server. | **Root / Administrator** | [CLI Reference](../docs/reference/cli.md#traits) |
+| `label` | Show terminal-rendered identification details for support desks (Rich Panel / JSON). | **Root / Administrator** | [CLI Reference](../docs/reference/cli.md#label) |
+| `search` | Local query to the package manager (APT, DNF, etc.) without server interaction. | **Public** | [CLI Reference](../docs/reference/cli.md#search) |
+| `packages` | Query local and remote package information and availability. | **Public** | [CLI Reference](../docs/reference/cli.md#packages) |
+| `install` | Install a specific package via local package manager. | **Root / Administrator** | [CLI Reference](../docs/reference/cli.md#install) |
+| `purge` | Purge a package and its configuration files. | **Root / Administrator** | [CLI Reference](../docs/reference/cli.md#purge) |
+| `user-check` | Verify user credentials and administrative privileges. | **Public** | [CLI Reference](../docs/reference/cli.md#user-check) |
+| `network` | Retrieve system network telemetry and interfaces. | **Public** | [CLI Reference](../docs/reference/cli.md#network) |
+| `version` | Display version information of client and components. | **Public** | [CLI Reference](../docs/reference/cli.md#version) |
+| `eval` | Execute an isolated Python script in the client runtime. | **Public / Administrator** | [CLI Reference](../docs/reference/cli.md#eval) |
+| `import-mtls` | Bulk-import administrative certificates from a tar archive. | **Root / Administrator** | [CLI Reference](../docs/reference/cli.md#import-mtls) |
+| `remove-keys` | Revoke all local project keys and certificates. | **Root / Administrator** | [CLI Reference](../docs/reference/cli.md#remove-keys) |
 
 > [!NOTE]
 > **Privilege Requirements:** In Migasfree v5, all subcommands that require communication with the server (such as `apps`, `traits`, and `label`) must be executed with root privileges. This is because the underlying HTTP layer uses mTLS certificates (`cert.pem`, `key.pem`) and payload signatures (`migasfree-client.pri`) that are strictly protected with `0600` permissions. The only subcommand that operates securely without `sudo` is `search`, as it only queries the local package manager.

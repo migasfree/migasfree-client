@@ -17,8 +17,7 @@ The configuration file uses INI format with two sections: `[client]` and `[packa
 
 ```ini
 [client]
-Server = migasfree.example.com
-Protocol = https
+Server = https://migasfree.example.com
 
 [packager]
 User = packager

@@ -73,8 +73,8 @@ sudo migasfree sync
 # Force package updates
 sudo migasfree sync -f
 
-# Debug mode with graphical notifications
-sudo migasfree sync -d -g
+# Debug mode
+sudo migasfree sync -d
 ```
 
 ---
@@ -93,6 +93,7 @@ migasfree register [options]
 | ------------------ | ---------------------------------------- |
 | `-u`, `--user`     | Username for authentication              |
 | `-p`, `--password` | Password (will prompt if not provided)   |
+| `-y`, `--assume-yes` | Automatic yes to prompts               |
 
 **Examples:**
 
@@ -340,8 +341,14 @@ migasfree -q info --json
 Displays the computer's identification label. Useful for asset management and troubleshooting.
 
 ```bash
-migasfree label
+migasfree label [options]
 ```
+
+**Options:**
+
+| Option         | Description                        |
+| -------------- | ---------------------------------- |
+| `-j`, `--json` | Output information in JSON format  |
 
 **Output includes:**
 
@@ -388,11 +395,14 @@ migasfree upload [options]
 
 **Options:**
 
-| Option           | Description                |
-| ---------------- | -------------------------- |
-| `-f`, `--file`   | Package file to upload     |
-| `-s`, `--store`  | Target store on server     |
-| `-r`, `--dir`    | Directory with packages to upload |
+| Option             | Description                        |
+| ------------------ | ---------------------------------- |
+| `-f`, `--file`     | Package file to upload             |
+| `-s`, `--store`    | Target store on server             |
+| `-r`, `--dir`      | Directory with packages to upload  |
+| `-u`, `--user`     | Username for authentication        |
+| `-p`, `--password` | Password for authentication        |
+| `-j`, `--project`  | Target project on server           |
 
 **Examples:**
 
@@ -425,8 +435,10 @@ migasfree conf [options]
 | `-u`, `--upload-hardware {true,false}`      | Enable or disable automatic hardware inventory uploads.     |
 | `-c`, `--computer-name VALUE`               | Set the custom computer name override.                      |
 | `--debug-mode {true,false}`                 | Enable or disable debug logging mode.                       |
+| `--verify-hostname {true,false}`            | Enable or disable TLS hostname verification.                |
 | `-x`, `--proxy VALUE`                       | Set system proxy (`host:port`). Empty to disable.           |
 | `-k`, `--package-proxy-cache VALUE`         | Set package proxy cache (`host:port`). Empty to disable.    |
+| `-j`, `--json`                              | Output configuration as structured JSON.                    |
 
 **Examples:**
 
@@ -448,7 +460,7 @@ sudo migasfree conf -x 192.168.1.100:8080
 Imports mTLS client certificates from a tar archive.
 
 ```bash
-migasfree import-mtls <file>
+migasfree import-mtls <file> [options]
 ```
 
 **Arguments:**
@@ -456,6 +468,12 @@ migasfree import-mtls <file>
 | Argument | Description                                        |
 | -------- | -------------------------------------------------- |
 | `file`   | Path to the certificate tar archive (.tar, .tar.gz)|
+
+**Options:**
+
+| Option             | Description                                        |
+| ------------------ | -------------------------------------------------- |
+| `-s`, `--server`   | Target server URL or hostname                      |
 
 **Certificate formats supported:**
 
@@ -670,7 +688,7 @@ migasfree user-check -u USER -p PASSWORD
 | Option            | Description                 |
 | ----------------- | --------------------------- |
 | `-u`, `--user`    | Username to verify          |
-| `-p`, `--pwd`     | Password to verify          |
+| `-p`, `--password`| Password to verify          |
 
 **Examples:**
 
@@ -712,15 +730,20 @@ migasfree network --json
 
 ## Exit Codes
 
-| Code | Meaning                  |
-| ---- | ------------------------ |
-| 0    | Success                  |
-| 1    | General error            |
-| 2    | Command-line usage error |
-| 3    | Connection error         |
-| 4    | Authentication error     |
-| 5    | Server error             |
-| 6    | Package manager error    |
+The client uses standard POSIX error numbers (`errno`) as exit codes:
+
+| Code | Constant | Meaning |
+| ---- | -------- | ------- |
+| 0 | `ALL_OK` | Successful execution |
+| 1 | `EPERM` | Operation not permitted / certificate failure |
+| 2 | `ENOENT` | No such file or directory |
+| 11 | `EAGAIN` | Resource temporarily unavailable (server saturated or lock file busy) |
+| 13 | `EACCES` | Permission denied (non-root access to mTLS keys or configuration) |
+| 20 | `ENOTDIR` | Not a directory |
+| 22 | `EINVAL` | Invalid argument value |
+| 61 | `ENODATA` | No data available / entity not found on server |
+| 71 | `EPROTO` | Protocol error |
+| 115 | `EINPROGRESS` | Operation aborted before completion (SIGINT/SIGTERM) |
 
 ## Environment Variables
 
@@ -732,13 +755,13 @@ Commands read settings from the configuration file. See [Configuration Reference
 
 ## Files
 
-| Path (Linux)                    | Description             |
-| ------------------------------- | ----------------------- |
-| `/etc/migasfree.conf`           | Main configuration file |
-| `/var/migasfree-client/keys/`   | Signing keys            |
-| `/var/migasfree-client/mtls/`   | mTLS certificates       |
-| `/var/log/migasfree.log`        | Log file                |
-| `/var/tmp/migasfree.pid`        | PID lock file           |
+| Path (Linux)                             | Description             |
+| ---------------------------------------- | ----------------------- |
+| `/etc/migasfree.conf`                    | Main configuration file |
+| `/var/migasfree-client/keys/`            | Signing keys            |
+| `/var/migasfree-client/mtls/`            | mTLS certificates       |
+| `/var/tmp/migasfree.log`                 | Log file                |
+| `/tmp/migasfree-client/migasfree.pid`    | PID lock file           |
 
 | Path (Windows)                                   | Description       |
 | ------------------------------------------------ | ----------------- |

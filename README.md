@@ -98,18 +98,26 @@ The `migasfree` command provides several subcommands:
 | `migasfree install PACKAGE`      | Install package                                 |
 | `migasfree purge PACKAGE`        | Purge (completely remove) package               |
 | `migasfree traits [PREFIX]`      | Get computer traits at server                   |
-| `migasfree label`                | Show computer identification label              |
+| `migasfree attributes [OPTIONS]` | Get assigned organizational attributes          |
+| `migasfree label [OPTIONS]`      | Show computer identification label              |
 | `migasfree version`              | Show version info                               |
 | `migasfree conf [OPTIONS]`       | View or modify client configuration options     |
 | `migasfree tags -g`              | Get tags from server (JSON format)              |
-| `migasfree tags -s TAG [TAG...]` | Set tags in server                              |
-| `migasfree tags -c TAG [TAG...]` | Communicate tags to server                      |
+| `migasfree tags -s [TAG...]`     | Set tags on server (command line or interactive)|
+| `migasfree tags -c [TAG...]`     | Communicate tags to server (interactive/batch)  |
+| `migasfree apps [OPTIONS]`       | Query software catalog available applications   |
+| `migasfree categories [OPTIONS]` | Query software catalog application categories   |
+| `migasfree devices [OPTIONS]`    | Query, assign or configure devices / printers   |
+| `migasfree packages [OPTIONS]`   | Query local and remote package details          |
+| `migasfree user-check [OPTIONS]` | Verify user authentication and privileges       |
+| `migasfree network [OPTIONS]`    | Retrieve network telemetry and interfaces       |
 | `migasfree upload -f FILE`       | Upload file to server                           |
 | `migasfree upload -r DIR`        | Upload directory to server                      |
 | `migasfree info [KEY]`           | Retrieve computer info at server                |
 | `migasfree remove-keys`          | Remove client keys                              |
 | `migasfree remove-keys -a`       | Remove client keys from all servers             |
 | `migasfree import-mtls FILE`     | Import mTLS certificate from tar file           |
+| `migasfree eval FILE`            | Execute isolated Python script in client env    |
 
 **Global options:**
 
@@ -129,14 +137,13 @@ You can override the configuration file path using the `MIGASFREE_CONF` environm
 
 | Option                 | Default         | Description                                      |
 | ---------------------- | --------------- | ------------------------------------------------ |
-| `Server`               | localhost       | migasfree server hostname or IP                  |
-| `Protocol`             | http            | Protocol to use: `http` or `https`               |
-| `Port`                 | (empty)         | Server port (uses default for protocol if empty) |
+| `Server`               | https://localhost | migasfree server URL or hostname (e.g. `https://migasfree.example.com`) |
 | `Project`              | (auto-detected) | Project name (e.g., Ubuntu-20.04)                |
 | `Auto_Update_Packages` | True            | Auto update packages during sync                 |
 | `Manage_Devices`       | True            | Manage devices (printers, etc.)                  |
 | `Upload_Hardware`      | True            | Upload hardware information to server            |
 | `Computer_Name`        | (hostname)      | Override computer name                           |
+| `Verify_Hostname`      | True            | Enforce RFC 5280 TLS certificate hostname verification |
 | `Debug`                | False           | Enable debug logging                             |
 | `Proxy`                | (empty)         | System proxy (e.g., 192.168.1.100:8080)          |
 | `Package_Proxy_Cache`  | (empty)         | Package proxy cache (e.g., apt-cacher)           |

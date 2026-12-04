@@ -98,8 +98,8 @@ SSL: CERTIFICATE_VERIFY_FAILED
 3. **Temporary workaround (not recommended for production):**
 
    ```ini
-   # In migasfree.conf
-   Protocol = http
+   # In migasfree.conf (development only)
+   Server = http://server.example.com
    ```
 
 #### "Certificate not yet valid" or "Certificate has expired"

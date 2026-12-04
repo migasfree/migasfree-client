@@ -23,7 +23,7 @@ migasfree upload [options]
 | Parameter | Type | Required | Default | Description |
 | :--- | :--- | :--- | :--- | :--- |
 | `-u`, `--user` | `String` | No | `packager_user` from config | Username of authorized packager on the server. |
-| `-p`, `--pwd` | `String` | No | `packager_pwd` from config | Password of authorized packager. |
+| `-p`, `--password` | `String` | No | `packager_pwd` from config | Password of authorized packager. |
 | `-j`, `--project`| `String` | No | `packager_project` from config| Project repository to upload packages to. |
 | `-s`, `--store` | `String` | No | `packager_store` from config | Targeted storage group on the server. |
 

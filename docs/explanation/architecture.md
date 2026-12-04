@@ -42,24 +42,47 @@ graph TD
 ```text
 migasfree_client/
 ├── __main__.py          # Entry point & arg parser
-├── command.py           # MigasFreeCommand orchestration
-├── sync.py              # Synchronization logic
-├── upload.py            # Package upload logic
-├── info.py              # Computer information retrieval
-├── tags.py              # Tag management
-├── label.py             # Computer identification (ASCII art)
+├── command.py           # MigasFreeCommand base orchestration
+├── api.py               # MigasApiClient (REST API endpoint abstraction)
 ├── availability.py      # Server availability check
-├── url_request.py       # HTTP requests with JWS/JWE + mTLS
+├── url_request.py       # HTTP transport with JWS/JWE + mTLS
 ├── secure.py            # Cryptographic operations (JWS/JWE)
 ├── mtls.py              # mTLS certificate management
-├── utils.py             # Utility functions
 ├── settings.py          # Configuration management
-├── mixins/
-│   ├── config.py        # ConfigMixin (init, SSL, PMS selection)
-│   ├── renderer.py      # RendererMixin (console output)
-│   ├── evaluator.py     # CodeEvaluatorMixin (traits, faults)
-│   ├── hardware.py      # HardwareCollectorMixin (lshw)
-│   └── software.py      # SoftwareManagerMixin (PMS ops)
+├── winpwd.py            # Windows credential management
+├── cli/                 # Modular CLI subcommands
+│   ├── apps.py          # apps & categories subcommands
+│   ├── attributes.py    # attributes subcommand
+│   ├── conf.py          # conf subcommand
+│   ├── device.py        # devices subcommand
+│   ├── info.py          # info subcommand
+│   ├── label.py         # label subcommand (Rich Panel / JSON)
+│   ├── packages.py      # packages subcommand
+│   ├── register.py      # register subcommand
+│   ├── search.py        # search subcommand
+│   ├── sync.py          # sync, install, purge subcommands
+│   ├── tags.py          # tags subcommand (Rich interactive checklist)
+│   ├── traits.py        # traits subcommand
+│   ├── upload.py        # upload subcommand
+│   └── usercheck.py     # user-check subcommand
+├── services/            # Pure domain services
+│   ├── evaluator.py     # CodeEvaluatorService (attributes, traits, faults)
+│   ├── hardware.py      # HardwareService (hardware inventory)
+│   ├── renderer.py      # ConsoleRenderer (Rich console formatting)
+│   └── software.py      # SoftwareService (package operations & history)
+├── mixins/              # Compatibility adapters delegating to services
+│   ├── config.py        # ConfigMixin
+│   ├── renderer.py      # RendererMixin
+│   ├── evaluator.py     # CodeEvaluatorMixin
+│   ├── hardware.py      # HardwareCollectorMixin
+│   └── software.py      # SoftwareManagerMixin
+├── utils/               # Utility package
+│   ├── data.py          # Data conversion & serialization
+│   ├── fs.py            # Filesystem operations
+│   ├── mfc.py           # Process locks & legacy paths
+│   ├── process.py       # Command execution
+│   ├── session.py       # User session detection
+│   └── system.py        # Platform & OS detection
 ├── devices/             # Device management (Printers, CUPS)
 └── pms/                 # Package Management Systems
     ├── __init__.py      # PMS factory + plugin discovery
@@ -77,15 +100,22 @@ migasfree_client/
 
 ```mermaid
 graph TD
-    CLI[CLI Entry Point<br/>__main__.py] --> CMD[MigasFreeCommand<br/>command.py]
+    CLI[CLI Entry Point<br/>__main__.py] --> SUB[CLI Subcommands<br/>migasfree_client/cli/*.py]
+    SUB --> CMD[MigasFreeCommand<br/>command.py]
 
-    CMD --> URL[UrlRequest<br/>url_request.py]
-    CMD --> PMS[Pms Factory<br/>pms/*.py]
-    CMD --> DEV[Devices Factory<br/>devices/*.py]
-    CMD --> MTLS[mTLS<br/>mtls.py]
-
+    CMD --> API[MigasApiClient<br/>api.py]
+    API --> URL[UrlRequest<br/>url_request.py]
     URL --> SEC[secure.py<br/>JWS / JWE]
     URL --> SESSION[requests Session<br/>+ mTLS]
+
+    CMD --> SRV_HW[HardwareService]
+    CMD --> SRV_SW[SoftwareService]
+    CMD --> SRV_EV[CodeEvaluatorService]
+    CMD --> SRV_RN[ConsoleRenderer]
+
+    SRV_SW --> PMS[Pms Factory<br/>pms/*.py]
+    CMD --> DEV[Devices Factory<br/>devices/*.py]
+    CMD --> MTLS[mTLS<br/>mtls.py]
 
     PMS --> APT[Apt]
     PMS --> DNF[Dnf]
@@ -99,21 +129,14 @@ graph TD
     DEV --> PLG[Plugins]
 
     MTLS --> CACERT[CA Certificate Mgmt]
-    MTLS --> CERTFETCH[mTLS Certificate<br/>Fetch & Install]
+    MTLS --> CERTFETCH["mTLS Certificate<br/>Fetch & Install"]
 
-    subgraph Mixins
-        M1[HardwareCollectorMixin]
-        M2[SoftwareManagerMixin]
-        M3[CodeEvaluatorMixin]
-        M4[ConfigMixin]
-        M5[RendererMixin]
+    subgraph Service Layer
+        SRV_HW
+        SRV_SW
+        SRV_EV
+        SRV_RN
     end
-
-    CMD --- M1
-    CMD --- M2
-    CMD --- M3
-    CMD --- M4
-    CMD --- M5
 ```
 
 ## Synchronization Flow

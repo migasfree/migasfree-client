@@ -19,7 +19,7 @@ All communications use HTTPS when configured:
 
 ```ini
 [client]
-Protocol = https
+Server = https://migasfree.example.com
 ```
 
 ### Certificate Validation
@@ -212,7 +212,7 @@ def sanitize_path(path):
 1. **Always use HTTPS** in production:
 
    ```ini
-   Protocol = https
+   Server = https://migasfree.example.com
    ```
 
 2. **Enable mTLS** for strong client authentication

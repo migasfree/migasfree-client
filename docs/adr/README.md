@@ -17,3 +17,6 @@ An Architecture Decision Record (ADR) is a document that captures an important a
 - [ADR 007: Disable Console Line-Wrapping for Machine-Readable Output (JSON)](007-rich-console-json-soft-wrap.md)
 - [ADR 008: Refactoring CLI Commands into a Modular Subpackage (cli)](008-modular-cli-commands.md)
 - [ADR 009: Isolated Python Script Execution in Frozen Environments](009-frozen-python-script-execution.md)
+- [ADR 010: Decoupling API Communication into MigasApiClient](010-migas-api-client-decoupling.md)
+- [ADR 011: Service-Oriented Decomposition of Monolithic Mixins](011-service-oriented-architecture.md)
+- [ADR 012: Depuration of Desktop GUI Logic and TUI Modernization with Rich](012-desktop-gui-depuration-rich-tui.md)

@@ -24,8 +24,8 @@ migasfree tags [options]
 | Parameter | Type | Required | Default | Description |
 | :--- | :--- | :--- | :--- | :--- |
 | `-g`, `--get` | `Flag` | Yes (if no other) | `False` | Retrieves and prints currently assigned tags from the server in JSON format. |
-| `-s`, `--set` | `Array` | Yes (if no other) | `None` | Sets a list of specified tags on the server for the machine. |
-| `-c`, `--communicate` | `Array` | Yes (if no other) | `None` | Commits/communicates system tags to the server database. |
+| `-s`, `--set` | `Array` (optional args) | Yes (if no other) | `None` | Sets a list of specified tags on the server. If passed without arguments in a TTY, launches an interactive terminal checklist. |
+| `-c`, `--communicate` | `Array` (optional args) | Yes (if no other) | `None` | Commits/communicates system tags to the server. If passed without arguments in a TTY, launches an interactive terminal checklist. |
 
 ---
 
@@ -39,8 +39,9 @@ migasfree tags [options]
 
 ### Set Tags (`-s` / `--set`)
 
-- **Trigger**: `migasfree tags -s tag1 tag2`
-- **Validation**: Checks that specified tag names contain only alphanumeric characters, hyphens, or underscores.
+- **Trigger**: `migasfree tags -s [tag1 tag2...]`
+- **Validation**: Enforces strict `prefix-value` syntax (each tag must contain a hyphen `-` separating prefix from value; e.g. `location-room101`, `dept-sales`). Passing `""` clears all tags.
+- **Interactive Mode**: If executed without tag arguments in a TTY terminal (`migasfree tags -s`), queries available tags from the server and renders an interactive terminal checklist via `rich.table.Table`. Users can toggle tags by index number, toggle `all` / `none`, press Enter to confirm, or `q` to abort. In non-interactive environments (e.g. scripts without TTY), it falls back safely.
 - **Network call**: `POST` to `/api/v1/safe/computers/tags/` with data:
 
   ```json
@@ -54,5 +55,7 @@ migasfree tags [options]
 
 ### Communicate Tags (`-c` / `--communicate`)
 
-- **Trigger**: `migasfree tags -c tag1 tag2`
+- **Trigger**: `migasfree tags -c [tag1 tag2...]`
+- **Validation**: Enforces the same `prefix-value` syntax as `--set`.
+- **Interactive Mode**: Same rich interactive terminal checklist as `--set` when invoked without arguments.
 - **Network call**: `POST` to `/api/v1/safe/computers/tags/` with data, forcing a synchronization refresh on the server.
