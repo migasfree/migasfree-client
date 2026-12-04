@@ -65,7 +65,6 @@ from .session import (
     get_graphic_user,
     get_user_display_graphic,
     is_xsession,
-    is_zenity,
     query_yes_no,
 )
 from .system import (
@@ -117,7 +116,6 @@ __all__ = [
     'is_root_user',
     'is_windows',
     'is_xsession',
-    'is_zenity',
     'iter_namespace',
     'md5sum',
     'migrate_legacy_server_config',

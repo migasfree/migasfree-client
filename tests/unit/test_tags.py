@@ -67,33 +67,61 @@ class TestMigasFreeTags(unittest.TestCase):
             mock_set.assert_called_once()
             mock_apply.assert_called_once()
 
-    @patch('migasfree_client.cli.tags.execute')
-    @patch('migasfree_client.cli.tags.is_zenity', return_value=True)
-    @patch('migasfree_client.cli.tags.is_xsession', return_value=True)
-    @patch('migasfree_client.cli.tags.is_windows', return_value=False)
-    @patch('migasfree_client.cli.tags.is_linux', return_value=True)
-    def test_select_tags_zenity_linux(self, mock_linux, mock_windows, mock_xsession, mock_zenity, mock_execute):
-        """Test tag selection using zenity on Linux"""
-        mock_execute.return_value = (0, 'LOC-office1\nDEP-marketing\n', '')
+    @patch('sys.stdin.isatty', return_value=False)
+    def test_select_tags_non_interactive(self, mock_isatty):
+        """Test tag selection returns assigned tags when non-interactive (no TTY)"""
         available = {'LOC': ['LOC-office1', 'LOC-office2'], 'DEP': ['DEP-marketing']}
         assigned = ['LOC-office1']
 
         selected = self.tags._select_tags(assigned, available)
+        self.assertEqual(selected, ['LOC-office1'])
 
-        self.assertEqual(selected, ['LOC-office1', 'DEP-marketing'])
+    @patch('sys.stdin.isatty', return_value=True)
+    def test_select_tags_interactive_toggle(self, mock_isatty):
+        """Test tag selection interactive toggle and confirm via Enter"""
+        available = {'LOC': ['LOC-office1', 'LOC-office2'], 'DEP': ['DEP-marketing']}
+        assigned = ['LOC-office1']
 
-    @patch('migasfree_client.cli.tags.execute')
-    @patch('migasfree_client.cli.tags.is_windows', return_value=False)
-    @patch('migasfree_client.cli.tags.is_zenity', return_value=False)
-    @patch('migasfree_client.cli.tags.is_xsession', return_value=False)
-    def test_select_tags_dialog(self, mock_xsession, mock_zenity, mock_windows, mock_execute):
-        """Test tag selection using dialog when GUI is not available"""
-        mock_execute.return_value = (0, 'LOC-office1\nDEP-office2\n', '')
+        # Items sorted by type, tag:
+        # 1: DEP-marketing (active: False)
+        # 2: LOC-office1 (active: True)
+        # 3: LOC-office2 (active: False)
+        # We toggle '1', then confirm with ''
+        with patch('builtins.input', side_effect=['1', '']):
+            selected = self.tags._select_tags(assigned, available)
+
+        self.assertEqual(selected, ['DEP-marketing', 'LOC-office1'])
+
+    @patch('sys.stdin.isatty', return_value=True)
+    def test_select_tags_interactive_all_and_none(self, mock_isatty):
+        """Test interactive 'all' and 'none' commands"""
         available = {'LOC': ['LOC-office1', 'LOC-office2']}
         assigned = []
 
-        self.tags._select_tags(assigned, available)
-        self.assertIn('dialog', mock_execute.call_args[0][0])
+        with patch('builtins.input', side_effect=['all', '']):
+            selected = self.tags._select_tags(assigned, available)
+        self.assertEqual(selected, ['LOC-office1', 'LOC-office2'])
+
+        with patch('builtins.input', side_effect=['all', 'none', '']):
+            selected = self.tags._select_tags(['LOC-office1'], available)
+        self.assertEqual(selected, [])
+
+    @patch('sys.exit')
+    @patch('sys.stdin.isatty', return_value=True)
+    def test_select_tags_interactive_abort(self, mock_isatty, mock_exit):
+        """Test aborting interactive tag selection"""
+        available = {'LOC': ['LOC-office1']}
+        assigned = ['LOC-office1']
+
+        with patch('builtins.input', return_value='q'):
+            self.tags._select_tags(assigned, available)
+            mock_exit.assert_called_once()
+
+    @patch('sys.exit')
+    def test_select_tags_empty_available(self, mock_exit):
+        """Test select tags when no available tags"""
+        self.tags._select_tags([], {})
+        mock_exit.assert_called_once()
 
     def test_get_assigned_tags(self):
         """Test getting assigned tags from API"""

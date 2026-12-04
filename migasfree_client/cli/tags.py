@@ -18,19 +18,12 @@ import errno
 import gettext
 import json
 import logging
-import os
 import sys
 
+from rich.table import Table
+
 from ..command import MigasFreeCommand, lock_file_context, require_computer_id, require_sign_keys
-from ..settings import ICON_PATH
-from ..utils import (
-    ALL_OK,
-    execute,
-    is_linux,
-    is_windows,
-    is_xsession,
-    is_zenity,
-)
+from ..utils import ALL_OK
 from .sync import MigasFreeSync
 
 __author__ = 'Jose Antonio Chavarría <jachavar@gmail.com>'
@@ -58,9 +51,12 @@ class MigasFreeTags(MigasFreeCommand):
                 _('Communicate tags to server (command line):'),
                 [f'{self.CMD} tags -c tag...', f'{self.CMD} tags --communicate tag...'],
             ),
-            (_('Communicate tags to server (with GUI):'), [f'{self.CMD} tags -c', f'{self.CMD} tags --communicate']),
+            (
+                _('Communicate tags to server (interactive):'),
+                [f'{self.CMD} tags -c', f'{self.CMD} tags --communicate'],
+            ),
             (_('Set tags (command line):'), [f'{self.CMD} tags -s tag...', f'{self.CMD} tags --set tag...']),
-            (_('Set tags (with GUI):'), [f'{self.CMD} tags -s', f'{self.CMD} tags --set']),
+            (_('Set tags (interactive):'), [f'{self.CMD} tags -s', f'{self.CMD} tags --set']),
             (
                 _('Unsetting all tags (command line):'),
                 [
@@ -102,62 +98,103 @@ class MigasFreeTags(MigasFreeCommand):
         return sanitized
 
     def _select_tags(self, assigned, available):
-        selected_tags = []
-
-        if len(available) == 0:
+        if not available:
             self.console.print()
             self.console.log(_('There is not available tags to select'), style='yellow')
             sys.exit(ALL_OK)
+            return []
+
+        if not sys.stdin.isatty():
+            logger.warning('Interactive tag selection requires a TTY. Retaining current tags.')
+            return list(assigned)
 
         available_tags = collections.OrderedDict(sorted(available.items()))
+        items = []
+        for tag_type, tags in available_tags.items():
+            for tag in sorted(tags):
+                items.append(
+                    {
+                        'tag': tag,
+                        'type': tag_type,
+                        'active': tag in assigned,
+                    }
+                )
 
-        # Change tags with gui
         title = _('Change tags')
-        text = _('Please, select tags for this computer')
-        if is_windows() or (is_xsession() and is_zenity()):
-            cmd = ['zenity', f'--title={title}', f'--text={text}']
-            if is_linux():
-                cmd.append('--separator=\n')
-            cmd.extend(
-                [
-                    f'--window-icon={os.path.join(ICON_PATH, self.APP_ICON)}',
-                    '--list',
-                    '--width',
-                    '600',
-                    '--height',
-                    '400',
-                    '--checklist',
-                    '--multiple',
-                    '--print-column=2',
-                    '--column= ',
-                    '--column=TAG',
-                    '--column=TYPE',
-                ]
+        subtitle = _('Please, select or toggle tags for this computer')
+
+        while True:
+            table = Table(
+                title=f'[bold green]{title}[/bold green]\n[dim]{subtitle}[/dim]',
+                show_header=True,
+                header_style='bold cyan',
             )
-            for key, value in available_tags.items():
-                value.sort()
-                for item in value:
-                    tag_active = str(item in assigned)
-                    cmd.extend([tag_active, item, key])
-        else:
-            cmd = ['dialog', '--backtitle', title, '--separate-output', '--stdout', '--checklist', text, '0', '0', '8']
-            for key, value in available_tags.items():
-                value.sort()
-                for item in value:
-                    tag_active = 'on' if item in assigned else 'off'
-                    cmd.extend([item, key, tag_active])
+            table.add_column('#', justify='right', style='dim', width=4)
+            table.add_column(_('Status'), justify='center', width=8)
+            table.add_column(_('Tag'), style='bold')
+            table.add_column(_('Type'), style='magenta')
 
-        logger.debug('Change tags command: %s', cmd)
-        ret, out, _error = execute(cmd, interactive=False)
-        if ret == 0:
-            selected_tags = list(filter(None, out.split('\n')))
-            logger.debug('Selected tags: %s', selected_tags)
-        else:
-            # no action chosen -> no change tags
-            logger.debug('Return value command: %d', ret)
-            sys.exit(ret)
+            for idx, item in enumerate(items, 1):
+                status = '[green][X][/green]' if item['active'] else '[dim][ ][/dim]'
+                table.add_row(str(idx), status, item['tag'], item['type'])
 
-        return selected_tags
+            self.console.print()
+            self.console.print(table)
+            self.console.print()
+            self.console.print(
+                _("Commands: numbers to toggle (e.g. '1 3'), 'all', 'none', [Enter] to confirm, 'q' to abort")
+            )
+
+            try:
+                choice = input(_('Selection: ')).strip()
+            except (EOFError, KeyboardInterrupt):
+                self.console.print()
+                sys.exit(ALL_OK)
+                return []
+
+            if choice.lower() in ('q', 'quit', 'exit', 'abort'):
+                self.console.print(_('Tag selection aborted.'))
+                sys.exit(ALL_OK)
+                return []
+
+            if choice == '':
+                selected = [item['tag'] for item in items if item['active']]
+                logger.debug('Selected tags: %s', selected)
+                return selected
+
+            if choice.lower() == 'all':
+                for item in items:
+                    item['active'] = True
+                continue
+
+            if choice.lower() == 'none':
+                for item in items:
+                    item['active'] = False
+                continue
+
+            tokens = choice.replace(',', ' ').split()
+            valid_toggle = False
+            for token in tokens:
+                if token.isdigit():
+                    idx = int(token)
+                    if 1 <= idx <= len(items):
+                        items[idx - 1]['active'] = not items[idx - 1]['active']
+                        valid_toggle = True
+                    else:
+                        self.console.print(_('Index out of range: %s') % token, style='red')
+                else:
+                    matched = False
+                    for item in items:
+                        if item['tag'].lower() == token.lower():
+                            item['active'] = not item['active']
+                            matched = True
+                            valid_toggle = True
+                            break
+                    if not matched:
+                        self.console.print(_('Unknown tag or index: %s') % token, style='red')
+
+            if not valid_toggle:
+                self.console.print(_('No valid tags selected to toggle.'), style='yellow')
 
     @require_sign_keys
     @require_computer_id

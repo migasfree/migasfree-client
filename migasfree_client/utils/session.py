@@ -20,7 +20,7 @@ import sys
 
 from rich import print as rprint
 
-from .process import demote, execute
+from .process import demote
 from .system import get_user_info, is_linux, is_windows
 
 _ = gettext.gettext
@@ -179,12 +179,6 @@ def get_user_display_graphic(pid):
 
 def is_xsession():
     return os.environ.get('DISPLAY') is not None
-
-
-def is_zenity():
-    _ret, _, _ = execute(['which', 'zenity'], interactive=False)
-
-    return _ret == 0
 
 
 def get_current_user():
