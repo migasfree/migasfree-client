@@ -134,17 +134,24 @@ class UrlRequest:
 
         # Initialize session with exponential backoff retry
         self.session = requests.Session()
-        retries = Retry(
-            total=5,
-            backoff_factor=1,
-            status_forcelist=[
+        methods = frozenset(['HEAD', 'GET', 'PUT', 'DELETE', 'OPTIONS', 'TRACE', 'POST'])
+        retry_kwargs = {
+            'total': 5,
+            'backoff_factor': 1,
+            'status_forcelist': [
                 requests.codes.internal_server_error,
                 requests.codes.bad_gateway,
                 requests.codes.service_unavailable,
                 requests.codes.gateway_timeout,
             ],
-            raise_on_status=False,
-        )
+            'raise_on_status': False,
+        }
+        try:
+            retries = Retry(allowed_methods=methods, **retry_kwargs)
+        except TypeError:
+            # Fallback for legacy urllib3 < 1.26 (Python 3.6 environments)
+            retries = Retry(method_whitelist=methods, **retry_kwargs)
+
         adapter = StrictSSLCompatAdapter(max_retries=retries, verify_hostname=self._verify_hostname)  # type: ignore
         self.session.mount('https://', adapter)
         self.session.mount('http://', adapter)
@@ -463,3 +470,15 @@ class UrlRequest:
             info = f'HTTP Error {request.status_code}'
 
         return {'error': {'info': str(info), 'code': request.status_code}}
+
+    def close(self):
+        """Close the underlying requests.Session to free network resources."""
+        if hasattr(self, 'session') and self.session is not None:
+            self.session.close()
+            self.session = None
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, exc_type, exc_val, exc_tb):
+        self.close()

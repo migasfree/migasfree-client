@@ -65,6 +65,53 @@ class TestUrlRequestInitialization:
         adapter = url_req.session.get_adapter('https://')
         assert adapter.verify_hostname is False
 
+    def test_init_retries_include_post(self):
+        """Test that retries are configured to include POST method"""
+        url_req = UrlRequest()
+        adapter = url_req.session.get_adapter('https://')
+        retries = adapter.max_retries
+        allowed = getattr(retries, 'allowed_methods', getattr(retries, 'method_whitelist', None))
+        assert allowed is not None
+        assert 'POST' in allowed
+        # Verify 500, 502, 503, 504 trigger retries on POST
+        for code in (500, 502, 503, 504):
+            assert retries.is_retry('POST', code, has_retry_after=False) is True
+        url_req.close()
+
+    def test_init_retries_legacy_compatibility(self, monkeypatch):
+        """Test fallback to method_whitelist when urllib3 < 1.26 raises TypeError on allowed_methods"""
+        called_kwargs = {}
+
+        class DummyRetry:
+            def __init__(self, **kwargs):
+                if 'allowed_methods' in kwargs:
+                    raise TypeError("__init__() got an unexpected keyword argument 'allowed_methods'")
+                called_kwargs.update(kwargs)
+
+        monkeypatch.setattr('migasfree_client.url_request.Retry', DummyRetry)
+        url_req = UrlRequest()
+        assert 'method_whitelist' in called_kwargs
+        assert 'POST' in called_kwargs['method_whitelist']
+        url_req.close()
+
+
+class TestUrlRequestLifecycle:
+    """Tests for UrlRequest lifecycle and resource management"""
+
+    def test_close(self):
+        """Test explicit close() closes underlying session"""
+        url_req = UrlRequest()
+        with patch.object(url_req.session, 'close') as mock_close:
+            url_req.close()
+            mock_close.assert_called_once()
+
+    def test_context_manager(self):
+        """Test using UrlRequest as a context manager"""
+        with patch.object(UrlRequest, 'close') as mock_close:
+            with UrlRequest():
+                pass
+            mock_close.assert_called_once()
+
 
 class TestStrictSSLCompatAdapter:
     """Tests for StrictSSLCompatAdapter"""
