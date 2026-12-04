@@ -39,6 +39,6 @@ And enjoy!
 
 If you want execute 'migasfree sync' with some user, you can add this line in sudoers config:
 
-    ALL ALL=(root) NOPASSWD: /usr/bin/migasfree sync
+    ALL ALL=(root) NOPASSWD: /usr/bin/migasfree sync, /usr/bin/migasfree sync *
 
 If your migasfree server is configured over SSL, server certificate must be installed in system certificates.
