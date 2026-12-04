@@ -141,7 +141,7 @@ def lock_file_context(cmd, lock_file):
     try:
         yield
     finally:
-        utils.remove_file(lock_file)
+        utils.release_lock_file(lock_file)
 
 
 class MigasFreeCommand(RendererMixin, ConfigMixin):

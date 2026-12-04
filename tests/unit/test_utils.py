@@ -3,14 +3,17 @@ Unit tests for migasfree_client.utils module
 """
 
 import contextlib
+import errno
 import os
 import subprocess
 import sys
+import tempfile
 from unittest.mock import MagicMock, patch
 
 import pytest
 
 from migasfree_client import utils
+from migasfree_client.command import lock_file_context
 from tests.fixtures.sample_data import SLUGIFY_TEST_CASES
 
 
@@ -929,3 +932,129 @@ class TestGetGraphicPid:
         with patch('os.listdir') as mock_listdir, patch('psutil.process_iter', return_value=[]):
             utils.get_graphic_pid()
             mock_listdir.assert_not_called()
+
+
+class TestLockFile:
+    """Tests for kernel-level lock file mechanism (check_lock_file, release_lock_file, lock_file_context)"""
+
+    def setup_method(self):
+        utils.mfc._LOCK_HANDLES.clear()
+
+    def teardown_method(self):
+        for path in list(utils.mfc._LOCK_HANDLES.keys()):
+            utils.release_lock_file(path)
+
+    def test_acquire_and_release(self):
+        """Test acquiring and releasing a lock file"""
+        with tempfile.TemporaryDirectory() as tmpdir:
+            lock_path = os.path.join(tmpdir, 'test.pid')
+            fd = utils.check_lock_file('migasfree', lock_path)
+            assert fd is not None
+            assert os.path.exists(lock_path)
+
+            with open(lock_path, encoding='utf-8') as f:
+                content = f.read().strip()
+            assert content == str(os.getpid())
+            assert os.path.abspath(lock_path) in utils.mfc._LOCK_HANDLES
+
+            utils.release_lock_file(lock_path)
+            assert not os.path.exists(lock_path)
+            assert os.path.abspath(lock_path) not in utils.mfc._LOCK_HANDLES
+
+    def test_lock_file_context_manager(self):
+        """Test lock_file_context manager lifecycle"""
+        with tempfile.TemporaryDirectory() as tmpdir:
+            lock_path = os.path.join(tmpdir, 'test.pid')
+            with lock_file_context('migasfree', lock_path):
+                assert os.path.exists(lock_path)
+                with open(lock_path, encoding='utf-8') as f:
+                    assert f.read().strip() == str(os.getpid())
+            assert not os.path.exists(lock_path)
+
+    def test_reentrancy_same_process(self):
+        """Test that calling check_lock_file twice in same process returns existing fd"""
+        with tempfile.TemporaryDirectory() as tmpdir:
+            lock_path = os.path.join(tmpdir, 'test.pid')
+            fd1 = utils.check_lock_file('migasfree', lock_path)
+            fd2 = utils.check_lock_file('migasfree', lock_path)
+            assert fd1 == fd2
+            utils.release_lock_file(lock_path)
+
+    def test_stale_lock_recovery(self):
+        """Test recovering from a stale lock left behind by an aborted process"""
+        with tempfile.TemporaryDirectory() as tmpdir:
+            lock_path = os.path.join(tmpdir, 'test.pid')
+            with open(lock_path, 'w', encoding='utf-8') as f:
+                f.write('999999\n')
+
+            fd = utils.check_lock_file('migasfree', lock_path)
+            assert fd is not None
+            with open(lock_path, encoding='utf-8') as f:
+                assert f.read().strip() == str(os.getpid())
+            utils.release_lock_file(lock_path)
+
+    def test_lock_collision_exits(self):
+        """Test that a collision exits with errno.EPERM and logs warning"""
+        with tempfile.TemporaryDirectory() as tmpdir:
+            lock_path = os.path.join(tmpdir, 'test.pid')
+            with patch(
+                'fcntl.flock', side_effect=BlockingIOError(errno.EAGAIN, 'Resource temporarily unavailable')
+            ), patch('migasfree_client.utils.mfc.logger.warning') as mock_log, pytest.raises(SystemExit) as exc_info:
+                utils.check_lock_file('migasfree', lock_path)
+
+            assert exc_info.value.code == errno.EPERM
+            assert mock_log.called
+
+    def test_lock_collision_with_existing_pid(self):
+        """Test that a collision reads the existing PID if available"""
+        with tempfile.TemporaryDirectory() as tmpdir:
+            lock_path = os.path.join(tmpdir, 'test.pid')
+            with open(lock_path, 'w', encoding='utf-8') as f:
+                f.write('12345\n')
+
+            with patch(
+                'fcntl.flock', side_effect=BlockingIOError(errno.EAGAIN, 'Resource temporarily unavailable')
+            ), patch('migasfree_client.utils.mfc.logger.warning') as mock_log, pytest.raises(SystemExit) as exc_info:
+                utils.check_lock_file('migasfree', lock_path)
+
+            assert exc_info.value.code == errno.EPERM
+            mock_log.assert_called_with('Another instance of migasfree is running: 12345')
+
+    def test_lock_cannot_open_file(self):
+        """Test handling failure when lock file cannot be opened"""
+        with tempfile.TemporaryDirectory() as tmpdir:
+            lock_path = os.path.join(tmpdir, 'test.pid')
+            with patch('os.open', side_effect=OSError(errno.EACCES, 'Permission denied')), pytest.raises(
+                SystemExit
+            ) as exc_info:
+                utils.check_lock_file('migasfree', lock_path)
+
+            assert exc_info.value.code == errno.EPERM
+
+    def test_lock_windows_platform(self):
+        """Test Windows locking and unlocking using msvcrt"""
+        with tempfile.TemporaryDirectory() as tmpdir:
+            lock_path = os.path.join(tmpdir, 'test.pid')
+            mock_msvcrt = MagicMock()
+            with patch('migasfree_client.utils.mfc.is_windows', return_value=True), patch.dict(
+                'sys.modules', {'msvcrt': mock_msvcrt}
+            ):
+                fd = utils.check_lock_file('migasfree', lock_path)
+                assert fd is not None
+                mock_msvcrt.locking.assert_called_with(fd, mock_msvcrt.LK_NBLCK, 1)
+
+                utils.release_lock_file(lock_path)
+                mock_msvcrt.locking.assert_called_with(fd, mock_msvcrt.LK_UNLCK, 1)
+
+    def test_lock_windows_collision(self):
+        """Test Windows lock collision exits with EPERM"""
+        with tempfile.TemporaryDirectory() as tmpdir:
+            lock_path = os.path.join(tmpdir, 'test.pid')
+            mock_msvcrt = MagicMock()
+            mock_msvcrt.locking.side_effect = OSError(errno.EACCES, 'Permission denied')
+            with patch('migasfree_client.utils.mfc.is_windows', return_value=True), patch.dict(
+                'sys.modules', {'msvcrt': mock_msvcrt}
+            ), pytest.raises(SystemExit) as exc_info:
+                utils.check_lock_file('migasfree', lock_path)
+
+            assert exc_info.value.code == errno.EPERM

@@ -46,6 +46,7 @@ from .mfc import (
     get_uuid_from_mac,
     migrate_legacy_server_config,
     process_is_active,
+    release_lock_file,
     trait_value_exists,
 )
 from .process import (
@@ -123,6 +124,7 @@ __all__ = [
     'process_is_active',
     'query_yes_no',
     'read_file',
+    'release_lock_file',
     'remove_commented_lines',
     'remove_file',
     'sanitize_path',

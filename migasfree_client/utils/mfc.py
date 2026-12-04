@@ -13,6 +13,7 @@
 # You should have received a copy of the GNU General Public License
 # along with this program. If not, see <http://www.gnu.org/licenses/>.
 
+import contextlib
 import errno
 import json
 import logging
@@ -39,34 +40,115 @@ def process_is_active(pid):
     return any(proc.pid == pid for proc in psutil.process_iter())
 
 
+_LOCK_HANDLES = {}
+
+
 def check_lock_file(cmd, lock_file):
-    _pid = None
-    if os.path.isfile(lock_file):
+    """
+    Acquires an exclusive advisory kernel lock on lock_file.
+    If another process holds the lock, logs a warning and exits with errno.EPERM.
+    Writes current PID to the lock file.
+    """
+    lock_file = os.path.abspath(lock_file)
+    if lock_file in _LOCK_HANDLES:
+        return _LOCK_HANDLES[lock_file]
+
+    lock_dir = os.path.dirname(lock_file)
+    if lock_dir and not os.path.exists(lock_dir):
+        with contextlib.suppress(OSError):
+            os.makedirs(lock_dir, exist_ok=True)
+
+    open_flags = os.O_RDWR | os.O_CREAT
+    if is_windows() and hasattr(os, 'O_BINARY'):
+        open_flags |= os.O_BINARY
+
+    try:
+        fd = os.open(lock_file, open_flags, 0o644)
+    except OSError as exc:
+        logger.error(f'Cannot open lock file {lock_file}: {exc}')
+        sys.exit(errno.EPERM)
+
+    lock_failed = False
+    try:
+        if is_windows():
+            import msvcrt
+
+            os.lseek(fd, 0, os.SEEK_SET)
+            msvcrt.locking(fd, msvcrt.LK_NBLCK, 1)
+        else:
+            import fcntl
+
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError as exc:
+        err = getattr(exc, 'errno', None)
+        deadlock_err = getattr(errno, 'EDEADLK', 36)
+        if err in (errno.EACCES, errno.EAGAIN, errno.EWOULDBLOCK, deadlock_err):
+            lock_failed = True
+        else:
+            with contextlib.suppress(OSError):
+                os.close(fd)
+            raise
+
+    if lock_failed:
+        _pid = None
         try:
             with open(lock_file, encoding='utf-8') as _file:
-                _pid = _file.read().strip()
-        except OSError:
-            _pid = -1
+                _content = _file.read().strip()
+                if _content.isdigit():
+                    _pid = int(_content)
+        except Exception:
+            pass
+
+        with contextlib.suppress(OSError):
+            os.close(fd)
+
+        import gettext
+
+        _ = gettext.gettext
+        if _pid:
+            logger.warning(_('Another instance of %(cmd)s is running: %(pid)d') % {'cmd': cmd, 'pid': _pid})
         else:
-            if not _pid:
-                _pid = -1
-            else:
-                try:
-                    _pid = int(_pid)
-                except ValueError:
-                    _pid = -1
+            logger.warning(_('Another instance of %(cmd)s is running') % {'cmd': cmd})
+        sys.exit(errno.EPERM)
 
+    with contextlib.suppress(OSError):
+        os.ftruncate(fd, 0)
+        os.lseek(fd, 0, os.SEEK_SET)
+        os.write(fd, f'{os.getpid()}\n'.encode())
+        if hasattr(os, 'fsync'):
+            os.fsync(fd)
+
+    _LOCK_HANDLES[lock_file] = fd
+    return fd
+
+
+def release_lock_file(lock_file):
+    """
+    Releases the kernel lock on lock_file, closes the file descriptor,
+    and removes the lock file from disk.
+    """
+    lock_file = os.path.abspath(lock_file)
+    fd = _LOCK_HANDLES.pop(lock_file, None)
+    if fd is not None:
         try:
-            if process_is_active(_pid):
-                import gettext
+            if is_windows():
+                import msvcrt
 
-                _ = gettext.gettext
-                logger.warning(_('Another instance of %(cmd)s is running: %(pid)d') % {'cmd': cmd, 'pid': _pid})
-                sys.exit(errno.EPERM)
+                os.lseek(fd, 0, os.SEEK_SET)
+                msvcrt.locking(fd, msvcrt.LK_UNLCK, 1)
+            else:
+                import fcntl
+
+                fcntl.flock(fd, fcntl.LOCK_UN)
         except OSError:
             pass
-    else:
-        write_file(lock_file, str(os.getpid()))
+        finally:
+            with contextlib.suppress(OSError):
+                os.close(fd)
+
+    if os.path.isfile(lock_file):
+        with contextlib.suppress(OSError):
+            os.remove(lock_file)
 
 
 def get_mfc_project():
