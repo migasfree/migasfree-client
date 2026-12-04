@@ -39,7 +39,7 @@ class MigasFreeDevices(MigasFreeCommand):
     @require_computer_id
     def get_assigned_devices(self):
         logger.debug('Getting assigned devices')
-        response = self._api_call('get_devices', data={'id': self._computer_id}, exit_on_error=True)
+        response = self.api.get_devices(self._computer_id, exit_on_error=True)
         return self._handle_response(response, success_msg=False)
 
     @require_sign_keys
@@ -47,7 +47,7 @@ class MigasFreeDevices(MigasFreeCommand):
     def get_available_devices(self):
         logger.debug('Getting available physical devices')
         data = {'cid': self._computer_id}
-        response = self._api_call('get_available_devices', data=data)
+        response = self.api.get_available_devices(data=data)
         return self._handle_response(response, success_msg=False)
 
     @require_sign_keys
@@ -58,7 +58,7 @@ class MigasFreeDevices(MigasFreeCommand):
         if device_id:
             data['did'] = device_id
 
-        response = self._api_call('get_logical_devices', data=data)
+        response = self.api.get_logical_devices(data=data)
         return self._handle_response(response, success_msg=False)
 
     @require_sign_keys
@@ -68,7 +68,7 @@ class MigasFreeDevices(MigasFreeCommand):
         if capability_id:
             data['id'] = capability_id
 
-        response = self._api_call('get_capabilities', data=data)
+        response = self.api.get_capabilities(data=data)
         return self._handle_response(response, success_msg=False)
 
     @require_sign_keys
@@ -77,7 +77,7 @@ class MigasFreeDevices(MigasFreeCommand):
         self._check_user_is_root()
         logger.debug('Assigning or unassigning logical device: id=%s, assigned=%s', logical_id, assigned)
         data = {'cid': self._computer_id, 'id': int(logical_id), 'assigned': assigned}
-        response = self._api_call('assign_logical', data=data)
+        response = self.api.assign_logical_device(data=data)
         return self._handle_response(response, success_msg=False)
 
     @require_sign_keys
@@ -86,7 +86,7 @@ class MigasFreeDevices(MigasFreeCommand):
         self._check_user_is_root()
         logger.debug('Setting default logical device: logical_id=%s', logical_id)
         data = {'cid': self._computer_id, 'logical_id': int(logical_id) if logical_id and logical_id != '0' else None}
-        response = self._api_call('set_default_logical', data=data)
+        response = self.api.set_default_logical_device(data=data)
         return self._handle_response(response, success_msg=False)
 
     def run(self, args=None):

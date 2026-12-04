@@ -67,6 +67,14 @@ class TestSubcommands(unittest.TestCase):
                 json.dumps(['v1'], indent=4, ensure_ascii=False), soft_wrap=True
             )
 
+    def test_traits_get_traits(self):
+        mock_api = MagicMock()
+        mock_api.get_traits.return_value = [{'prefix': 'p1', 'value': 'v1'}]
+        self.traits_cmd.api = mock_api
+        results = self.traits_cmd.get_traits()
+        mock_api.get_traits.assert_called_once_with(123)
+        self.assertEqual(results, [{'prefix': 'p1', 'value': 'v1'}])
+
     @patch('sys.exit')
     @patch('migasfree_client.cli.register.lock_file_context')
     def test_register_run(self, mock_lock, mock_exit):

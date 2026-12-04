@@ -14,6 +14,7 @@ class MockBase:
         self.console = MagicMock()
         self.console.status.return_value.__enter__.return_value = None
         self._url_request = MagicMock()
+        self.api = MagicMock()
         self._debug = False
         self.URLS = {'get_hardware_required': 'hr', 'upload_hardware': 'uh', 'evaluate': 'ev', 'upload_software': 'us'}
         self.pms = MagicMock()
@@ -55,7 +56,7 @@ class TestHardwareCollectorMixin(unittest.TestCase):
         self.comp = Comp()
 
     def test_hardware_capture_is_required(self):
-        self.comp._url_request.run.return_value = {'capture': True}
+        self.comp.api.get_hardware_required.return_value = {'capture': True}
         res = self.comp.hardware_capture_is_required()
         self.assertTrue(res)
 

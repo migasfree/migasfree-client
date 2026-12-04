@@ -97,17 +97,17 @@ class TestMigasFreeTags(unittest.TestCase):
 
     def test_get_assigned_tags(self):
         """Test getting assigned tags from API"""
-        with patch.object(self.tags, '_api_call') as mock_api:
+        with patch.object(self.tags.api, 'get_assigned_tags') as mock_api:
             mock_api.return_value = ['T1']
             self.tags.get_assigned_tags()
-            mock_api.assert_called_with('get_assigned_tags', {'id': '123'})
+            mock_api.assert_called_with('123')
 
     def test_get_available_tags(self):
         """Test getting available tags from API"""
-        with patch.object(self.tags, '_api_call') as mock_api:
+        with patch.object(self.tags.api, 'get_available_tags') as mock_api:
             mock_api.return_value = {'T': ['T1']}
             self.tags.get_available_tags()
-            mock_api.assert_called_with('get_available_tags', {'id': '123'}, exit_on_error=False)
+            mock_api.assert_called_with('123', exit_on_error=False)
 
     @patch('migasfree_client.cli.tags.MigasFreeSync')
     def test_apply_rules(self, mock_sync_class):
@@ -137,10 +137,10 @@ class TestMigasFreeTags(unittest.TestCase):
     def test_set_tags_success(self):
         """Test set_tags successful flow"""
         self.tags._tags = ['T1-V1']
-        with patch.object(self.tags, '_api_call') as mock_api:
+        with patch.object(self.tags.api, 'upload_tags') as mock_api:
             mock_api.return_value = {'remove': [], 'preinstall': [], 'install': []}
             self.tags.set_tags()
-            mock_api.assert_called_with('upload_tags', {'id': '123', 'tags': ['T1-V1']}, exit_on_error=False)
+            mock_api.assert_called_with('123', ['T1-V1'], exit_on_error=False)
 
 
 if __name__ == '__main__':

@@ -47,12 +47,7 @@ class HardwareCollectorMixin:
     @require_computer_id
     def hardware_capture_is_required(self):
         with self.console.status(''):
-            response = self._url_request.run(
-                url=self.api_endpoint(self.URLS['get_hardware_required']),
-                data={'id': self._computer_id},
-                exit_on_error=False,
-                debug=self._debug,
-            )
+            response = self.api.get_hardware_required(self._computer_id, exit_on_error=False)
             logger.debug('Response hardware_capture_is_required: %s', response)
 
         if isinstance(response, dict) and 'error' in response:
@@ -92,11 +87,9 @@ class HardwareCollectorMixin:
         logger.debug('Hardware inventory: %s', hardware)
 
         show_stage(self, _('Sending hardware information...'), stage='hardware')
-        response = self._url_request.run(
-            url=self.api_endpoint(self.URLS['upload_hardware']),
-            data={'id': self._computer_id, 'hardware': hardware},
+        response = self.api.upload_hardware(
+            {'id': self._computer_id, 'hardware': hardware},
             exit_on_error=False,
-            debug=self._debug,
         )
         logger.debug('Response upload_hardware: %s', response)
 

@@ -21,14 +21,14 @@ class TestMigasFreeLabel(unittest.TestCase):
             self.label.console = MagicMock()
             self.label._check_sign_keys = MagicMock(return_value=True)
 
-    @patch('migasfree_client.cli.label.MigasFreeLabel._api_call')
     @patch('migasfree_client.cli.label.MigasFreeLabel._handle_response')
-    def test_get_label(self, mock_handle, mock_api):
+    def test_get_label(self, mock_handle):
         """Test getting label data from API"""
         mock_handle.return_value = {'id': '123'}
-        result = self.label.get_label()
-        mock_api.assert_called_with('get_label', {'id': '123'})
-        self.assertEqual(result['id'], '123')
+        with patch.object(self.label.api, 'get_label', return_value={'id': '123'}) as mock_api:
+            result = self.label.get_label()
+            mock_api.assert_called_with('123')
+            self.assertEqual(result['id'], '123')
 
     @patch('migasfree_client.cli.label.is_xsession', return_value=True)
     @patch('migasfree_client.cli.label.MigasFreeLabel.get_label')

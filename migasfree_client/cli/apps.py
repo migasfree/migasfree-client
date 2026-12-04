@@ -39,7 +39,7 @@ class MigasFreeCategories(MigasFreeCommand):
     @require_sign_keys
     def get_categories(self):
         logger.debug('Getting categories')
-        response = self._api_call('get_categories', exit_on_error=True)
+        response = self.api.get_categories(exit_on_error=True)
         return self._handle_response(response, success_msg=False)
 
     def run(self, args=None):
@@ -74,7 +74,7 @@ class MigasFreeApps(MigasFreeCommand):
         if category_id:
             data['category'] = category_id
 
-        response = self._api_call('get_available_apps', data=data)
+        response = self.api.get_available_apps(data=data, exit_on_error=True)
         return self._handle_response(response, success_msg=False)
 
     def run(self, args=None):

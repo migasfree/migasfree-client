@@ -37,7 +37,7 @@ class MigasFreeInfo(MigasFreeCommand):
     @require_computer_id
     def get_info(self):
         logger.debug('Getting info')
-        response = self._api_call('get_info', {'id': self._computer_id})
+        response = self.api.get_info(self._computer_id)
         return self._handle_response(response, success_msg=False)
 
     @require_sign_keys

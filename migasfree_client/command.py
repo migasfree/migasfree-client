@@ -32,6 +32,7 @@ import requests
 from rich.console import Console
 
 from . import mtls, settings, utils
+from .api import MigasApiClient
 from .mixins.config import ConfigMixin
 from .mixins.renderer import RendererMixin
 from .network import get_network_info
@@ -149,60 +150,7 @@ class MigasFreeCommand(RendererMixin, ConfigMixin):
     Interface class
     """
 
-    URLS = {  # noqa: RUF012
-        # command API
-        'get_server_info': '/api/v1/public/server/info/',
-        'get_project_keys': '/api/v1/public/keys/project/',
-        'get_repositories_keys': '/api/v1/public/keys/repositories/',
-        'get_computer_id': '/api/v1/safe/computers/id/',
-        'get_assigned_attributes': '/api/v1/safe/computers/attributes/assigned/',
-        'get_cid_attribute': '/api/v1/safe/computers/attributes/cid/',
-        'upload_computer': '/api/v1/safe/computers/',
-        'upload_eot': '/api/v1/safe/eot/',
-        #
-        # sync API
-        'get_properties': '/api/v1/safe/computers/properties/',
-        'get_fault_definitions': '/api/v1/safe/computers/faults/definitions/',
-        'get_repositories': '/api/v1/safe/computers/repositories/',
-        'get_mandatory_packages': '/api/v1/safe/computers/packages/mandatory/',
-        'get_devices': '/api/v1/safe/computers/devices/',
-        'get_hardware_required': '/api/v1/safe/computers/hardware/required/',
-        'get_traits': '/api/v1/safe/computers/traits/',
-        'upload_errors': '/api/v1/safe/computers/errors/',
-        'upload_hardware': '/api/v1/safe/computers/hardware/',
-        'upload_attributes': '/api/v1/safe/computers/attributes/',
-        'upload_faults': '/api/v1/safe/computers/faults/',
-        'upload_software': '/api/v1/safe/computers/software/',
-        'upload_devices_changes': '/api/v1/safe/computers/devices/changes/',
-        'upload_sync': '/api/v1/safe/synchronizations/',
-        'upload_sync_availability': '/manager/v1/public/synchronizations/availability/',
-        #
-        # label API
-        'get_label': '/api/v1/safe/computers/label/',
-        'get_info': '/api/v1/safe/computers/info/',
-        #
-        # tags API
-        'get_assigned_tags': '/api/v1/safe/computers/tags/assigned/',
-        'get_available_tags': '/api/v1/safe/computers/tags/available/',
-        'upload_tags': '/api/v1/safe/computers/tags/',
-        #
-        # upload API
-        'get_packager_keys': '/api/v1/public/keys/packager/',
-        'upload_package': '/api/v1/safe/packages/',
-        'upload_set': '/api/v1/safe/packages/set/',
-        'create_repository': '/api/v1/safe/packages/repos/',
-        #
-        # catalog API
-        'get_categories': '/api/v1/safe/catalog/categories/',
-        'get_available_apps': '/api/v1/safe/catalog/apps/available/',
-        #
-        # devices API
-        'get_available_devices': '/api/v1/safe/devices/devices/available/',
-        'get_logical_devices': '/api/v1/safe/devices/logical/available/',
-        'get_capabilities': '/api/v1/safe/devices/capabilities/',
-        'assign_logical': '/api/v1/safe/devices/logical/assign/',
-        'set_default_logical': '/api/v1/safe/devices/logical/set-default/',
-    }
+    URLS = MigasApiClient.URLS
 
     CMD = 'migasfree'  # /usr/bin/migasfree
     LOCK_FILE = os.path.join(settings.TMP_PATH, f'{CMD}.pid')
@@ -216,6 +164,7 @@ class MigasFreeCommand(RendererMixin, ConfigMixin):
 
     _url_base = None
     _url_request = None
+    _api = None
 
     _debug = False
     _quiet = False
@@ -236,6 +185,33 @@ class MigasFreeCommand(RendererMixin, ConfigMixin):
     _mtls_cert = None
     _mtls_key = None
     _ca_cert = None
+
+    @property
+    def api(self):
+        if self._api is None or (self._url_request is not None and self._api.transport is not self._url_request):
+            keys = None
+            if hasattr(self, '_get_keys_path'):
+                keys_path = self._get_keys_path()
+                keys = {
+                    'private': os.path.join(keys_path, self.PRIVATE_KEY),
+                    'public': os.path.join(keys_path, self.PUBLIC_KEY),
+                }
+            self._api = MigasApiClient(
+                base_url=getattr(self, '_url_base', '') or '',
+                project=getattr(self, 'migas_project', ''),
+                url_request=self._url_request,
+                keys=keys,
+                debug=getattr(self, '_debug', False),
+            )
+        elif hasattr(self, '_url_base') and self._url_base:
+            self._api.base_url = self._url_base.rstrip('/')
+        return self._api
+
+    @api.setter
+    def api(self, value):
+        self._api = value
+        if value is not None and hasattr(value, 'transport'):
+            self._url_request = value.transport
 
     @staticmethod
     def _parse_server(raw):
@@ -450,19 +426,14 @@ class MigasFreeCommand(RendererMixin, ConfigMixin):
     def _save_sign_keys(self, user, password):
         exit_on_error = user != self.auto_register_user
 
-        response = self._url_request.run(
-            url=self.api_endpoint(self.auto_register_end_point),
-            data={
-                'username': user,
-                'password': password,
-                'project': self.migas_project,
-                'platform': platform.system(),
-                'pms': str(self.pms),
-                'architecture': self.pms.get_system_architecture() if self.pms else '',
-            },
-            safe=False,
+        response = self.api.get_project_keys(
+            username=user,
+            password=password,
+            project=self.migas_project,
+            platform=platform.system(),
+            pms=str(self.pms),
+            architecture=self.pms.get_system_architecture() if self.pms else '',
             exit_on_error=exit_on_error,
-            debug=self._debug,
         )
         logger.debug('Response _save_sign_keys: %s', response)
 
@@ -512,17 +483,13 @@ class MigasFreeCommand(RendererMixin, ConfigMixin):
         self._fetch_mtls_certificates()
 
     def _save_computer(self, user, password):
-        response = self._url_request.run(
-            url=self.api_endpoint(self.URLS['upload_computer']),
-            data={
-                'uuid': utils.get_hardware_uuid(),
-                'name': self.migas_computer_name,
-                'ip_address': get_network_info()['ip'],
-                'username': user,
-                'password': password,
-            },
+        response = self.api.save_computer(
+            uuid=utils.get_hardware_uuid(),
+            computer_name=self.migas_computer_name,
+            ip_address=get_network_info()['ip'],
+            username=user,
+            password=password,
             exit_on_error=False,
-            debug=self._debug,
         )
         logger.debug('Response _save_computer: %s', response)
 
@@ -548,9 +515,7 @@ class MigasFreeCommand(RendererMixin, ConfigMixin):
         return response.get('id', 0)  # computer ID
 
     def get_server_info(self):
-        response = self._url_request.run(
-            url=self.api_endpoint(self.URLS['get_server_info']), safe=False, exit_on_error=False, debug=self._debug
-        )
+        response = self.api.get_server_info(exit_on_error=False)
         logger.debug('Response get_server_info: %s', response)
 
         if isinstance(response, dict):
@@ -566,11 +531,10 @@ class MigasFreeCommand(RendererMixin, ConfigMixin):
         if self._computer_id:
             return self._computer_id
 
-        response = self._url_request.run(
-            url=self.api_endpoint(self.URLS['get_computer_id']),
-            data={'uuid': utils.get_hardware_uuid(), 'name': self.migas_computer_name},
+        response = self.api.get_computer_id(
+            uuid=utils.get_hardware_uuid(),
+            computer_name=self.migas_computer_name,
             exit_on_error=False,
-            debug=self._debug,
         )
         logger.debug('Response get_computer_id: %s', response)
 
@@ -590,12 +554,9 @@ class MigasFreeCommand(RendererMixin, ConfigMixin):
         if not self._computer_id:
             self.get_computer_id()
 
-        response = self._url_request.run(
-            url=self.api_endpoint(self.URLS['upload_eot']),
-            data={
-                'id': self._computer_id,
-            },
-            debug=self._debug,
+        response = self.api.end_of_transmission(
+            computer_id=self._computer_id,
+            exit_on_error=False,
         )
         logger.debug('Response end_of_transmission: %s', response)
 
@@ -641,8 +602,8 @@ class MigasFreeCommand(RendererMixin, ConfigMixin):
             }
 
         with self.console.status(''):
-            response = self._url_request.run(
-                url=self.api_endpoint(self.URLS[url_key]),
+            response = self.api.call(
+                url_key=url_key,
                 data=data or {},
                 debug=self._debug,
                 exit_on_error=exit_on_error,

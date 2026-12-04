@@ -43,7 +43,7 @@ class MigasFreeTraits(MigasFreeCommand):
         if not self._quiet:
             self._show_message(_('Getting traits...'))
 
-        response = self._api_call('get_traits', {'id': self._computer_id})
+        response = self.api.get_traits(self._computer_id)
 
         if 'error' in response:
             self.operation_failed(response['error']['info'])

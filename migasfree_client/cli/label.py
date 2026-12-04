@@ -117,7 +117,7 @@ class MigasFreeLabel(MigasFreeCommand):
     @require_computer_id
     def get_label(self):
         logger.debug('Getting label')
-        response = self._api_call('get_label', {'id': self._computer_id})
+        response = self.api.get_label(self._computer_id)
         return self._handle_response(response, success_msg=False)
 
     def _show_console_label(self, info):

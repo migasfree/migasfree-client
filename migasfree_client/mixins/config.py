@@ -22,6 +22,7 @@ import sys
 from urllib.parse import urljoin
 
 from .. import mtls, settings, utils
+from ..api import MigasApiClient
 from ..devices import Printer, get_available_devices_classes
 from ..pms import Pms, get_available_pms
 from ..url_request import UrlRequest
@@ -132,19 +133,27 @@ class ConfigMixin:
 
     def _init_url_request(self):
         keys_path = self._get_keys_path()
+        keys = {
+            'private': os.path.join(keys_path, self.PRIVATE_KEY),
+            'public': os.path.join(keys_path, self.PUBLIC_KEY),
+        }
         self._url_request = UrlRequest(
             debug=self._debug,
             proxy=self.migas_proxy,
             project=self.migas_project,
-            keys={
-                'private': os.path.join(keys_path, self.PRIVATE_KEY),
-                'public': os.path.join(keys_path, self.PUBLIC_KEY),
-            },
+            keys=keys,
             cert=self.migas_ssl_cert,
             mtls_cert=self._mtls_cert,
             mtls_key=self._mtls_key,
             ca_cert=self._ca_cert,
             verify_hostname=getattr(self, 'migas_verify_hostname', True),
+        )
+        self.api = MigasApiClient(
+            base_url=getattr(self, '_url_base', '') or '',
+            project=self.migas_project,
+            url_request=self._url_request,
+            keys=keys,
+            debug=self._debug,
         )
 
     def _fetch_mtls_certificates(self):
@@ -198,6 +207,8 @@ class ConfigMixin:
         return self.migas_protocol
 
     def api_endpoint(self, path):
+        if hasattr(self, 'api') and self.api:
+            return self.api.endpoint(path)
         return urljoin(self._url_base, path)
 
     def _check_path(self, path):

@@ -163,14 +163,14 @@ class MigasFreeTags(MigasFreeCommand):
     @require_computer_id
     def get_assigned_tags(self):
         logger.debug('Getting assigned tags')
-        response = self._api_call('get_assigned_tags', {'id': self._computer_id})
+        response = self.api.get_assigned_tags(self._computer_id)
         return self._handle_response(response, success_msg=False)
 
     @require_sign_keys
     @require_computer_id
     def get_available_tags(self):
         logger.debug('Getting available tags')
-        response = self._api_call('get_available_tags', {'id': self._computer_id}, exit_on_error=False)
+        response = self.api.get_available_tags(self._computer_id, exit_on_error=False)
         return self._handle_response(response, success_msg=False)
 
     @require_sign_keys
@@ -182,9 +182,9 @@ class MigasFreeTags(MigasFreeCommand):
             )
 
         logger.debug('Setting tags: %s', self._tags)
-        response = self._api_call(
-            'upload_tags',
-            {'id': self._computer_id, 'tags': self._tags},
+        response = self.api.upload_tags(
+            self._computer_id,
+            self._tags,
             exit_on_error=False,
         )
 

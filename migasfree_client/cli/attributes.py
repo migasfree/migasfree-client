@@ -42,7 +42,7 @@ class MigasFreeAttributes(MigasFreeCommand):
             return {}
 
         logger.debug('Getting assigned attributes')
-        response = self._api_call('get_assigned_attributes', data={'id': self._computer_id}, exit_on_error=False)
+        response = self.api.get_assigned_attributes(self._computer_id, exit_on_error=False)
 
         if isinstance(response, dict) and 'error' in response:
             self.operation_failed(
@@ -62,7 +62,7 @@ class MigasFreeAttributes(MigasFreeCommand):
             return {}
 
         logger.debug('Getting CID attribute')
-        response = self._api_call('get_cid_attribute', data={'id': self._computer_id}, exit_on_error=False)
+        response = self.api.get_cid_attribute(self._computer_id, exit_on_error=False)
 
         if isinstance(response, dict) and 'error' in response:
             self.operation_failed(

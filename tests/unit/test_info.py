@@ -72,10 +72,11 @@ class TestMigasFreeInfo(unittest.TestCase):
     def test_get_info_success(self):
         """Test get_info calls API correctly"""
         mock_response = {'name': 'test'}
-        with patch.object(self.info, '_api_call', return_value=mock_response), patch.object(
+        with patch.object(self.info.api, 'get_info', return_value=mock_response) as mock_api, patch.object(
             self.info, '_handle_response', return_value=mock_response
         ):
             result = self.info.get_info()
+            mock_api.assert_called_with(123)
             self.assertEqual(result, mock_response)
 
     @patch('sys.exit')

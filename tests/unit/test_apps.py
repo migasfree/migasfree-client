@@ -37,6 +37,15 @@ class TestMigasFreeCategories(unittest.TestCase):
             self.cmd.console.print.assert_called()
             mock_exit.assert_called_once()
 
+    def test_get_categories(self):
+        """Test get_categories delegates to api.get_categories"""
+        mock_api = MagicMock()
+        mock_api.get_categories.return_value = [{'id': 1, 'name': 'Office'}]
+        self.cmd.api = mock_api
+        results = self.cmd.get_categories()
+        mock_api.get_categories.assert_called_once_with(exit_on_error=True)
+        self.assertEqual(results, [{'id': 1, 'name': 'Office'}])
+
     @patch('sys.exit')
     def test_run_empty(self, mock_exit):
         """Test run with empty results"""
@@ -149,3 +158,12 @@ class TestMigasFreeApps(unittest.TestCase):
             self.cmd.run(args)
             self.cmd.console.print.assert_called()
             mock_exit.assert_called_once()
+
+    def test_get_available_apps(self):
+        """Test get_available_apps delegates to api.get_available_apps"""
+        mock_api = MagicMock()
+        mock_api.get_available_apps.return_value = [{'id': 1, 'name': 'InkScape'}]
+        self.cmd.api = mock_api
+        results = self.cmd.get_available_apps(category_id=5)
+        mock_api.get_available_apps.assert_called_once_with(data={'cid': 123, 'category': 5}, exit_on_error=True)
+        self.assertEqual(results, [{'id': 1, 'name': 'InkScape'}])

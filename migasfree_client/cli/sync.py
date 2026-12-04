@@ -131,13 +131,7 @@ class MigasFreeSync(CodeEvaluatorMixin, HardwareCollectorMixin, SoftwareManagerM
     def get_repos_key(self):
         self._show_message(_('Getting repositories key...'))
 
-        response = self._url_request.run(
-            url=self.api_endpoint(self.URLS['get_repositories_keys']),
-            method='GET',
-            safe=False,
-            exit_on_error=False,
-            debug=self._debug,
-        )
+        response = self.api.get_repositories_keys(exit_on_error=False)
         logger.debug('Response get_repos_key: %s', response)
 
         if isinstance(response, dict) and 'error' in response:
@@ -247,10 +241,10 @@ class MigasFreeSync(CodeEvaluatorMixin, HardwareCollectorMixin, SoftwareManagerM
 
             self.show_stage(_('Uploading old errors...'), stage='connection')
             with self.console.status(''):
-                response = self._url_request.run(
-                    url=self.api_endpoint(self.URLS['upload_errors']),
-                    data={'id': self._computer_id, 'description': utils.read_file(self.ERROR_FILE, 'r')},
-                    debug=self._debug,
+                response = self.api.upload_errors(
+                    self._computer_id,
+                    utils.read_file(self.ERROR_FILE, 'r'),
+                    exit_on_error=True,
                 )
                 logger.debug('Response upload_old_errors: %s', response)
 
@@ -285,10 +279,9 @@ class MigasFreeSync(CodeEvaluatorMixin, HardwareCollectorMixin, SoftwareManagerM
             self.show_stage(_('Sending errors to server...'), stage='connection')
             with self.console.status(''):
                 try:
-                    response = self._url_request.run(
-                        url=self.api_endpoint(self.URLS['upload_errors']),
-                        data={'id': self._computer_id, 'description': utils.read_file(self.ERROR_FILE, 'r')},
-                        debug=self._debug,
+                    response = self.api.upload_errors(
+                        self._computer_id,
+                        utils.read_file(self.ERROR_FILE, 'r'),
                         exit_on_error=False,
                     )
                 except Exception as e:
@@ -312,9 +305,7 @@ class MigasFreeSync(CodeEvaluatorMixin, HardwareCollectorMixin, SoftwareManagerM
 
         self.show_stage(_('Uploading attributes...'), stage='attributes')
         with self.console.status(''):
-            response = self._url_request.run(
-                url=self.api_endpoint(self.URLS['upload_attributes']), data=attributes, debug=self._debug
-            )
+            response = self.api.upload_attributes(attributes)
 
         self.operation_ok()
         logger.debug('Response upload_attributes: %s', response)
@@ -329,9 +320,7 @@ class MigasFreeSync(CodeEvaluatorMixin, HardwareCollectorMixin, SoftwareManagerM
 
             self.show_stage(_('Uploading faults...'), stage='faults')
             with self.console.status(''):
-                response = self._url_request.run(
-                    url=self.api_endpoint(self.URLS['upload_faults']), data=data, debug=self._debug
-                )
+                response = self.api.upload_faults(data)
 
             self.operation_ok()
             logger.debug('Response upload_faults: %s', response)
@@ -344,15 +333,13 @@ class MigasFreeSync(CodeEvaluatorMixin, HardwareCollectorMixin, SoftwareManagerM
 
         self.show_stage(_('Ending synchronization...'), stage='finish')
         with self.console.status(''):
-            response = self._url_request.run(
-                url=self.api_endpoint(self.URLS['upload_sync']),
-                data={
+            response = self.api.upload_sync(
+                {
                     'id': self._computer_id,
                     'start_date': start_date,
                     'consumer': f'{consumer} {utils.get_mfc_release()}',
                     'pms_status_ok': self._pms_status_ok,
-                },
-                debug=self._debug,
+                }
             )
 
         self.operation_ok()
@@ -366,7 +353,7 @@ class MigasFreeSync(CodeEvaluatorMixin, HardwareCollectorMixin, SoftwareManagerM
         self.show_stage(_('Connecting to migasfree server...'), stage='connection')
 
         available, _retry_after = availability.check_availability(
-            self._url_request, self.api_endpoint(self.URLS['upload_sync_availability']), self._computer_id
+            self._url_request, self.api.endpoint('upload_sync_availability'), self._computer_id
         )
         if not available:
             msg = _('Server is saturated. Synchronization will be queued and performed via migasfree-agent service.')

@@ -26,6 +26,7 @@ from migasfree_client.mixins.hardware import HardwareCollectorMixin
 class DummyHardwareCollector(HardwareCollectorMixin):
     def __init__(self):
         self._url_request = MagicMock()
+        self.api = MagicMock()
         self._debug = False
         self._computer_id = 123
         self.console = MagicMock()
@@ -53,16 +54,17 @@ class TestHardwareCollectorMixin(unittest.TestCase):
     @patch('migasfree_client.utils.execute', return_value=(0, '{"cpu": "intel"}', ''))
     def test_update_hardware_inventory(self, mock_exe):
         """Test gathered hardware info upload"""
-        self.collector._url_request.run.return_value = {}
+        self.collector.api.upload_hardware.return_value = {}
         self.collector.update_hardware_inventory()
-        self.collector._url_request.run.assert_called_once()
-        args = self.collector._url_request.run.call_args[1]
-        self.assertEqual(args['data']['hardware'], {'cpu': 'intel'})
+        self.collector.api.upload_hardware.assert_called_once()
+        args = self.collector.api.upload_hardware.call_args[0]
+        self.assertEqual(args[0], {'id': 123, 'hardware': {'cpu': 'intel'}})
 
     def test_hardware_capture_is_required(self):
         """Test checking if hardware capture is required"""
-        self.collector._url_request.run.return_value = {'capture': True}
+        self.collector.api.get_hardware_required.return_value = {'capture': True}
         self.assertTrue(self.collector.hardware_capture_is_required())
+        self.collector.api.get_hardware_required.assert_called_once_with(123, exit_on_error=False)
 
 
 if __name__ == '__main__':

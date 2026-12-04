@@ -44,6 +44,7 @@ class MigasFreeUpload(MigasFreeCommand):
 
         self._private_key = os.path.join(KEYS_PATH, sanitize_path(self.migas_server), self.PRIVATE_KEY)
         self._public_key = os.path.join(KEYS_PATH, sanitize_path(self.migas_server), self.PUBLIC_KEY)
+        self.api.keys = {'private': self._private_key, 'public': self._public_key}
 
     def _auto_register(self):
         self._show_message(_('Autoregistering computer...'))
@@ -112,19 +113,18 @@ class MigasFreeUpload(MigasFreeCommand):
             is_package = my_magic.file(self._file) in self.pms._mimetype
 
         with self.console.status(''):
-            response = self._url_request.run(
-                url=self.api_endpoint(self.URLS['upload_package']),
+            response = self.api.upload_package(
                 data={'project': self.packager_project, 'store': self.packager_store, 'is_package': is_package},
                 upload_files=[os.path.abspath(self._file)],
-                debug=self._debug,
                 keys={'private': self._private_key, 'public': self._public_key},
+                exit_on_error=False,
             )
 
         logger.debug('Uploading response: %s', response)
         if self._debug:
             self.error_console.log(f'Response: {response}')
 
-        if 'error' in response:
+        if response and 'error' in response:
             self.operation_failed(response['error']['info'])
             sys.exit(errno.EINPROGRESS)
 
@@ -146,8 +146,7 @@ class MigasFreeUpload(MigasFreeCommand):
                     logger.info(_('Uploading file: %s'), os.path.abspath(_filename))
 
                     with self.console.status(''):
-                        response = self._url_request.run(
-                            url=self.api_endpoint(self.URLS['upload_set']),
+                        response = self.api.upload_set(
                             data={
                                 'project': self.packager_project,
                                 'store': self.packager_store,
@@ -156,14 +155,14 @@ class MigasFreeUpload(MigasFreeCommand):
                             },
                             upload_files=[os.path.abspath(_filename)],
                             keys={'private': self._private_key, 'public': self._public_key},
-                            debug=self._debug,
+                            exit_on_error=False,
                         )
 
                     logger.debug('Uploading set response: %s', response)
                     if self._debug:
                         self.error_console.log(f'Response: {response}')
 
-                    if 'error' in response:
+                    if response and 'error' in response:
                         self.operation_failed(response['error']['info'])
                         logger.error('Uploading set error: %s', response['error']['info'])
                         sys.exit(errno.EINPROGRESS)
@@ -176,18 +175,17 @@ class MigasFreeUpload(MigasFreeCommand):
         packageset = self._file or self._directory
 
         with self.console.status(''):
-            response = self._url_request.run(
-                url=self.api_endpoint(self.URLS['create_repository']),
+            response = self.api.create_repository(
                 data={'project': self.packager_project, 'packageset': packageset},
                 keys={'private': self._private_key, 'public': self._public_key},
-                debug=self._debug,
+                exit_on_error=False,
             )
 
         logger.debug('Creating repository response: %s', response)
         if self._debug:
             self.error_console.log(f'Response: {response}')
 
-        if 'error' in response:
+        if response and 'error' in response:
             self.operation_failed(response['error']['info'])
             logger.error('Creating repository error: %s', response['error']['info'])
             sys.exit(errno.EINPROGRESS)

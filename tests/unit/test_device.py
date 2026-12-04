@@ -226,55 +226,67 @@ class TestMigasFreeDevices(unittest.TestCase):
     def test_get_assigned_devices(self):
         """Test get_assigned_devices method calls API correctly"""
         mock_response = {'logical': [], 'default': 0}
-        with patch.object(self.devices, '_api_call', return_value=mock_response), patch.object(
-            self.devices, '_handle_response', return_value=mock_response
-        ):
+        mock_api = MagicMock()
+        mock_api.get_devices.return_value = mock_response
+        self.devices.api = mock_api
+        with patch.object(self.devices, '_handle_response', return_value=mock_response):
             result = self.devices.get_assigned_devices()
+            mock_api.get_devices.assert_called_once_with(123, exit_on_error=True)
             self.assertEqual(result, mock_response)
 
     def test_get_available_devices(self):
         """Test get_available_devices method calls API correctly"""
         mock_response = [{'id': 1}]
-        with patch.object(self.devices, '_api_call', return_value=mock_response), patch.object(
-            self.devices, '_handle_response', return_value=mock_response
-        ):
+        mock_api = MagicMock()
+        mock_api.get_available_devices.return_value = mock_response
+        self.devices.api = mock_api
+        with patch.object(self.devices, '_handle_response', return_value=mock_response):
             result = self.devices.get_available_devices()
+            mock_api.get_available_devices.assert_called_once_with(data={'cid': 123})
             self.assertEqual(result, mock_response)
 
     def test_get_logical_devices(self):
         """Test get_logical_devices method calls API correctly"""
         mock_response = [{'id': 2}]
-        with patch.object(self.devices, '_api_call', return_value=mock_response), patch.object(
-            self.devices, '_handle_response', return_value=mock_response
-        ):
+        mock_api = MagicMock()
+        mock_api.get_logical_devices.return_value = mock_response
+        self.devices.api = mock_api
+        with patch.object(self.devices, '_handle_response', return_value=mock_response):
             result = self.devices.get_logical_devices(device_id=10)
+            mock_api.get_logical_devices.assert_called_once_with(data={'cid': 123, 'did': 10})
             self.assertEqual(result, mock_response)
 
     def test_get_capabilities(self):
         """Test get_capabilities method calls API correctly"""
         mock_response = [{'id': 3}]
-        with patch.object(self.devices, '_api_call', return_value=mock_response), patch.object(
-            self.devices, '_handle_response', return_value=mock_response
-        ):
+        mock_api = MagicMock()
+        mock_api.get_capabilities.return_value = mock_response
+        self.devices.api = mock_api
+        with patch.object(self.devices, '_handle_response', return_value=mock_response):
             result = self.devices.get_capabilities(capability_id=5)
+            mock_api.get_capabilities.assert_called_once_with(data={'id': 5})
             self.assertEqual(result, mock_response)
 
     def test_assign_logical(self):
         """Test assign_logical method calls API correctly"""
         mock_response = {'id': 99, 'attributes': []}
-        with patch.object(self.devices, '_api_call', return_value=mock_response), patch.object(
-            self.devices, '_handle_response', return_value=mock_response
-        ):
+        mock_api = MagicMock()
+        mock_api.assign_logical_device.return_value = mock_response
+        self.devices.api = mock_api
+        with patch.object(self.devices, '_handle_response', return_value=mock_response):
             result = self.devices.assign_logical(logical_id='99', assigned=True)
+            mock_api.assign_logical_device.assert_called_once_with(data={'cid': 123, 'id': 99, 'assigned': True})
             self.assertEqual(result, mock_response)
 
     def test_set_default_logical(self):
         """Test set_default_logical method calls API correctly"""
         mock_response = {'id': 99}
-        with patch.object(self.devices, '_api_call', return_value=mock_response), patch.object(
-            self.devices, '_handle_response', return_value=mock_response
-        ):
+        mock_api = MagicMock()
+        mock_api.set_default_logical_device.return_value = mock_response
+        self.devices.api = mock_api
+        with patch.object(self.devices, '_handle_response', return_value=mock_response):
             result = self.devices.set_default_logical(logical_id='99')
+            mock_api.set_default_logical_device.assert_called_once_with(data={'cid': 123, 'logical_id': 99})
             self.assertEqual(result, mock_response)
 
     @patch('sys.exit')
