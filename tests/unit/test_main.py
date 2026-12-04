@@ -101,6 +101,13 @@ class TestMainRouting:
         assert result == ALL_OK
         mock_import.assert_called_once_with('/path/to/cert.tar')
 
+    @patch('migasfree_client.command.MigasFreeCommand.cmd_import_mtls')
+    def test_route_import_mtls_with_server(self, mock_import):
+        """Test routing to MigasFreeCommand.cmd_import_mtls with server flag"""
+        result = main(['import-mtls', '/path/to/cert.tar', '--server', 'migasfree.example.com'])
+        assert result == ALL_OK
+        mock_import.assert_called_once_with('/path/to/cert.tar', 'migasfree.example.com')
+
     @patch('migasfree_client.cli.device.MigasFreeDevices.run')
     def test_route_devices(self, mock_run):
         """Test routing to MigasFreeDevices"""

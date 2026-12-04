@@ -171,6 +171,9 @@ def parse_args(argv):
     subparser_import_mtls.add_argument(
         'cert_file', action='store', metavar='FILE', help=_('Certificate tar file to import')
     )
+    subparser_import_mtls.add_argument(
+        '-s', '--server', action='store', metavar='SERVER', help=_('Server hostname or IP')
+    )
 
     subparser_packages = subparsers.add_parser('packages', help=_('Local and remote package information'))
     group_packages = subparser_packages.add_mutually_exclusive_group(required=True)
@@ -290,7 +293,11 @@ def main(argv=None):
     elif args.cmd == 'import-mtls':
         from migasfree_client.command import MigasFreeCommand
 
-        MigasFreeCommand().cmd_import_mtls(args.cert_file)
+        cmd = MigasFreeCommand()
+        if getattr(args, 'server', None):
+            cmd.cmd_import_mtls(args.cert_file, args.server)
+        else:
+            cmd.cmd_import_mtls(args.cert_file)
     elif args.cmd == 'conf':
         from migasfree_client.cli.conf import MigasFreeConf
 

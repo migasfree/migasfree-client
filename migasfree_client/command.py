@@ -703,20 +703,20 @@ class MigasFreeCommand(RendererMixin, ConfigMixin):
 
         sys.exit(utils.ALL_OK)
 
-    def cmd_import_mtls(self, cert_file):
+    def cmd_import_mtls(self, cert_file, server=None):
         """Import mTLS certificate from tar file."""
         self._check_user_is_root()
         self._show_message(_('Importing mTLS certificate...'))
 
-        result = mtls.import_mtls_certificate(cert_file)
+        target_server = server or self.migas_server
+        result = mtls.import_mtls_certificate(cert_file, target_server)
 
         if result['success']:
             self.operation_ok(result['message'])
+            sys.exit(utils.ALL_OK)
         else:
             self.operation_failed(result['message'])
             sys.exit(errno.EPERM)
-
-        sys.exit(utils.ALL_OK)
 
     def run(self, args=None, init_command=True, show_config=True):
         if getattr(args, 'json', False) is True:
