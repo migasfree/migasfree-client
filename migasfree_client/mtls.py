@@ -210,7 +210,7 @@ def _extract_from_p12(p12_file, cert_file, key_file, password=None):
         write_file(cert_file, cert_pem.decode('utf-8'))
         logger.info('Wrote certificate to: %s', cert_file)
 
-        write_file(key_file, key_pem.decode('utf-8'))
+        write_file(key_file, key_pem.decode('utf-8'), mode=0o600)
         os.chmod(key_file, 0o600)  # Secure permissions for private key
         logger.info('Wrote private key to: %s', key_file)
 
@@ -447,7 +447,7 @@ def download_mtls_certificate(url_request, server_url, token, output_path):
 
     content = result.get('content')
     if content:
-        write_file(output_path, content)
+        write_file(output_path, content, mode=0o600)
         logger.info('Certificate downloaded to: %s', output_path)
         return {
             'success': True,

@@ -138,6 +138,21 @@ class TestFileOperations:
         assert result is True
         assert os.path.exists(file_path)
 
+    @pytest.mark.skipif(sys.platform == 'win32', reason='Unix permissions test')
+    def test_write_file_with_mode(self, tmp_dir):
+        """Test write_file creates file with restrictive permissions"""
+        import stat
+
+        file_path = os.path.join(tmp_dir, 'secure.key')
+        content = 'secret private key'
+
+        result = utils.write_file(file_path, content, mode=0o600)
+        assert result is True
+        assert os.path.exists(file_path)
+
+        file_mode = stat.S_IMODE(os.stat(file_path).st_mode)
+        assert file_mode == 0o600
+
     def test_remove_file_existing(self, tmp_dir):
         """Test removing existing file"""
         file_path = os.path.join(tmp_dir, 'to_remove.txt')
@@ -667,6 +682,19 @@ class TestMd5sum:
         result = utils.md5sum(file_path)
         assert isinstance(result, str)
         assert len(result) == 32  # MD5 hash is 32 hex characters
+
+    def test_md5sum_binary_file(self, tmp_dir):
+        """Test md5sum calculates hash for arbitrary binary data without UnicodeDecodeError"""
+        import hashlib
+
+        file_path = os.path.join(tmp_dir, 'binary.dat')
+        binary_content = b'\x80\xff\xfe\x00\x01\x02\xaa\xbb\xcc\xdd\xee'
+        with open(file_path, 'wb') as f:
+            f.write(binary_content)
+
+        expected_hash = hashlib.md5(binary_content).hexdigest()
+        result = utils.md5sum(file_path)
+        assert result == expected_hash
 
     def test_md5sum_empty_path(self):
         """Test md5sum with empty path returns empty string"""

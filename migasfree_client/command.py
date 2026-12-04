@@ -432,7 +432,8 @@ class MigasFreeCommand(RendererMixin, ConfigMixin):
         path_file = os.path.join(self._get_keys_path(), filename)
         logger.debug('Trying writing file: %s', path_file)
 
-        if utils.write_file(path_file, str(content)):
+        mode = 0o600 if filename.endswith('.pri') else None
+        if utils.write_file(path_file, str(content), mode=mode):
             self.console.print(_('Key %s created!') % path_file)
             return True
 

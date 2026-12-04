@@ -47,48 +47,50 @@ class CodeEvaluatorMixin:
         logger.debug('Language code: %s', lang)
         logger.debug('Code: %s', code)
 
-        filename = tempfile.mkstemp()[1]
-        utils.write_file(filename, code)
+        fd, filename = tempfile.mkstemp()
+        os.close(fd)
+        try:
+            utils.write_file(filename, code)
 
-        allowed_languages = ['python', 'perl', 'php', 'ruby']
-        if utils.is_linux():
-            allowed_languages.append('bash')
-        if utils.is_windows():
-            allowed_languages.extend(['cmd', 'powershell'])
-
-        if lang not in allowed_languages:
-            return 0, '', ''
-
-        if lang == 'python':
+            allowed_languages = ['python', 'perl', 'php', 'ruby']
+            if utils.is_linux():
+                allowed_languages.append('bash')
             if utils.is_windows():
-                import sys
+                allowed_languages.extend(['cmd', 'powershell'])
 
-                if getattr(sys, 'frozen', False):
-                    cmd = [sys.executable, 'eval', filename]
+            if lang not in allowed_languages:
+                return 0, '', ''
+
+            if lang == 'python':
+                if utils.is_windows():
+                    import sys
+
+                    if getattr(sys, 'frozen', False):
+                        cmd = [sys.executable, 'eval', filename]
+                    else:
+                        cmd = [sys.executable, filename]
                 else:
-                    cmd = [sys.executable, filename]
+                    cmd = ['python3', filename]
+            elif lang == 'cmd' and utils.is_windows():
+                cmd = ['cmd', '/c', filename]
+            elif lang == 'powershell' and utils.is_windows():
+                cmd = ['powershell', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', filename]
             else:
-                cmd = ['python3', filename]
-        elif lang == 'cmd' and utils.is_windows():
-            cmd = ['cmd', '/c', filename]
-        elif lang == 'powershell' and utils.is_windows():
-            cmd = ['powershell', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', filename]
-        else:
-            cmd = [lang, filename]
+                cmd = [lang, filename]
 
-        ret, output, error = utils.timeout_execute(cmd)
-        logger.debug('Executed command: %s', cmd)
-        logger.debug('Output: %s', output)
-        if ret != 0:
-            logger.error('Error: %s', error)
-            msg = _('Name: "%s"\n') % name
-            msg += _('Code "%s" with error: %s') % (code, error)
-            self._write_error(msg)
+            ret, output, error = utils.timeout_execute(cmd)
+            logger.debug('Executed command: %s', cmd)
+            logger.debug('Output: %s', output)
+            if ret != 0:
+                logger.error('Error: %s', error)
+                msg = _('Name: "%s"\n') % name
+                msg += _('Code "%s" with error: %s') % (code, error)
+                self._write_error(msg)
 
-        with contextlib.suppress(IOError):
-            os.remove(filename)
-
-        return ret, output, error
+            return ret, output, error
+        finally:
+            with contextlib.suppress(OSError):
+                os.remove(filename)
 
     def _eval_attributes(self, properties):
         response = {

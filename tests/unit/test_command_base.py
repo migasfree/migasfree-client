@@ -93,6 +93,16 @@ class TestMigasFreeCommandBase(unittest.TestCase):
         result = self.cmd._write_key_file('key.pri', 'content')
         self.assertTrue(result)
         mock_write.assert_called_once()
+        self.assertEqual(mock_write.call_args[1].get('mode'), 0o600)
+
+    @patch('migasfree_client.command.utils.write_file', return_value=True)
+    def test_write_key_file_public_key_no_mode(self, mock_write):
+        """Test saving public key does not enforce 0o600 mode"""
+        self.cmd.console = MagicMock()
+        result = self.cmd._write_key_file('key.pub', 'content')
+        self.assertTrue(result)
+        mock_write.assert_called_once()
+        self.assertIsNone(mock_write.call_args[1].get('mode'))
 
     def test_handle_response_success(self):
         """Test handling successful API response"""

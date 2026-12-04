@@ -171,7 +171,7 @@ class TestMtls(unittest.TestCase):
 
         self.assertTrue(result['success'])
         self.assertEqual(result['file_path'], 'out.tar')
-        mock_write.assert_called_once_with('out.tar', b'tarball content')
+        mock_write.assert_called_once_with('out.tar', b'tarball content', mode=0o600)
         self.assertIn('password', result)
 
     @patch('migasfree_client.mtls.request_mtls_token')

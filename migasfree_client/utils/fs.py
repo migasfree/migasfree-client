@@ -13,6 +13,7 @@
 # You should have received a copy of the GNU General Public License
 # along with this program. If not, see <http://www.gnu.org/licenses/>.
 
+import contextlib
 import hashlib
 import importlib
 import inspect
@@ -24,8 +25,11 @@ import sys
 import magic
 
 from .data import compare_lists
+from .system import is_windows
 
 logger = logging.getLogger('migasfree_client')
+
+CHUNK_SIZE = 64 * 1024  # 64 KB buffer for reading streams/files
 
 
 def read_file(filename, mode='rb'):
@@ -35,9 +39,9 @@ def read_file(filename, mode='rb'):
     return ret
 
 
-def write_file(filename, content):
+def write_file(filename, content, mode=None):
     """
-    bool write_file(string filename, string content)
+    bool write_file(string filename, string content, int mode=None)
     """
     _dir = os.path.dirname(filename)
     if not os.path.exists(_dir):
@@ -47,14 +51,29 @@ def write_file(filename, content):
             return False
 
     try:
-        with open(filename, 'wb') as _file:
-            try:
-                _file.write(content.encode('utf-8'))
-            except AttributeError:
-                _file.write(content)
+        if mode is not None:
+            fd = os.open(filename, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, mode)
+            with open(fd, 'wb') as _file:
+                try:
+                    _file.write(content.encode('utf-8'))
+                except AttributeError:
+                    _file.write(content)
 
-            _file.flush()
-            os.fsync(_file.fileno())
+                _file.flush()
+                os.fsync(_file.fileno())
+
+            if not is_windows():
+                with contextlib.suppress(OSError):
+                    os.chmod(filename, mode)
+        else:
+            with open(filename, 'wb') as _file:
+                try:
+                    _file.write(content.encode('utf-8'))
+                except AttributeError:
+                    _file.write(content)
+
+                _file.flush()
+                os.fsync(_file.fileno())
 
         return True
     except OSError:
@@ -105,14 +124,19 @@ def compare_files(a, b):
     return compare_lists(_list_a, _list_b)
 
 
-def md5sum(archive):
+def md5sum(archive, chunk_size=CHUNK_SIZE):
     if not archive:
         return ''
 
-    with open(archive, encoding='utf-8') as handle:
-        _md5 = handle.read().encode()
+    hasher = hashlib.md5()
+    with open(archive, 'rb') as handle:
+        while True:
+            chunk = handle.read(chunk_size)
+            if not chunk:
+                break
+            hasher.update(chunk)
 
-    return hashlib.md5(_md5).hexdigest()
+    return hasher.hexdigest()
 
 
 def build_magic():

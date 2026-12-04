@@ -131,6 +131,41 @@ class TestCodeEvaluatorMixin(unittest.TestCase):
         self.assertEqual(cmd[0], 'powershell')
         self.assertEqual(cmd[4], 'Bypass')
 
+    @patch('os.remove')
+    @patch('os.close')
+    @patch('tempfile.mkstemp', return_value=(99, '/tmp/test_code_eval'))
+    @patch('migasfree_client.utils.write_file')
+    @patch('migasfree_client.utils.timeout_execute', return_value=(0, 'output', ''))
+    def test_eval_code_closes_fd_and_cleans_file(self, mock_exec, mock_write, mock_mkstemp, mock_close, mock_remove):
+        """Test _eval_code closes file descriptor immediately and removes file on finish"""
+        ret, _output, _error = self.evaluator._eval_code('test', 'python', 'print(1)')
+        self.assertEqual(ret, 0)
+        mock_close.assert_called_once_with(99)
+        mock_remove.assert_called_once_with('/tmp/test_code_eval')
+
+    @patch('os.remove')
+    @patch('os.close')
+    @patch('tempfile.mkstemp', return_value=(99, '/tmp/test_code_eval'))
+    @patch('migasfree_client.utils.write_file')
+    def test_eval_code_cleans_file_on_unsupported_language(self, mock_write, mock_mkstemp, mock_close, mock_remove):
+        """Test _eval_code removes temp file even if language is not allowed"""
+        ret, _output, _error = self.evaluator._eval_code('test', 'unsupported_lang', 'code')
+        self.assertEqual(ret, 0)
+        mock_close.assert_called_once_with(99)
+        mock_remove.assert_called_once_with('/tmp/test_code_eval')
+
+    @patch('os.remove')
+    @patch('os.close')
+    @patch('tempfile.mkstemp', return_value=(99, '/tmp/test_code_eval'))
+    @patch('migasfree_client.utils.write_file')
+    @patch('migasfree_client.utils.timeout_execute', side_effect=RuntimeError('Execution failed'))
+    def test_eval_code_cleans_file_on_exception(self, mock_exec, mock_write, mock_mkstemp, mock_close, mock_remove):
+        """Test _eval_code removes temp file even if timeout_execute raises exception"""
+        with self.assertRaises(RuntimeError):
+            self.evaluator._eval_code('test', 'python', 'print(1)')
+        mock_close.assert_called_once_with(99)
+        mock_remove.assert_called_once_with('/tmp/test_code_eval')
+
     @patch('socket.getfqdn', return_value='test.host')
     @patch('migasfree_client.network.get_network_info', return_value={'ip': '192.168.1.10'})
     @patch('migasfree_client.utils.get_user_info', return_value={'fullname': 'Test User'})
