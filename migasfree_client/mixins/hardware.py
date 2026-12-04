@@ -13,88 +13,52 @@
 # You should have received a copy of the GNU General Public License
 # along with this program. If not, see <http://www.gnu.org/licenses/>.
 
-import errno
-import gettext
-import json
-import logging
-import os
-import sys
+"""
+Hardware collector mixin (delegates to HardwareService).
+Maintained for backwards compatibility.
+"""
 
-from .. import utils
 from ..command import require_computer_id
+from ..services.hardware import HardwareService
 from .renderer import show_stage
-
-_ = gettext.gettext
-logger = logging.getLogger('migasfree_client')
 
 
 class HardwareCollectorMixin:
     """
-    Mixin for collecting and uploading hardware inventory (using lshw).
-    Assumes it is mixed into a class that has:
-    - _computer_id
-    - console
-    - _url_request
-    - api_endpoint()
-    - URLS
-    - _debug
-    - operation_failed()
-    - operation_ok()
-    - _show_message()
-    - _report_error()
+    Mixin for collecting and uploading hardware inventory.
+    Delegates operations to HardwareService.
     """
+
+    @property
+    def hardware_service(self):
+        if not hasattr(self, '_hardware_service') or self._hardware_service is None:
+            self._hardware_service = HardwareService(
+                api=getattr(self, 'api', None),
+                console=getattr(self, 'console', None),
+            )
+        else:
+            if getattr(self, 'api', None) is not None:
+                self._hardware_service.api = self.api
+            if getattr(self, 'console', None) is not None:
+                self._hardware_service.console = self.console
+        return self._hardware_service
+
+    @hardware_service.setter
+    def hardware_service(self, value):
+        self._hardware_service = value
 
     @require_computer_id
     def hardware_capture_is_required(self):
-        with self.console.status(''):
-            response = self.api.get_hardware_required(self._computer_id, exit_on_error=False)
-            logger.debug('Response hardware_capture_is_required: %s', response)
-
-        if isinstance(response, dict) and 'error' in response:
-            self.operation_failed(response['error']['info'])
-            sys.exit(errno.ENODATA)
-
-        return response.get('capture', False)
+        return self.hardware_service.capture_is_required(
+            computer_id=self._computer_id,
+            on_failed=self.operation_failed if hasattr(self, 'operation_failed') else None,
+        )
 
     @require_computer_id
     def update_hardware_inventory(self):
-        hardware = {}
-
-        show_stage(self, _('Capturing hardware information...'), stage='hardware')
-        if utils.is_windows():
-            cmd = ['lshw', '--json']
-            env = None
-        else:
-            cmd = ['lshw', '-json']
-            env = os.environ.copy()
-            env['LC_ALL'] = 'C'
-        with self.console.status(''):
-            ret, output, error = utils.execute(cmd, interactive=False, env=env)
-
-        if ret == 0:
-            self.operation_ok()
-        else:
-            self._report_error(_('lshw command failed: %s') % error)
-            return
-
-        try:
-            hardware = json.loads(output)
-        except ValueError as e:
-            show_stage(self, _('Parsing hardware information...'), stage='hardware')
-            self._report_error(f'{_("Hardware information")}: {e!s}')
-            return
-
-        logger.debug('Hardware inventory: %s', hardware)
-
-        show_stage(self, _('Sending hardware information...'), stage='hardware')
-        response = self.api.upload_hardware(
-            {'id': self._computer_id, 'hardware': hardware},
-            exit_on_error=False,
+        return self.hardware_service.update_inventory(
+            computer_id=self._computer_id,
+            on_stage=lambda msg: show_stage(self, msg, stage='hardware'),
+            on_ok=self.operation_ok if hasattr(self, 'operation_ok') else None,
+            on_error=self._report_error if hasattr(self, '_report_error') else None,
         )
-        logger.debug('Response upload_hardware: %s', response)
-
-        if 'error' in response:
-            self._report_error(response['error']['info'])
-            return
-
-        self.operation_ok()

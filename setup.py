@@ -101,6 +101,7 @@ setup(
         'migasfree_client.mixins',
         'migasfree_client.pms',
         'migasfree_client.pms.plugins',
+        'migasfree_client.services',
         'migasfree_client.utils',
     ],
     entry_points={

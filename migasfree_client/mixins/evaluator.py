@@ -13,131 +13,65 @@
 # You should have received a copy of the GNU General Public License
 # along with this program. If not, see <http://www.gnu.org/licenses/>.
 
-import contextlib
-import gettext
-import logging
-import os
-import socket
-import tempfile
+"""
+Code evaluator mixin (delegates to CodeEvaluatorService).
+Maintained for backwards compatibility.
+"""
 
-from .. import network, utils
+from ..services.evaluator import CodeEvaluatorService
 from .renderer import show_stage
-
-_ = gettext.gettext
-logger = logging.getLogger('migasfree_client')
 
 
 class CodeEvaluatorMixin:
     """
     Mixin for executing server-provided code (traits, faults).
-    Assumes it is mixed into a class that has:
-    - _computer_id
-    - migas_computer_name
-    - _graphic_user
-    - console
-    - operation_ok()
-    - operation_failed()
-    - _write_error()
-    - _show_message()
+    Delegates operations to CodeEvaluatorService.
     """
 
-    def _eval_code(self, name, lang, code):
-        code = code.replace('\r', '').strip()  # clean code
-        logger.debug('Name: %s', name)
-        logger.debug('Language code: %s', lang)
-        logger.debug('Code: %s', code)
+    @property
+    def evaluator_service(self):
+        if not hasattr(self, '_evaluator_service') or self._evaluator_service is None:
+            self._evaluator_service = CodeEvaluatorService(
+                console=getattr(self, 'console', None),
+            )
+        else:
+            if getattr(self, 'console', None) is not None:
+                self._evaluator_service.console = self.console
+        return self._evaluator_service
 
-        fd, filename = tempfile.mkstemp()
-        os.close(fd)
-        try:
-            utils.write_file(filename, code)
+    @evaluator_service.setter
+    def evaluator_service(self, value):
+        self._evaluator_service = value
 
-            allowed_languages = ['python', 'perl', 'php', 'ruby']
-            if utils.is_linux():
-                allowed_languages.append('bash')
-            if utils.is_windows():
-                allowed_languages.extend(['cmd', 'powershell'])
-
-            if lang not in allowed_languages:
-                return 0, '', ''
-
-            if lang == 'python':
-                if utils.is_windows():
-                    import sys
-
-                    if getattr(sys, 'frozen', False):
-                        cmd = [sys.executable, 'eval', filename]
-                    else:
-                        cmd = [sys.executable, filename]
-                else:
-                    cmd = ['python3', filename]
-            elif lang == 'cmd' and utils.is_windows():
-                cmd = ['cmd', '/c', filename]
-            elif lang == 'powershell' and utils.is_windows():
-                cmd = ['powershell', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', filename]
-            else:
-                cmd = [lang, filename]
-
-            ret, output, error = utils.timeout_execute(cmd)
-            logger.debug('Executed command: %s', cmd)
-            logger.debug('Output: %s', output)
-            if ret != 0:
-                logger.error('Error: %s', error)
-                msg = _('Name: "%s"\n') % name
-                msg += _('Code "%s" with error: %s') % (code, error)
-                self._write_error(msg)
-
-            return ret, output, error
-        finally:
-            with contextlib.suppress(OSError):
-                os.remove(filename)
+    def _eval_code(self, name, lang, code, on_error=None):
+        return self.evaluator_service.eval_code(
+            name=name,
+            lang=lang,
+            code=code,
+            on_error=on_error
+            if on_error is not None
+            else (self._write_error if hasattr(self, '_write_error') else None),
+        )
 
     def _eval_attributes(self, properties):
-        response = {
-            'id': self._computer_id,
-            'uuid': utils.get_hardware_uuid(),
-            'name': self.migas_computer_name,
-            'fqdn': socket.getfqdn(),
-            'ip_address': network.get_network_info()['ip'],
-            'sync_user': self._graphic_user,
-            'sync_fullname': utils.get_user_info(self._graphic_user)['fullname'],
-            'sync_attributes': {},
-        }
-
-        # properties converted in attributes
-        show_stage(self, _('Evaluating attributes...'), stage='attributes')
-        with self.console.status(''):
-            for item in properties:
-                ret, response['sync_attributes'][item['prefix']], error = self._eval_code(
-                    item['prefix'], item['language'], item['code']
-                )
-                info = f'{item["prefix"]}: {response["sync_attributes"][item["prefix"]]}'
-                if ret == 0 and response['sync_attributes'][item['prefix']].strip() != '':
-                    self.operation_ok(info)
-                else:
-                    if error:
-                        info = f'{item["prefix"]}: {error}'
-                        self.operation_failed(info)
-                        self._write_error(_('Error: property %s without value') % item['prefix'])
-
-        return response
+        return self.evaluator_service.eval_attributes(
+            computer_id=self._computer_id,
+            computer_name=self.migas_computer_name,
+            graphic_user=self._graphic_user,
+            properties=properties,
+            on_stage=lambda msg: show_stage(self, msg, stage='attributes'),
+            on_ok=self.operation_ok if hasattr(self, 'operation_ok') else None,
+            on_failed=self.operation_failed if hasattr(self, 'operation_failed') else None,
+            on_error=self._write_error if hasattr(self, '_write_error') else None,
+            eval_code_fn=self._eval_code,
+        )
 
     def _eval_faults(self, fault_definitions):
-        response = {'id': self._computer_id, 'faults': {}}
-
-        show_stage(self, _('Executing faults...'), stage='faults')
-        with self.console.status(''):
-            for item in fault_definitions:
-                ret, result, error = self._eval_code(item['name'], item['language'], item['code'])
-                info = f'{item["name"]}: {result}'
-                if ret == 0:
-                    if result:
-                        # only send faults with output!!!
-                        response['faults'][item['name']] = result
-                        self.operation_failed(info)
-                    else:
-                        self.operation_ok(info)
-                else:
-                    self.operation_failed(f'{item["name"]}: {error}')
-
-        return response
+        return self.evaluator_service.eval_faults(
+            computer_id=self._computer_id,
+            fault_definitions=fault_definitions,
+            on_stage=lambda msg: show_stage(self, msg, stage='faults'),
+            on_ok=self.operation_ok if hasattr(self, 'operation_ok') else None,
+            on_failed=self.operation_failed if hasattr(self, 'operation_failed') else None,
+            eval_code_fn=self._eval_code,
+        )

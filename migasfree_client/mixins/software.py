@@ -13,12 +13,16 @@
 # You should have received a copy of the GNU General Public License
 # along with this program. If not, see <http://www.gnu.org/licenses/>.
 
+"""
+Software manager mixin (delegates to SoftwareService).
+Maintained for backwards compatibility.
+"""
+
 import gettext
 import logging
-import os
 
-from .. import settings, utils
 from ..command import require_computer_id
+from ..services.software import SoftwareService
 from .renderer import show_stage
 
 _ = gettext.gettext
@@ -28,117 +32,106 @@ logger = logging.getLogger('migasfree_client')
 class SoftwareManagerMixin:
     """
     Mixin for managing software operations via the appropriate PMS.
-    Assumes it is mixed into a class that has:
-    - self.pms
-    - self._computer_id
-    - self.migas_server
-    - self.migas_package_proxy_cache
-    - self.migas_protocol
-    - self._pms_status_ok
-    - self.console
-    - self._show_message()
-    - self.operation_ok()
-    - self.operation_failed()
-    - self._report_error()
-    - self._check_pms()
-    - self.get_repositories()
-    - self.get_mandatory_packages()
-    - self._api_call()
-    - self._handle_response()
+    Delegates operations to SoftwareService.
     """
+
+    @property
+    def software_service(self):
+        if not hasattr(self, '_software_service') or self._software_service is None:
+            self._software_service = SoftwareService(
+                pms=getattr(self, 'pms', None),
+                api=getattr(self, 'api', None),
+                console=getattr(self, 'console', None),
+            )
+        else:
+            if getattr(self, 'pms', None) is not None:
+                self._software_service.pms = self.pms
+            if getattr(self, 'api', None) is not None:
+                self._software_service.api = self.api
+            if getattr(self, 'console', None) is not None:
+                self._software_service.console = self.console
+        return self._software_service
+
+    @software_service.setter
+    def software_service(self, value):
+        self._software_service = value
 
     @staticmethod
     def software_history(software):
-        history = {}
-
-        # if have been managed packages manually
-        # information is uploaded to server
-        if os.path.isfile(settings.SOFTWARE_FILE) and os.stat(settings.SOFTWARE_FILE).st_size:
-            diff_software = utils.compare_lists(
-                open(settings.SOFTWARE_FILE, encoding='utf_8').read().splitlines(),  # not readlines!!!  # noqa: SIM115
-                software,
-            )
-
-            if diff_software:
-                history = {
-                    'installed': [x for x in diff_software if x.startswith('+')],
-                    'uninstalled': [x for x in diff_software if x.startswith('-')],
-                }
-                logger.debug('Software diff: %s', history)
-
-        return history
+        return SoftwareService.software_history(software)
 
     def create_repositories(self):
         self._check_pms()
 
         repos = self.get_repositories()
 
-        show_stage(self, _('Creating repositories...'), stage='repositories')
-
         server = self.migas_server
         if self.migas_package_proxy_cache:
             server = f'{self.migas_package_proxy_cache}/{server}'
 
-        ret = self.pms.create_repos(self.migas_protocol, server, repos)
-
-        if ret:
-            self.operation_ok()
-        else:
-            self._pms_status_ok = False
-            self._report_error(_('Error creating repositories: %s') % repos)
+        ret = self.software_service.create_repositories(
+            protocol=self.migas_protocol,
+            server=server,
+            repositories=repos,
+            on_stage=lambda msg: show_stage(self, msg, stage='repositories'),
+            on_ok=self.operation_ok if hasattr(self, 'operation_ok') else None,
+            on_error=lambda msg: (
+                setattr(self, '_pms_status_ok', False),
+                self._report_error(msg) if hasattr(self, '_report_error') else None,
+            ),
+        )
+        return ret
 
     def clean_pms_cache(self):
-        """
-        clean cache of Package Management System
-        """
+        """clean cache of Package Management System"""
         self._check_pms()
 
-        show_stage(self, _('Getting repositories metadata...'), stage='metadata')
-        ret = self.pms.clean_all()
-
-        if ret:
-            self.operation_ok()
-        else:
-            self._report_error(_('Error getting repositories metadata'))
+        ret = self.software_service.clean_pms_cache(
+            on_stage=lambda msg: show_stage(self, msg, stage='metadata'),
+            on_ok=self.operation_ok if hasattr(self, 'operation_ok') else None,
+            on_error=self._report_error if hasattr(self, '_report_error') else None,
+        )
+        return ret
 
     def uninstall_packages(self, packages):
         self._check_pms()
 
-        show_stage(self, _('Uninstalling packages...'), stage='uninstall')
-        ret, error = self.pms.remove_silent(packages)
-
-        if ret:
-            self.operation_ok()
-        else:
-            self._pms_status_ok = False
-            self._report_error(_('Error uninstalling packages: %s') % error)
+        ret, _error = self.software_service.uninstall_packages(
+            packages=packages,
+            on_stage=lambda msg: show_stage(self, msg, stage='uninstall'),
+            on_ok=self.operation_ok if hasattr(self, 'operation_ok') else None,
+            on_error=lambda msg: (
+                setattr(self, '_pms_status_ok', False),
+                self._report_error(msg) if hasattr(self, '_report_error') else None,
+            ),
+        )
+        return ret
 
     def install_mandatory_packages(self, packages):
         self._check_pms()
 
-        show_stage(self, _('Installing mandatory packages...'), stage='install')
-        ret, error = self.pms.install_silent(packages)
-
-        if ret:
-            self.operation_ok()
-        else:
-            self._pms_status_ok = False
-            self._report_error(_('Error installing packages: %s') % error)
-
+        ret, _error = self.software_service.install_mandatory_packages(
+            packages=packages,
+            on_stage=lambda msg: show_stage(self, msg, stage='install'),
+            on_ok=self.operation_ok if hasattr(self, 'operation_ok') else None,
+            on_error=lambda msg: (
+                setattr(self, '_pms_status_ok', False),
+                self._report_error(msg) if hasattr(self, '_report_error') else None,
+            ),
+        )
         return ret
 
     def _update_packages(self):
         self._check_pms()
 
-        show_stage(self, _('Updating packages...'), stage='update')
-        ret, error = self.pms.update_silent()
-
-        if ret:
-            self.operation_ok()
-        else:
-            self._pms_status_ok = False
-            self._report_error(_('Error updating packages: %s') % error)
-
+        ret, _error = self.software_service.update_packages(
+            on_stage=lambda msg: show_stage(self, msg, stage='update'),
+            on_ok=self.operation_ok if hasattr(self, 'operation_ok') else None,
+            on_error=lambda msg: (
+                setattr(self, '_pms_status_ok', False),
+                self._report_error(msg) if hasattr(self, '_report_error') else None,
+            ),
+        )
         return ret
 
     def mandatory_pkgs(self):
@@ -155,36 +148,18 @@ class SoftwareManagerMixin:
     def upload_software(self, before, history):
         self._check_pms()
 
-        after = self.pms.query_all()
+        def on_diff(diff_history):
+            if hasattr(self, '_show_message'):
+                self._show_message(_('Software diff'))
+            if hasattr(self, 'console'):
+                self.console.print(diff_history)
 
-        diff_software = utils.compare_lists(before, after)
-        if diff_software:
-            data = {
-                'installed': [x for x in diff_software if x.startswith('+')],
-                'uninstalled': [x for x in diff_software if x.startswith('-')],
-            }
-            logger.debug('Software diff: %s', data)
-
-            if data['installed']:
-                if 'installed' in history:
-                    history['installed'].extend(data['installed'])
-                else:
-                    history['installed'] = data['installed']
-            if data['uninstalled']:
-                if 'uninstalled' in history:
-                    history['uninstalled'].extend(data['uninstalled'])
-                else:
-                    history['uninstalled'] = data['uninstalled']
-
-            self._show_message(_('Software diff'))
-            self.console.print(history)
-
-        show_stage(self, _('Uploading software...'), stage='software')
-        response = self._api_call(
-            'upload_software',
-            {'id': self._computer_id, 'inventory': after, 'history': history},
+        return self.software_service.upload_software(
+            computer_id=self._computer_id,
+            before=before,
+            history=history,
+            on_stage=lambda msg: show_stage(self, msg, stage='software'),
+            on_diff=on_diff,
+            api_call=self._api_call if hasattr(self, '_api_call') else None,
+            handle_response=self._handle_response if hasattr(self, '_handle_response') else None,
         )
-        ret = self._handle_response(response)
-        if not (isinstance(response, dict) and 'error' in response):
-            utils.write_file(settings.SOFTWARE_FILE, '\n'.join(after))
-        return ret

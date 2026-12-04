@@ -36,6 +36,7 @@ from .api import MigasApiClient
 from .mixins.config import ConfigMixin
 from .mixins.renderer import RendererMixin
 from .network import get_network_info
+from .services.renderer import ConsoleRenderer
 
 __author__ = 'Jose Antonio Chavarría <jachavar@gmail.com>'
 __license__ = 'GPLv3'
@@ -331,6 +332,13 @@ class MigasFreeCommand(RendererMixin, ConfigMixin):
         logger.info('Config file: %s', settings.CONF_FILE)
         logger.debug('Config client: %s', _config_client)
         logger.debug('Config packager: %s', _config_packager)
+
+        self.renderer = ConsoleRenderer(
+            console=self.console,
+            error_console=self.error_console,
+            error_file=self.ERROR_FILE,
+            json_mode=getattr(self, '_json', False),
+        )
 
     def _check_sign_keys(self, get_computer_id=True):
         keys_path = self._get_keys_path()

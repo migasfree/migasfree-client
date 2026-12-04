@@ -34,6 +34,9 @@ from ..command import MigasFreeCommand, lock_file_context, require_computer_id, 
 from ..mixins.evaluator import CodeEvaluatorMixin
 from ..mixins.hardware import HardwareCollectorMixin
 from ..mixins.software import SoftwareManagerMixin
+from ..services.evaluator import CodeEvaluatorService
+from ..services.hardware import HardwareService
+from ..services.software import SoftwareService
 
 __author__ = 'Jose Antonio Chavarría <jachavar@gmail.com>'
 __license__ = 'GPLv3'
@@ -60,6 +63,9 @@ class MigasFreeSync(CodeEvaluatorMixin, HardwareCollectorMixin, SoftwareManagerM
 
         super().__init__()
         self._init_environment()
+        self.hardware_service = HardwareService(api=self.api, console=self.console)
+        self.software_service = SoftwareService(pms=self.pms, api=self.api, console=self.console)
+        self.evaluator_service = CodeEvaluatorService(console=self.console)
 
     def _init_environment(self):
         graphic_pid, graphic_process = utils.get_graphic_pid()

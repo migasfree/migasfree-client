@@ -3,6 +3,7 @@ from unittest.mock import MagicMock, patch
 
 from migasfree_client.mixins.evaluator import CodeEvaluatorMixin
 from migasfree_client.mixins.hardware import HardwareCollectorMixin
+from migasfree_client.mixins.renderer import RendererMixin, show_stage
 from migasfree_client.mixins.software import SoftwareManagerMixin
 
 
@@ -28,7 +29,7 @@ class MockBase:
     def operation_ok(self, msg=None):
         pass
 
-    def _show_message(self, msg):
+    def _show_message(self, msg, stage=None):
         pass
 
     def _report_error(self, msg):
@@ -118,6 +119,72 @@ class TestSoftwareManagerMixin(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 self.comp.upload_software([], {})
             mock_write.assert_not_called()
+
+
+class TestRendererMixin(unittest.TestCase):
+    def setUp(self):
+        class Comp(RendererMixin, MockBase):
+            def __init__(self):
+                MockBase.__init__(self)
+                self.renderer = MagicMock()
+                self.migas_project = 'default'
+                self.migas_server = 'https://server'
+                self.migas_auto_update_packages = True
+                self.migas_manage_devices = True
+                self.migas_upload_hardware = True
+                self.migas_proxy = ''
+                self.migas_package_proxy_cache = ''
+                self.migas_verify_hostname = True
+                self._config_client_raw = {}
+                self._server_info = {'version': '5.0.0'}
+                self.migas_ssl_cert = '/path/cert'
+
+        self.comp = Comp()
+
+    def test_delegation_to_renderer(self):
+        self.comp._show_message('hello', stage=1)
+        self.comp.renderer.show_message.assert_called_with('hello', stage=1)
+
+        self.comp.operation_ok('done')
+        self.comp.renderer.operation_ok.assert_called_with('done')
+
+        self.comp.operation_failed('failed')
+        self.comp.renderer.operation_failed.assert_called_with('failed')
+
+        self.comp._write_error('error text', append=True)
+        self.comp.renderer.write_error.assert_called_with('error text', append=True)
+
+        self.comp._report_error('fatal')
+        self.comp.renderer.report_error.assert_called_with('fatal')
+
+    def test_show_config_and_running_options(self):
+        self.comp._show_config_options()
+        self.comp.renderer.show_config_options.assert_called_once()
+
+        self.comp._show_running_options()
+        self.comp.renderer.show_running_options.assert_called_once()
+
+    def test_usage_examples_raises(self):
+        with self.assertRaises(NotImplementedError):
+            self.comp._usage_examples()
+
+    def test_lazy_renderer_initialization(self):
+        class LazyComp(RendererMixin):
+            def __init__(self):
+                self.console = MagicMock()
+                self.error_console = MagicMock()
+                self.ERROR_FILE = '/tmp/err'
+                self._json = False
+
+        c = LazyComp()
+        rend = c.renderer
+        self.assertIsNotNone(rend)
+        self.assertEqual(rend.console, c.console)
+
+    def test_show_stage_helper(self):
+        obj = MagicMock()
+        show_stage(obj, 'stage msg', 2)
+        obj._show_message.assert_called_with('stage msg', stage=2)
 
 
 if __name__ == '__main__':
