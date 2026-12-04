@@ -139,7 +139,7 @@ def get_graphic_user(pid=0):
             ['ps', 'hp', str(pid), '-o', 'euser'],
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
-            universal_newlines=True,  # noqa: UP021
+            universal_newlines=True,
             check=False,
         )
         _user = _proc.stdout.strip()

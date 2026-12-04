@@ -29,7 +29,7 @@ from .system import is_linux, is_windows
 
 _ = gettext.gettext
 logger = logging.getLogger('migasfree_client')
-ALL_OK = 0 if sys.platform == 'win32' else os.EX_OK
+ALL_OK = 0 if is_windows() else os.EX_OK
 
 
 def _create_subprocess(cmd, capture_output=True, input_data=None, **kwargs):

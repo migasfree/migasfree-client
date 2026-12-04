@@ -3,6 +3,8 @@ import sys
 import unittest
 from unittest.mock import MagicMock, patch
 
+from migasfree_client.utils.system import is_windows
+
 
 # Define spoofed classes for Linux/Non-Windows test recording
 class Win32NetError(Exception):
@@ -10,7 +12,7 @@ class Win32NetError(Exception):
 
 
 # Patch sys.modules early to avoid import errors on Linux
-if sys.platform != 'win32':
+if not is_windows():
     win32net_mock = MagicMock()
     win32net_mock.error = Win32NetError
     sys.modules['win32api'] = MagicMock()

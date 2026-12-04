@@ -23,6 +23,7 @@ from unittest.mock import MagicMock, patch
 
 from migasfree_client.availability import (
     _extract_int,
+    _is_service_running,
     _is_service_running_linux,
     _is_service_running_windows,
     check_availability,
@@ -65,6 +66,28 @@ class TestAvailability(unittest.TestCase):
 
         mock_run.return_value = MagicMock(stdout=b'STATE : 1 STOPPED')
         self.assertFalse(_is_service_running_windows('test-service'))
+
+    @patch('migasfree_client.availability._is_service_running_linux', return_value=True)
+    @patch('migasfree_client.availability.is_linux', return_value=True)
+    @patch('migasfree_client.availability.is_windows', return_value=False)
+    def test_is_service_running_dispatch_linux(self, mock_is_win, mock_is_lin, mock_run_lin):
+        """Test _is_service_running dispatches to Linux implementation"""
+        self.assertTrue(_is_service_running('test-service'))
+        mock_run_lin.assert_called_once_with('test-service')
+
+    @patch('migasfree_client.availability._is_service_running_windows', return_value=True)
+    @patch('migasfree_client.availability.is_linux', return_value=False)
+    @patch('migasfree_client.availability.is_windows', return_value=True)
+    def test_is_service_running_dispatch_windows(self, mock_is_win, mock_is_lin, mock_run_win):
+        """Test _is_service_running dispatches to Windows implementation"""
+        self.assertTrue(_is_service_running('test-service'))
+        mock_run_win.assert_called_once_with('test-service')
+
+    @patch('migasfree_client.availability.is_linux', return_value=False)
+    @patch('migasfree_client.availability.is_windows', return_value=False)
+    def test_is_service_running_dispatch_other(self, mock_is_win, mock_is_lin):
+        """Test _is_service_running returns True on unsupported platforms"""
+        self.assertTrue(_is_service_running('test-service'))
 
     @patch('migasfree_client.availability._is_service_running', return_value=True)
     def test_check_availability_available(self, mock_service):

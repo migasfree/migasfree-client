@@ -3,8 +3,10 @@ import sys
 import unittest
 from unittest.mock import MagicMock, patch
 
+from migasfree_client.utils.system import is_windows
+
 # Mock pwd and grp on Windows to avoid ModuleNotFoundError during patch decoration
-if sys.platform == 'win32':
+if is_windows():
     sys.modules['pwd'] = MagicMock()
     sys.modules['grp'] = MagicMock()
 
@@ -23,7 +25,7 @@ class TestMigasFreeUserCheck(unittest.TestCase):
             self.cmd.console = MagicMock()
 
     @patch('sys.exit')
-    @patch('platform.system', return_value='Linux')
+    @patch('migasfree_client.cli.usercheck.is_linux', return_value=True)
     @patch('getpass.getuser', return_value='tux')
     @patch('pwd.getpwnam')
     @patch('grp.getgrgid')
@@ -67,7 +69,7 @@ class TestMigasFreeUserCheck(unittest.TestCase):
         mock_exit.assert_called_once()
 
     @patch('sys.exit')
-    @patch('platform.system', return_value='Linux')
+    @patch('migasfree_client.cli.usercheck.is_linux', return_value=True)
     @patch('getpass.getuser', return_value='tux')
     @patch('pwd.getpwnam')
     @patch('grp.getgrgid')

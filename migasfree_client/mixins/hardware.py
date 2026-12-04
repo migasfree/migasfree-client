@@ -66,13 +66,13 @@ class HardwareCollectorMixin:
         hardware = {}
 
         show_stage(self, _('Capturing hardware information...'), stage='hardware')
-        env = os.environ.copy()
-        if not utils.is_windows():
-            env['LC_ALL'] = 'C'
-        cmd = ['lshw', '-json']
         if utils.is_windows():
             cmd = ['lshw', '--json']
             env = None
+        else:
+            cmd = ['lshw', '-json']
+            env = os.environ.copy()
+            env['LC_ALL'] = 'C'
         with self.console.status(''):
             ret, output, error = utils.execute(cmd, interactive=False, env=env)
 

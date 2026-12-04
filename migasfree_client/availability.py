@@ -20,6 +20,8 @@ import sys
 
 import requests
 
+from .utils import is_linux, is_windows
+
 logger = logging.getLogger('migasfree_client')
 
 # Service name that provides the sync availability endpoint
@@ -158,9 +160,9 @@ def _is_service_running(service_name):
         bool: True if the service is active/running, False otherwise.
                Returns True on errors to avoid blocking sync.
     """
-    if sys.platform == 'win32':
+    if is_windows():
         return _is_service_running_windows(service_name)
-    elif sys.platform == 'linux':
+    elif is_linux():
         return _is_service_running_linux(service_name)
     else:
         # On other platforms (macOS, BSD, etc.), skip the check

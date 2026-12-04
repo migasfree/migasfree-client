@@ -257,7 +257,11 @@ class ConfigMixin:
         _class = None
         for item in get_available_devices_classes():
             _class = Printer.factory(item[1])(self.migas_server)
-            if _class.platform == sys.platform:
+            if (
+                (_class.platform == 'win32' and utils.is_windows())
+                or (_class.platform == 'linux' and utils.is_linux())
+                or _class.platform == sys.platform
+            ):
                 self.devices_class = _class
                 return
 

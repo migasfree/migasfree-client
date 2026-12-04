@@ -17,9 +17,9 @@ import builtins
 import gettext
 import locale
 import os
-import sys
 
 from .settings import LOCALE_PATH
+from .utils.system import is_windows
 
 builtins._ = gettext.gettext
 
@@ -34,7 +34,7 @@ DOMAIN = 'migasfree'
 gettext.install(DOMAIN, LOCALE_PATH)
 
 if not os.environ.get('LANG'):
-    if sys.platform == 'win32':
+    if is_windows():
         import ctypes
 
         windll = ctypes.windll.kernel32

@@ -25,7 +25,7 @@ import sys
 import magic
 
 from .data import compare_lists
-from .system import is_windows
+from .system import is_linux
 
 logger = logging.getLogger('migasfree_client')
 
@@ -62,7 +62,7 @@ def write_file(filename, content, mode=None):
                 _file.flush()
                 os.fsync(_file.fileno())
 
-            if not is_windows():
+            if is_linux():
                 with contextlib.suppress(OSError):
                     os.chmod(filename, mode)
         else:

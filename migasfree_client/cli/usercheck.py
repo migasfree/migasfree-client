@@ -17,13 +17,12 @@ import contextlib
 import gettext
 import json
 import os
-import platform
 import subprocess
 import sys
 from typing import ClassVar
 
 from ..command import MigasFreeCommand
-from ..utils import ALL_OK
+from ..utils import ALL_OK, is_linux, is_windows
 
 __author__ = 'Jose Antonio Chavarría <jachavar@gmail.com>'
 __license__ = 'GPLv3'
@@ -47,9 +46,8 @@ class MigasFreeUserCheck(MigasFreeCommand):
         groups = []
         error_msg = None
 
-        os_platform = platform.system()
-
-        if os_platform == 'Windows':
+        if is_windows():
+            os_platform = 'Windows'
             try:
                 import ctypes
 
@@ -87,7 +85,8 @@ class MigasFreeUserCheck(MigasFreeCommand):
                 is_privileged = False
                 error_msg = str(e)
 
-        elif os_platform == 'Linux':
+        elif is_linux():
+            os_platform = 'Linux'
             import ctypes
             import ctypes.util
             import grp
@@ -239,7 +238,7 @@ class MigasFreeUserCheck(MigasFreeCommand):
                         return False
 
                     input_bytes = password_.encode('utf-8') + b'\n' if isinstance(password_, str) else password_ + b'\n'
-                    p = subprocess.run(cmd, input=input_bytes, stdout=subprocess.PIPE, stderr=subprocess.PIPE)  # noqa: UP022
+                    p = subprocess.run(cmd, input=input_bytes, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
                     return p.returncode == 0
                 except Exception:
                     return False

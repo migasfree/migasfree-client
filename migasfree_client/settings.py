@@ -15,14 +15,16 @@
 
 import os
 
+from .utils.system import is_windows
+
 __author__ = 'Jose Antonio Chavarría'
 __license__ = 'GPLv3'
 
-if os.environ.get('WINDIR'):
+if is_windows():
     import sysconfig
 
-    windir_path = os.environ.get('WINDIR')
-    program_data_path = os.environ.get('PROGRAMDATA')
+    windir_path = os.environ.get('WINDIR', '')
+    program_data_path = os.environ.get('PROGRAMDATA', 'C:\\ProgramData')
     data_path = os.path.join(sysconfig.get_paths()['data'], 'share')
 
     APP_DATA_PATH = os.path.join(program_data_path, 'migasfree-client')
