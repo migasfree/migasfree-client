@@ -112,6 +112,7 @@ class ConfigMixin:
             debug=self._debug,
             proxy=self.migas_proxy,
             cert=self.migas_ssl_cert,
+            verify_hostname=getattr(self, 'migas_verify_hostname', True),
         )
 
         result = mtls.fetch_and_install_mtls_certificate(
@@ -143,6 +144,7 @@ class ConfigMixin:
             mtls_cert=self._mtls_cert,
             mtls_key=self._mtls_key,
             ca_cert=self._ca_cert,
+            verify_hostname=getattr(self, 'migas_verify_hostname', True),
         )
 
     def _fetch_mtls_certificates(self):
@@ -165,6 +167,7 @@ class ConfigMixin:
             debug=self._debug,
             proxy=self.migas_proxy,
             cert=self.migas_ssl_cert,
+            verify_hostname=getattr(self, 'migas_verify_hostname', True),
         )
 
         result = mtls.fetch_and_install_mtls_certificate(

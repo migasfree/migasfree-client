@@ -57,6 +57,25 @@ Server = http://localhost:8000
 
 ---
 
+#### Verify_Hostname
+
+Controls whether TLS/SSL certificate hostname verification (RFC 5280) is enforced.
+
+```ini
+Verify_Hostname = False
+```
+
+| Property    | Value                               |
+| ----------- | ----------------------------------- |
+| Type        | Boolean                             |
+| Default     | `True`                              |
+| Environment | `MIGASFREE_CLIENT_VERIFY_HOSTNAME`   |
+
+> [!WARNING]
+> Disabling hostname verification (`Verify_Hostname = False`) leaves network traffic vulnerable to Man-In-The-Middle (MITM) attacks on the local network. Only disable this setting if you are connecting to a test or internal server using a direct IP address or an alias not included in the server certificate's Subject Alternative Name (SAN).
+
+---
+
 ### Project Settings
 
 #### Project

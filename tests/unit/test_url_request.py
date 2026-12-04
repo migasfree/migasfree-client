@@ -9,7 +9,7 @@ from unittest.mock import MagicMock, patch
 import requests
 import responses
 
-from migasfree_client.url_request import UrlRequest
+from migasfree_client.url_request import StrictSSLCompatAdapter, UrlRequest
 
 
 class TestUrlRequestInitialization:
@@ -50,6 +50,34 @@ class TestUrlRequestInitialization:
         """Test initialization with project name"""
         url_req = UrlRequest(project='test-project')
         assert url_req._project == 'test-project'
+
+    def test_init_with_verify_hostname_default(self):
+        """Test initialization with default verify_hostname=True"""
+        url_req = UrlRequest()
+        assert url_req._verify_hostname is True
+        adapter = url_req.session.get_adapter('https://')
+        assert adapter.verify_hostname is True
+
+    def test_init_with_verify_hostname_disabled(self):
+        """Test initialization with verify_hostname=False"""
+        url_req = UrlRequest(verify_hostname=False)
+        assert url_req._verify_hostname is False
+        adapter = url_req.session.get_adapter('https://')
+        assert adapter.verify_hostname is False
+
+
+class TestStrictSSLCompatAdapter:
+    """Tests for StrictSSLCompatAdapter"""
+
+    def test_adapter_ssl_context_verify_hostname_true(self):
+        adapter = StrictSSLCompatAdapter(verify_hostname=True)
+        ctx = adapter._build_ssl_context()
+        assert ctx.check_hostname is True
+
+    def test_adapter_ssl_context_verify_hostname_false(self):
+        adapter = StrictSSLCompatAdapter(verify_hostname=False)
+        ctx = adapter._build_ssl_context()
+        assert ctx.check_hostname is False
 
 
 class TestHttpRequests:

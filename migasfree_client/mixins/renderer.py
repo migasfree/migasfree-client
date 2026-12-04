@@ -118,6 +118,13 @@ class RendererMixin:
                 True,
             ),
             (_('Debug'), self._debug, 'MIGASFREE_CLIENT_DEBUG', 'debug', True),
+            (
+                _('Verify hostname'),
+                getattr(self, 'migas_verify_hostname', True),
+                'MIGASFREE_CLIENT_VERIFY_HOSTNAME',
+                'verify_hostname',
+                True,
+            ),
             (_('Computer name'), self.migas_computer_name, 'MIGASFREE_CLIENT_COMPUTER_NAME', None, True),
         ]
 

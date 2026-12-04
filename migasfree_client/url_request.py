@@ -42,29 +42,34 @@ logger = logging.getLogger('migasfree_client')
 
 
 class StrictSSLCompatAdapter(HTTPAdapter):
-    """Custom HTTPAdapter that disables strict SSL verification in modern Python versions (e.g., Python 3.13+).
+    """Custom HTTPAdapter that relaxes strict SSL verification in modern Python versions (e.g., Python 3.13+).
     This is required when using self-signed or legacy internal CA certificates that lack the required
     Key Usage extensions under modern RFC 5280 strict compliance rules.
     """
 
-    def init_poolmanager(self, connections, maxsize, block=False, **kwargs):
+    def __init__(self, *args, **kwargs):
+        self.verify_hostname = kwargs.pop('verify_hostname', True)
+        super().__init__(*args, **kwargs)
+
+    def _build_ssl_context(self):
         context = ssl.create_default_context()
         if hasattr(ssl, 'VERIFY_X509_STRICT'):
             context.verify_flags &= ~ssl.VERIFY_X509_STRICT
         if hasattr(ssl, 'VERIFY_X509_PARTIAL_CHAIN'):
             context.verify_flags &= ~ssl.VERIFY_X509_PARTIAL_CHAIN
-        context.check_hostname = False
-        kwargs['ssl_context'] = context
+        if not self.verify_hostname:
+            context.check_hostname = False
+            logger.warning(
+                'TLS hostname verification is disabled (Verify_Hostname=False). Connection is vulnerable to MITM attacks.'
+            )
+        return context
+
+    def init_poolmanager(self, connections, maxsize, block=False, **kwargs):
+        kwargs['ssl_context'] = self._build_ssl_context()
         return super().init_poolmanager(connections, maxsize, block=block, **kwargs)
 
     def proxy_manager_for(self, proxy, **kwargs):
-        context = ssl.create_default_context()
-        if hasattr(ssl, 'VERIFY_X509_STRICT'):
-            context.verify_flags &= ~ssl.VERIFY_X509_STRICT
-        if hasattr(ssl, 'VERIFY_X509_PARTIAL_CHAIN'):
-            context.verify_flags &= ~ssl.VERIFY_X509_PARTIAL_CHAIN
-        context.check_hostname = False
-        kwargs['ssl_context'] = context
+        kwargs['ssl_context'] = self._build_ssl_context()
         return super().proxy_manager_for(proxy, **kwargs)
 
 
@@ -82,6 +87,7 @@ class UrlRequest:
         '_public_key',
         '_safe',
         '_timeout',
+        '_verify_hostname',
         'session',
     )
 
@@ -107,6 +113,7 @@ class UrlRequest:
         mtls_key=None,
         ca_cert=None,
         timeout=60,
+        verify_hostname=True,
     ):
         if keys is None:
             keys = {}
@@ -121,6 +128,7 @@ class UrlRequest:
         self._mtls_key = mtls_key
         self._ca_cert = ca_cert
         self._timeout = timeout
+        self._verify_hostname = verify_hostname
         self._private_key = keys.get('private')
         self._public_key = keys.get('public')
 
@@ -137,7 +145,7 @@ class UrlRequest:
             ],
             raise_on_status=False,
         )
-        adapter = StrictSSLCompatAdapter(max_retries=retries)  # type: ignore
+        adapter = StrictSSLCompatAdapter(max_retries=retries, verify_hostname=self._verify_hostname)  # type: ignore
         self.session.mount('https://', adapter)
         self.session.mount('http://', adapter)
 

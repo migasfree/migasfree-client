@@ -18,6 +18,7 @@ These variables override the corresponding settings in `migasfree.conf`:
 | `MIGASFREE_CLIENT_UPLOAD_HARDWARE`      | `Upload_Hardware`      | Upload hardware info      | `True` / `False`                  |
 | `MIGASFREE_CLIENT_PROXY`                | `Proxy`                | HTTP proxy                | `192.168.1.100:8080`              |
 | `MIGASFREE_CLIENT_PACKAGE_PROXY_CACHE`  | `Package_Proxy_Cache`  | Package cache proxy       | `apt-cache.local:3142`            |
+| `MIGASFREE_CLIENT_VERIFY_HOSTNAME`      | `Verify_Hostname`      | Verify TLS hostname (RFC 5280) | `True` / `False`             |
 | `MIGASFREE_CLIENT_DEBUG`                | `Debug`                | Enable debug mode         | `True` / `False`                  |
 
 ### Packager Section

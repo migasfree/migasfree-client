@@ -106,3 +106,16 @@ class TestMigasFreeConf:
             assert content == '[client]\nServer = migasfree.org\n# Computer_Name = my-custom-pc\n'
         finally:
             os.unlink(conf_file)
+
+    def test_set_config_value_verify_hostname(self):
+        with tempfile.NamedTemporaryFile(delete=False, mode='w', encoding='utf-8') as tf:
+            tf.write('[client]\nServer = migasfree.org\n')
+            conf_file = tf.name
+
+        try:
+            self.cmd._set_config_value(conf_file, 'client', 'Verify_Hostname', 'false')
+            with open(conf_file, encoding='utf-8') as f:
+                content = f.read()
+            assert 'Verify_Hostname = False' in content
+        finally:
+            os.unlink(conf_file)

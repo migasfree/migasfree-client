@@ -333,6 +333,11 @@ class MigasFreeCommand(RendererMixin, ConfigMixin):
         if self._debug:
             set_debug_log_level()
 
+        self.migas_verify_hostname = utils.cast_to_bool(
+            os.environ.get('MIGASFREE_CLIENT_VERIFY_HOSTNAME', _config_client.get('verify_hostname', True)),
+            default=True,
+        )
+
         _config_packager = utils.get_config(settings.CONF_FILE, 'packager')
         if not isinstance(_config_packager, dict):
             _config_packager = {}

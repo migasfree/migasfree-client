@@ -53,6 +53,23 @@ class TestMigasFreeCommandBase(unittest.TestCase):
         endpoint = self.cmd.api_endpoint('/api/v1/test/')
         self.assertEqual(endpoint, 'http://localhost/api/v1/test/')
 
+    def test_verify_hostname_default(self):
+        """Test verify_hostname default value is True"""
+        self.assertTrue(self.cmd.migas_verify_hostname)
+
+    @patch('migasfree_client.utils.is_root_user', return_value=True)
+    @patch('migasfree_client.command.logging.config.dictConfig')
+    def test_verify_hostname_override(self, mock_log_config, mock_root):
+        """Test verify_hostname override via environment variable and config"""
+        test_tmp = tempfile.gettempdir()
+        with patch('migasfree_client.settings.TMP_PATH', test_tmp), patch(
+            'migasfree_client.settings.CONF_FILE', os.path.join(test_tmp, 'migasfree.conf')
+        ), patch('migasfree_client.utils.get_mfc_project', return_value='test-project'), patch(
+            'migasfree_client.utils.get_mfc_computer_name', return_value='test-computer'
+        ), patch.dict(os.environ, {'MIGASFREE_CLIENT_VERIFY_HOSTNAME': 'False'}):
+            cmd = MigasFreeCommand()
+            self.assertFalse(cmd.migas_verify_hostname)
+
     @patch('sys.stderr')
     @patch('sys.exit')
     def test_check_user_is_root_fail(self, mock_exit, mock_stderr):

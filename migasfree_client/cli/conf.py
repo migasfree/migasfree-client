@@ -50,6 +50,7 @@ class MigasFreeConf(MigasFreeCommand):
             'Debug': args.debug_mode,
             'Package_Proxy_Cache': args.package_proxy_cache,
             'Proxy': args.proxy,
+            'Verify_Hostname': getattr(args, 'verify_hostname', None),
         }
 
         # Filter out None values
@@ -68,6 +69,7 @@ class MigasFreeConf(MigasFreeCommand):
                     'uuid': utils.get_hardware_uuid(),
                     'api_protocol': self.api_protocol(),
                     'manage_devices': self.migas_manage_devices,
+                    'verify_hostname': getattr(self, 'migas_verify_hostname', True),
                     'ca_file': get_mtls_ca_file(self.migas_server),
                 }
                 self.console.print(json.dumps(ret, ensure_ascii=False), soft_wrap=True)
