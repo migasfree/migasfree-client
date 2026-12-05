@@ -188,7 +188,9 @@ class SoftwareService:
         ret = handle_response(response) if handle_response is not None else response
 
         if not (isinstance(response, dict) and 'error' in response):
-            content = '\n'.join(x.decode('utf-8', errors='replace') if isinstance(x, bytes) else str(x) for x in after)
+            content = '\n'.join(
+                sorted(x.decode('utf-8', errors='replace') if isinstance(x, bytes) else str(x) for x in after)
+            )
             utils.write_file(settings.SOFTWARE_FILE, content)
 
         return ret

@@ -58,6 +58,23 @@ class TestSoftwareService(unittest.TestCase):
         self.assertEqual(history['installed'], ['+pkg2'])
         self.assertEqual(history['uninstalled'], ['-pkg1'])
 
+    @patch('os.path.isfile', return_value=True)
+    @patch('os.stat')
+    @patch('migasfree_client.utils.read_file', return_value='pkgC\npkgA\npkgB\n')
+    def test_software_history_unsorted_identical(self, mock_read, mock_stat, mock_isfile):
+        mock_stat.return_value.st_size = 100
+        history = SoftwareService.software_history(['pkgB', 'pkgC', 'pkgA'])
+        self.assertEqual(history, {})
+
+    @patch('os.path.isfile', return_value=True)
+    @patch('os.stat')
+    @patch('migasfree_client.utils.read_file', return_value='pkgC\npkgA\npkgB\n')
+    def test_software_history_unsorted_with_diff(self, mock_read, mock_stat, mock_isfile):
+        mock_stat.return_value.st_size = 100
+        history = SoftwareService.software_history(['pkgB', 'pkgD', 'pkgA'])
+        self.assertEqual(history['installed'], ['+pkgD'])
+        self.assertEqual(history['uninstalled'], ['-pkgC'])
+
     @patch('os.path.isfile', return_value=False)
     def test_software_history_no_file(self, mock_isfile):
         history = SoftwareService.software_history(['pkg1'])

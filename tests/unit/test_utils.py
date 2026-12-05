@@ -210,6 +210,20 @@ class TestListComparison:
         assert any('+pkg3' in item for item in result)
         assert not any('0ad' in item for item in result)
 
+    def test_compare_lists_unsorted_identical(self):
+        """Test comparing lists with identical items in different order yields no diff."""
+        list_a = ['pkgC', 'pkgA', 'pkgB']
+        list_b = ['pkgB', 'pkgC', 'pkgA']
+        result = utils.compare_lists(list_a, list_b)
+        assert result == []
+
+    def test_compare_lists_unsorted_with_diff(self):
+        """Test comparing unsorted lists accurately identifies added and removed items."""
+        list_a = ['pkgC', 'pkgA', 'pkgB']
+        list_b = ['pkgB', 'pkgD', 'pkgA']
+        result = utils.compare_lists(list_a, list_b)
+        assert result == ['+pkgD', '-pkgC']
+
     def test_compare_files(self, tmp_dir):
         """Test comparing two files"""
         file_a = os.path.join(tmp_dir, 'file_a.txt')

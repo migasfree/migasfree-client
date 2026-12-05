@@ -100,8 +100,8 @@ def compare_lists(a, b):
     list compare_lists(list a, list b)
     returns ordered diff list
     """
-    _a = [x.decode('utf-8', errors='replace') if isinstance(x, bytes) else str(x) for x in a]
-    _b = [x.decode('utf-8', errors='replace') if isinstance(x, bytes) else str(x) for x in b]
+    _a = sorted(x.decode('utf-8', errors='replace') if isinstance(x, bytes) else str(x) for x in a)
+    _b = sorted(x.decode('utf-8', errors='replace') if isinstance(x, bytes) else str(x) for x in b)
     _result = [line for line in difflib.unified_diff(_a, _b, n=0) if not line.startswith(('+++', '---', '@@'))]
 
     return sorted(_result)
