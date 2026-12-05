@@ -176,15 +176,17 @@ class TestMigasFreeSync(unittest.TestCase):
         self.assertTrue(mock_remove.called)
 
     def test_get_repos_key_success(self):
-        """Test fetching and importing repository keys"""
+        """Test fetching and importing repository keys passes deterministic server name"""
         self.sync._url_request.run.return_value = {'public_key': 'gpg-key-content'}
+        self.sync.migas_server = 'migasfree.example.com'
         with patch('migasfree_client.utils.write_file', return_value=True), patch.object(
             self.sync, '_check_path', return_value=True
         ):
             self.sync.pms.import_server_key.return_value = True
             result = self.sync.get_repos_key()
             self.assertTrue(result)
-            self.sync.pms.import_server_key.assert_called()
+            self.sync.pms.import_server_key.assert_called_once()
+            self.assertEqual(self.sync.pms.import_server_key.call_args[1].get('server'), 'migasfree.example.com')
 
     def test_traits_management(self):
         """Test traits fetching, showing and saving to file"""

@@ -17,7 +17,7 @@ import logging
 import os
 
 from ..settings import KEYS_PATH
-from ..utils import ALL_OK, execute, write_file_if_changed
+from ..utils import ALL_OK, execute, read_file, sanitize_path, write_file, write_file_if_changed
 from .pms import Pms, invalidate_installed_cache
 
 __author__ = 'Jose Antonio Chavarría'
@@ -185,8 +185,12 @@ class Yum(Pms):
         bool create_repos(string protocol, string server, list repositories)
         """
 
+        server_host = sanitize_path(server.rsplit('/', 1)[-1])
+        repo_key_path = os.path.join(KEYS_PATH, server_host, 'repositories.pub')
         content = ''.join(
-            f'{repo.get("source_template").format(protocol=protocol, server=server, keys_path=KEYS_PATH)}'
+            repo.get('source_template', '')
+            .format(protocol=protocol, server=server, keys_path=KEYS_PATH)
+            .replace(f'file://{KEYS_PATH}/{server}/repositories.pub', f'file://{repo_key_path}')
             for repo in repositories
         )
         if not content:
@@ -194,15 +198,21 @@ class Yum(Pms):
 
         return write_file_if_changed(self._repo, content)
 
-    def import_server_key(self, file_key):
+    def import_server_key(self, file_key, server=None):
         """
-        bool import_server_key(string file_key)
+        bool import_server_key(string file_key, string server=None)
         """
+
+        if server:
+            repo_key_path = os.path.join(KEYS_PATH, sanitize_path(server.rsplit('/', 1)[-1]), 'repositories.pub')
+            key_data = read_file(file_key)
+            if not key_data or not write_file(repo_key_path, key_data, mode=0o644):
+                return False
 
         cmd = [self._pm, '--import', file_key]
         logger.debug(' '.join(cmd))
 
-        return execute(cmd)[0] == ALL_OK
+        return execute(cmd, interactive=False)[0] == ALL_OK
 
     def get_system_architecture(self):
         """

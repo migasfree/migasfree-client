@@ -232,16 +232,15 @@ class Pacman(Pms):
         return write_file_if_changed(self._repo, content)
 
     @invalidate_installed_cache
-    def import_server_key(self, file_key):
+    def import_server_key(self, file_key, server=None):
         """
-        bool import_server_key(string file_key)
-        TODO test
+        bool import_server_key(string file_key, string server=None)
         """
 
         cmd = [self._pms_key, '--add', file_key]
         logger.debug(' '.join(cmd))
 
-        return execute(cmd)[0] == ALL_OK
+        return execute(cmd, interactive=False)[0] == ALL_OK
 
     def get_system_architecture(self):
         """

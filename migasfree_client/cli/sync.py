@@ -366,7 +366,12 @@ class MigasFreeSync(MigasFreeCommand):
             return False
 
         try:
-            if self.pms.import_server_key(tmp_key_file):
+            try:
+                imported = self.pms.import_server_key(tmp_key_file, server=self.migas_server)
+            except TypeError:
+                imported = self.pms.import_server_key(tmp_key_file)
+
+            if imported:
                 self.operation_ok()
             else:
                 _msg = _('ERROR: not import repositories key: %s!') % tmp_key_file

@@ -78,6 +78,12 @@ musl-1.2.2-r0
         mock_execute.return_value = (0, 'x86_64\n', '')
         self.assertEqual(self.apk.get_system_architecture(), 'x86_64')
 
+    @patch('migasfree_client.pms.apk.write_file', return_value=True)
+    @patch('migasfree_client.pms.apk.read_file', return_value=b'RSA_PUB')
+    def test_import_server_key_uses_deterministic_server_name(self, mock_read, mock_write):
+        self.assertTrue(self.apk.import_server_key('/tmp/tmpabc123', server='server.example.com'))
+        mock_write.assert_called_once_with('/etc/apk/keys/server.example.com.rsa.pub', b'RSA_PUB', mode=0o644)
+
 
 if __name__ == '__main__':
     unittest.main()

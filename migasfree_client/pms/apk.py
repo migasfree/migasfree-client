@@ -16,7 +16,7 @@
 import logging
 import os
 
-from ..utils import ALL_OK, execute
+from ..utils import ALL_OK, execute, read_file, sanitize_path, write_file
 from .pms import Pms, invalidate_installed_cache
 
 __author__ = 'Jose Antonio Chavarría'
@@ -37,7 +37,11 @@ class Apk(Pms):
         self._name = 'apk'
         self._pms = '/sbin/apk'
         self._repo = '/etc/apk/repositories'
-        self._mimetype = ['application/vnd.alpine.apk']
+        self._mimetype = [
+            'application/x-alpine-package',
+            'application/vnd.alpine.package',
+            'application/vnd.alpine.apk',
+        ]
 
     @invalidate_installed_cache
     def install(self, package):
@@ -207,15 +211,18 @@ class Apk(Pms):
         return True
 
     @invalidate_installed_cache
-    def import_server_key(self, file_key):
+    def import_server_key(self, file_key, server=None):
         """
-        bool import_server_key(string file_key)
+        bool import_server_key(string file_key, string server=None)
         """
 
-        cmd = ['cp', file_key, '/etc/apk/keys/']
-        logger.debug(' '.join(cmd))
+        key_name = f'{sanitize_path(server.rsplit("/", 1)[-1])}.rsa.pub' if server else os.path.basename(file_key)
+        key_target = os.path.join('/etc/apk/keys', key_name)
+        key_data = read_file(file_key)
+        if not key_data:
+            return False
 
-        return execute(cmd)[0] == ALL_OK
+        return write_file(key_target, key_data, mode=0o644)
 
     def get_system_architecture(self):
         """

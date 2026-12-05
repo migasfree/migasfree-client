@@ -13,6 +13,7 @@
 # You should have received a copy of the GNU General Public License
 # along with this program. If not, see <http://www.gnu.org/licenses/>.
 
+import os
 import unittest
 from unittest.mock import patch
 
@@ -189,6 +190,18 @@ class TestDnf(unittest.TestCase):
         self.assertTrue(self.dnf.import_server_key('/path/to/key'))
         self.assertIn('--import', mock_execute.call_args[0][0])
         self.assertIn('/path/to/key', mock_execute.call_args[0][0])
+
+    @patch('migasfree_client.pms.yum.write_file', return_value=True)
+    @patch('migasfree_client.pms.yum.read_file', return_value=b'PUBLIC_KEY')
+    @patch('migasfree_client.pms.yum.execute')
+    def test_import_server_key_with_server_writes_repositories_pub(self, mock_execute, mock_read, mock_write):
+        from migasfree_client.pms.yum import KEYS_PATH
+
+        mock_execute.return_value = (0, '', '')
+        self.assertTrue(self.dnf.import_server_key('/tmp/tmpabc123', server='server.example.com'))
+        expected_pub = os.path.join(KEYS_PATH, 'server.example.com', 'repositories.pub')
+        mock_write.assert_called_once_with(expected_pub, b'PUBLIC_KEY', mode=0o644)
+        self.assertIn('--import', mock_execute.call_args[0][0])
 
     @patch('migasfree_client.pms.yum.execute')
     def test_import_server_key_failure(self, mock_execute):

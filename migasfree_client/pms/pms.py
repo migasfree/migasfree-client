@@ -153,9 +153,9 @@ class Pms:
 
         raise NotImplementedError
 
-    def import_server_key(self, file_key):
+    def import_server_key(self, file_key, server=None):
         """
-        bool import_server_key(string file_key)
+        bool import_server_key(string file_key, string server=None)
         """
 
         raise NotImplementedError

@@ -245,6 +245,17 @@ class TestApt(unittest.TestCase):
         self.assertIn('--dearmor', mock_execute.call_args[0][0])
         self.assertIn('/path/to/key.asc', mock_execute.call_args[0][0])
 
+    @patch('os.chmod')
+    @patch('os.path.isfile', return_value=True)
+    @patch('migasfree_client.pms.apt.execute')
+    def test_import_server_key_with_server_matches_signed_by(self, mock_execute, mock_isfile, mock_chmod):
+        mock_execute.return_value = (0, '', '')
+        self.assertTrue(self.apt.import_server_key('/tmp/tmpabc123', server='server.example.com'))
+        cmd = mock_execute.call_args[0][0]
+        expected_target = os.path.join(self.apt._keyring_dir, 'server.example.com.gpg').replace('\\', '/')
+        self.assertIn(expected_target, cmd)
+        mock_chmod.assert_called_once_with(expected_target, 0o644)
+
     @patch('migasfree_client.pms.apt.execute')
     def test_import_server_key_failure(self, mock_execute):
         mock_execute.return_value = (1, '', 'gpg error')

@@ -13,6 +13,7 @@
 # You should have received a copy of the GNU General Public License
 # along with this program. If not, see <http://www.gnu.org/licenses/>.
 
+import contextlib
 import logging
 import os
 import re
@@ -216,12 +217,16 @@ class Apt(Pms):
 
         return result
 
+    def _get_keyring_path(self, server):
+        server_host = server.rsplit('/', 1)[-1]
+        return os.path.join(self._keyring_dir, f'{sanitize_path(server_host)}.gpg').replace('\\', '/')
+
     def _adapt_sources(self, sources_content, server, repos_options):
         """
         Adds missing fields in each block of sources content (deb822)
         """
 
-        key_path = os.path.join(self._keyring_dir, f'{sanitize_path(server)}.gpg').replace('\\', '/')
+        key_path = self._get_keyring_path(server)
 
         # Map list options to deb822 fields
         opt_to_field = {
@@ -368,7 +373,7 @@ class Apt(Pms):
         bool create_repos(string protocol, string server, list repositories)
         """
 
-        key_path = os.path.join(self._keyring_dir, f'{sanitize_path(server)}.gpg').replace('\\', '/')
+        key_path = self._get_keyring_path(server)
         new_content = []
         repos_options = []
 
@@ -450,17 +455,27 @@ class Apt(Pms):
 
         return write_file_if_changed(self._repo, content)
 
-    def import_server_key(self, file_key):
+    def import_server_key(self, file_key, server=None):
         """
-        bool import_server_key(string file_key)
+        bool import_server_key(string file_key, string server=None)
         """
 
-        name = os.path.basename(file_key)
-        key_target = os.path.join(self._keyring_dir, f'{name}.gpg')
-        cmd = ['gpg', '--output', key_target, '--dearmor', '--yes', file_key]
+        key_target = (
+            self._get_keyring_path(server)
+            if server
+            else os.path.join(self._keyring_dir, f'{os.path.basename(file_key)}.gpg')
+        )
+        cmd = ['gpg', '--batch', '--no-tty', '--output', key_target, '--dearmor', '--yes', file_key]
         logger.debug(' '.join(cmd))
 
-        return execute(cmd, interactive=False)[0] == ALL_OK
+        if execute(cmd, interactive=False)[0] != ALL_OK:
+            return False
+
+        if os.path.isfile(key_target):
+            with contextlib.suppress(OSError):
+                os.chmod(key_target, 0o644)
+
+        return True
 
     def get_system_architecture(self):
         """
