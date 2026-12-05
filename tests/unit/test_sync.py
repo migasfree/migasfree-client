@@ -386,6 +386,24 @@ class TestMigasFreeSync(unittest.TestCase):
                 mock_lock.return_value.__exit__.assert_called_once()
                 mock_method.assert_called_once()
 
+    def test_init_command_rebinds_services(self):
+        """Test _init_command refreshes services with updated pms and api"""
+        new_pms = MagicMock()
+        new_api = MagicMock()
+
+        def fake_super_init(sync_self):
+            sync_self.pms = new_pms
+            sync_self.api = new_api
+
+        with patch(
+            'migasfree_client.command.MigasFreeCommand._init_command', autospec=True, side_effect=fake_super_init
+        ):
+            self.sync._init_command()
+
+        self.assertIs(self.sync.software_service.pms, new_pms)
+        self.assertIs(self.sync.software_service.api, new_api)
+        self.assertIs(self.sync.hardware_service.api, new_api)
+
 
 if __name__ == '__main__':
     unittest.main()

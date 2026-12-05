@@ -73,6 +73,10 @@ class MigasFreeSync(MigasFreeCommand):
         self.software_service = SoftwareService(pms=self.pms, api=self.api)
         self.evaluator_service = CodeEvaluatorService()
 
+    def _init_command(self):
+        super()._init_command()
+        self._init_services()
+
     def _init_environment(self):
         graphic_pid, graphic_process = utils.get_graphic_pid()
         logger.debug('Graphic pid: %s', graphic_pid)
@@ -994,7 +998,6 @@ class MigasFreeSync(MigasFreeCommand):
 
     def run(self, args=None):
         super().run(args)
-        self._init_services()
 
         if not self._quiet:
             self._show_running_options()

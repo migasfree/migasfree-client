@@ -234,6 +234,10 @@ class MigasFreeTags(MigasFreeCommand):
     @require_sign_keys
     def _apply_rules(self, rules):
         mfs = MigasFreeSync()
+        mfs._debug = self._debug
+        mfs._quiet = self._quiet
+        mfs._json = getattr(self, '_json', False)
+        mfs._init_command()
 
         # Update metadata
         mfs.upload_attributes()
@@ -284,7 +288,7 @@ class MigasFreeTags(MigasFreeCommand):
                 self._show_running_options()
 
             rules = self.set_tags()
-            if args.set:
+            if args.set is not None:
                 with lock_file_context(self.CMD, self.LOCK_FILE):
                     self._apply_rules(rules)
 

@@ -145,7 +145,9 @@ class TestMigasFreeTags(unittest.TestCase):
         self.tags.pms = MagicMock()
         rules = {'remove': ['pkg1'], 'preinstall': ['pkg2'], 'install': ['pkg3']}
         self.tags._apply_rules(rules)
+        mock_sync_instance._init_command.assert_called_once()
         mock_sync_instance.upload_attributes.assert_called_once()
+        mock_sync_instance.create_repositories.assert_called_once()
 
     @patch('sys.exit')
     @patch('migasfree_client.cli.tags.MigasFreeTags._init_command')
@@ -155,13 +157,32 @@ class TestMigasFreeTags(unittest.TestCase):
         args = MagicMock()
         args.set = ['T1-V1']
         args.get = False
-        args.communicate = False
+        args.communicate = None
         args.cmd = 'tags'
 
         with patch.object(self.tags, 'set_tags') as mock_set, patch.object(self.tags, '_apply_rules') as mock_apply:
             self.tags.run(args)
             mock_set.assert_called_once()
             mock_apply.assert_called_once()
+
+    @patch('sys.exit')
+    @patch('migasfree_client.cli.tags.MigasFreeTags._init_command')
+    @patch('migasfree_client.cli.tags.lock_file_context')
+    def test_run_set_tags_interactive_applies_rules(self, mock_lock, mock_init, mock_exit):
+        """Test interactive --set (args.set == []) still applies returned rules"""
+        args = MagicMock()
+        args.set = []
+        args.get = False
+        args.communicate = None
+        args.cmd = 'tags'
+
+        with patch.object(
+            self.tags, 'set_tags', return_value={'remove': [], 'preinstall': [], 'install': []}
+        ) as mock_set, patch.object(self.tags, '_apply_rules') as mock_apply:
+            self.tags.run(args)
+            mock_set.assert_called_once()
+            mock_apply.assert_called_once()
+            mock_lock.assert_called_once()
 
     def test_set_tags_success(self):
         """Test set_tags successful flow"""
