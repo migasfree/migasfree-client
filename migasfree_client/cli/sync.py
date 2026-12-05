@@ -910,20 +910,18 @@ class MigasFreeSync(MigasFreeCommand):
         if args.force_upgrade:
             self.migas_auto_update_packages = True
 
-        if args.devices:
-            with lock_file_context(self.CMD, self.LOCK_FILE):
+        with lock_file_context(self.CMD, self.LOCK_FILE):
+            if args.devices:
                 self.cmd_devices()
-        elif args.software:
-            with lock_file_context(self.CMD, self.LOCK_FILE):
+            elif args.software:
                 self.cmd_software()
-        elif args.hardware:
-            self.cmd_hardware()
-        elif args.attributes:
-            self.cmd_attributes()
-        elif args.faults:
-            self.cmd_faults()
-        else:
-            with lock_file_context(self.CMD, self.LOCK_FILE):
+            elif args.hardware:
+                self.cmd_hardware()
+            elif args.attributes:
+                self.cmd_attributes()
+            elif args.faults:
+                self.cmd_faults()
+            else:
                 self.cmd_synchronize()
 
         if not self._pms_status_ok:

@@ -356,6 +356,36 @@ class TestMigasFreeSync(unittest.TestCase):
         # Should not raise any exception
         self.sync.upload_execution_errors()
 
+    def test_handle_sync_command_uses_lock_for_all_subcommands(self):
+        """Test all _handle_sync_command branches execute under lock_file_context"""
+        branches = [
+            ('devices', 'cmd_devices'),
+            ('software', 'cmd_software'),
+            ('hardware', 'cmd_hardware'),
+            ('attributes', 'cmd_attributes'),
+            ('faults', 'cmd_faults'),
+            (None, 'cmd_synchronize'),
+        ]
+        for flag, method_name in branches:
+            args = MagicMock(
+                force_upgrade=False,
+                devices=(flag == 'devices'),
+                software=(flag == 'software'),
+                hardware=(flag == 'hardware'),
+                attributes=(flag == 'attributes'),
+                faults=(flag == 'faults'),
+            )
+            with patch('migasfree_client.cli.sync.lock_file_context') as mock_lock, patch.object(
+                self.sync, '_check_user_is_root'
+            ), patch.object(self.sync, method_name) as mock_method:
+                self.sync._pms_status_ok = True
+                self.sync._handle_sync_command(args)
+
+                mock_lock.assert_called_once_with(self.sync.CMD, self.sync.LOCK_FILE)
+                mock_lock.return_value.__enter__.assert_called_once()
+                mock_lock.return_value.__exit__.assert_called_once()
+                mock_method.assert_called_once()
+
 
 if __name__ == '__main__':
     unittest.main()
