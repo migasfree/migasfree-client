@@ -1,3 +1,18 @@
+# Copyright (c) 2026 Jose Antonio Chavarría <jachavar@gmail.com>
+#
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program. If not, see <http://www.gnu.org/licenses/>.
+
 """
 Unit tests for migasfree_client.url_request module
 """
@@ -6,6 +21,7 @@ import errno
 import json
 from unittest.mock import MagicMock, patch
 
+import pytest
 import requests
 import responses
 
@@ -391,6 +407,44 @@ class TestResponseProcessing:
             result = url_req.run(url, data={}, safe=True, exit_on_error=False)
 
             assert result == decrypted_data
+
+    @responses.activate
+    @patch('migasfree_client.url_request.unwrap')
+    def test_evaluate_response_safe_cryptographic_error_return_dict(self, mock_unwrap):
+        """Test evaluating response with cryptographic error returns error dict when exit_on_error=False"""
+        from migasfree_client.secure import InvalidSignatureError
+
+        url = 'http://example.com/api/endpoint'
+        mock_unwrap.side_effect = InvalidSignatureError('Invalid Signature')
+        responses.add(responses.POST, url + '/', json={'msg': 'corrupted_message'}, status=200)
+
+        keys = {'private': '/path/to/private.pem', 'public': '/path/to/public.pem'}
+        with patch('migasfree_client.url_request.wrap', return_value='encrypted'):
+            url_req = UrlRequest(keys=keys, project='test')
+            result = url_req.run(url, data={}, safe=True, exit_on_error=False)
+
+            assert isinstance(result, dict)
+            assert 'error' in result
+            assert result['error']['code'] == errno.EBADMSG
+            assert 'Invalid Signature' in result['error']['info']
+
+    @responses.activate
+    @patch('migasfree_client.url_request.unwrap')
+    def test_evaluate_response_safe_cryptographic_error_exit(self, mock_unwrap):
+        """Test evaluating response with cryptographic error exits when exit_on_error=True"""
+        from migasfree_client.secure import InvalidDataError
+
+        url = 'http://example.com/api/endpoint'
+        mock_unwrap.side_effect = InvalidDataError('Invalid Data')
+        responses.add(responses.POST, url + '/', json={'msg': 'corrupted_message'}, status=200)
+
+        keys = {'private': '/path/to/private.pem', 'public': '/path/to/public.pem'}
+        with patch('migasfree_client.url_request.wrap', return_value='encrypted'):
+            url_req = UrlRequest(keys=keys, project='test')
+            with pytest.raises(SystemExit) as exc_info:
+                url_req.run(url, data={}, safe=True, exit_on_error=True)
+
+            assert exc_info.value.code == errno.EBADMSG
 
 
 class TestUtilityMethods:

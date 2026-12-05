@@ -30,7 +30,7 @@ except ImportError:
     from requests.packages.urllib3.util.retry import Retry  # type: ignore
 from requests_toolbelt import MultipartEncoder
 
-from .secure import unwrap, wrap
+from .secure import CryptographicError, unwrap, wrap
 from .settings import TMP_PATH
 from .utils import build_magic, get_mfc_release, read_file, write_file
 
@@ -421,8 +421,14 @@ class UrlRequest:
             return {'error': {'info': str(e), 'code': errno.EIO}}
 
     def _evaluate_response(self, json_response, safe=True):
-        if safe and 'msg' in json_response:
-            response = unwrap(json_response['msg'], decrypt_key=self._private_key, verify_key=self._public_key)
+        if safe and isinstance(json_response, dict) and 'msg' in json_response:
+            try:
+                response = unwrap(json_response['msg'], decrypt_key=self._private_key, verify_key=self._public_key)
+            except CryptographicError as e:
+                logger.error('Cryptographic verification failed: %s', e)
+                if self._exit_on_error:
+                    sys.exit(errno.EBADMSG)
+                return {'error': {'info': str(e), 'code': errno.EBADMSG}}
         else:
             response = json_response.get('detail', json_response) if isinstance(json_response, dict) else json_response
 

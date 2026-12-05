@@ -1,4 +1,4 @@
-# Copyright (c) 2011-2025 Jose Antonio Chavarría <jachavar@gmail.com>
+# Copyright (c) 2011-2026 Jose Antonio Chavarría <jachavar@gmail.com>
 #
 # This program is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
@@ -21,7 +21,7 @@ import logging
 from gettext import gettext
 
 from jwcrypto import jwe, jwk, jws
-from jwcrypto.common import json_encode
+from jwcrypto.common import JWException, json_encode
 
 from .utils import read_file
 
@@ -31,6 +31,22 @@ ENC_CONTENT = 'A256CBC-HS512'
 TYPE_JWE = 'JWE'
 
 logger = logging.getLogger('migasfree_client')
+
+
+class CryptographicError(Exception):
+    """Base exception for cryptographic operations in secure module."""
+
+
+class CryptographicVerificationError(CryptographicError):
+    """Raised when cryptographic verification or decryption fails."""
+
+
+class InvalidDataError(CryptographicVerificationError):
+    """Raised when JWE decryption or token payload decoding fails."""
+
+
+class InvalidSignatureError(CryptographicVerificationError):
+    """Raised when JWS signature verification fails."""
 
 
 def load_jwk(filename):
@@ -118,20 +134,29 @@ def unwrap(data, decrypt_key, verify_key):
     """
     dict unwrap(string data, string decrypt_key, string verify_key)
     """
+    if not data:
+        raise InvalidDataError(gettext('Invalid Data'))
+
     try:
-        jwt = json.loads(decrypt(data, decrypt_key))
-    except jwe.InvalidJWEData as e:
+        decrypted = decrypt(data, decrypt_key)
+        jwt = json.loads(decrypted)
+        if not isinstance(jwt, dict) or 'sign' not in jwt or 'data' not in jwt:
+            raise InvalidDataError(gettext('Invalid Data'))
+    except (JWException, ValueError, KeyError) as e:
         logger.debug('exception: %s', str(e))
         logger.debug('data: %s', data)
         logger.debug('decrypt key: %s', decrypt_key)
-        return gettext('Invalid Data')
+        raise InvalidDataError(gettext('Invalid Data')) from e
 
     try:
         jws_token = verify(jwt['sign'], verify_key)
-    except jws.InvalidJWSSignature as e:
+    except (JWException, ValueError) as e:
         logger.debug('exception: %s', str(e))
-        logger.debug('sign: %s', jwt['sign'])
+        logger.debug('sign: %s', jwt.get('sign'))
         logger.debug('verify key: %s', verify_key)
-        return gettext('Invalid Signature')
+        raise InvalidSignatureError(gettext('Invalid Signature')) from e
 
-    return jwt['data'] if jws_token else None
+    if not jws_token:
+        raise InvalidSignatureError(gettext('Invalid Signature'))
+
+    return jwt['data']

@@ -1,3 +1,18 @@
+# Copyright (c) 2026 Jose Antonio Chavarría <jachavar@gmail.com>
+#
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program. If not, see <http://www.gnu.org/licenses/>.
+
 """
 Unit tests for migasfree_client.secure module
 """
@@ -167,43 +182,37 @@ class TestWrapAndUnwrap:
 
     @patch('migasfree_client.secure.gettext', side_effect=lambda x: x)
     def test_unwrap_invalid_jwe_data(self, mock_gettext, private_key_path, public_key_path):
-        """Test unwrapping invalid JWE data returns error message"""
+        """Test unwrapping invalid JWE data raises InvalidDataError"""
         invalid_data = 'not.valid.jwe.data.here'
 
-        result = secure.unwrap(invalid_data, private_key_path, public_key_path)
+        with pytest.raises(secure.InvalidDataError) as exc_info:
+            secure.unwrap(invalid_data, private_key_path, public_key_path)
 
-        # Should return error message, not raise exception
-        assert isinstance(result, str)
-        assert 'Invalid' in result
+        assert 'Invalid' in str(exc_info.value)
+
+    def test_unwrap_empty_data(self, private_key_path, public_key_path):
+        """Test unwrapping empty or falsy data raises InvalidDataError"""
+        with pytest.raises(secure.InvalidDataError):
+            secure.unwrap('', private_key_path, public_key_path)
 
     @patch('migasfree_client.secure.gettext', side_effect=lambda x: x)
     def test_unwrap_invalid_signature(self, mock_gettext, private_key_path, public_key_path):
-        """Test unwrapping data with invalid signature"""
-        # Create data with valid encryption but invalid signature
-        # We need to manually construct a valid JWE that contains an invalid JWS
-
-        # 1. Create a fake JWS (just a dict, not signed properly)
+        """Test unwrapping data with invalid signature raises InvalidSignatureError"""
         fake_jws = {'sign': 'invalid_signature', 'data': {'message': 'test'}}
-
-        # 2. Encrypt this fake JWS
         encrypted = secure.encrypt(fake_jws, public_key_path)
-
-        # 3. Try to unwrap
-        # unwrap will decrypt it (success), then try to verify 'sign' (fail)
-
-        # Note: secure.verify expects a serialized JWS. 'invalid_signature' is not.
-        # secure.verify raises InvalidJWSObject if format is wrong, or InvalidJWSSignature if sig is wrong.
-        # secure.unwrap catches InvalidJWSSignature.
-        # If we pass a string that isn't a valid JWS structure, verify might raise InvalidJWSObject.
-        # Let's mock verify to raise InvalidJWSSignature to test the exception handling in unwrap.
 
         with patch('migasfree_client.secure.verify') as mock_verify:
             mock_verify.side_effect = jws.InvalidJWSSignature('Invalid signature')
-            result = secure.unwrap(encrypted, private_key_path, public_key_path)
+            with pytest.raises(secure.InvalidSignatureError) as exc_info:
+                secure.unwrap(encrypted, private_key_path, public_key_path)
 
-        # Should return error message
-        assert isinstance(result, str)
-        assert 'Invalid' in result
+        assert 'Invalid' in str(exc_info.value)
+
+    def test_cryptographic_exception_hierarchy(self):
+        """Verify cryptographic exception hierarchy"""
+        assert issubclass(secure.CryptographicVerificationError, secure.CryptographicError)
+        assert issubclass(secure.InvalidDataError, secure.CryptographicVerificationError)
+        assert issubclass(secure.InvalidSignatureError, secure.CryptographicVerificationError)
 
     def test_wrap_unwrap_with_complex_data(self, private_key_path, public_key_path):
         """Test wrap/unwrap with complex nested data structures"""

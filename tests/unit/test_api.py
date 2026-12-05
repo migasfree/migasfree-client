@@ -28,6 +28,7 @@ from migasfree_client.api import (
     MigasApiConnectionError,
     MigasApiError,
     MigasApiNotFoundError,
+    MigasApiSecurityError,
     MigasApiUnauthorizedError,
 )
 
@@ -49,6 +50,7 @@ class TestMigasApiExceptions(unittest.TestCase):
         self.assertTrue(issubclass(MigasApiConnectionError, MigasApiError))
         self.assertTrue(issubclass(MigasApiNotFoundError, MigasApiError))
         self.assertTrue(issubclass(MigasApiUnauthorizedError, MigasApiError))
+        self.assertTrue(issubclass(MigasApiSecurityError, MigasApiError))
 
 
 class TestMigasApiClientInit(unittest.TestCase):
@@ -193,6 +195,15 @@ class TestMigasApiClientCall(unittest.TestCase):
             self.client.call('get_info', raise_for_status=True)
 
         self.assertEqual(ctx.exception.code, errno.ECONNREFUSED)
+
+    def test_call_raise_for_status_security_error(self):
+        self.transport.run.return_value = {'error': {'info': 'Invalid Signature', 'code': errno.EBADMSG}}
+
+        with self.assertRaises(MigasApiSecurityError) as ctx:
+            self.client.call('get_info', raise_for_status=True)
+
+        self.assertEqual(ctx.exception.code, errno.EBADMSG)
+        self.assertIn('Invalid Signature', str(ctx.exception))
 
     def test_call_raise_for_status_generic_error(self):
         self.transport.run.return_value = {'error': {'info': 'Server error', 'code': 500}}

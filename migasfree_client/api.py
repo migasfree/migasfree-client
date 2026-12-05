@@ -50,6 +50,10 @@ class MigasApiUnauthorizedError(MigasApiError):
     """Raised on authentication or authorization failure (HTTP 401 / 403)."""
 
 
+class MigasApiSecurityError(MigasApiError):
+    """Raised when cryptographic verification (JWS/JWE/mTLS) fails."""
+
+
 class MigasApiClient:
     """Decoupled REST API Client for Migasfree Server."""
 
@@ -209,6 +213,8 @@ class MigasApiClient:
             raise MigasApiUnauthorizedError(info, code=code)
         if code in (errno.ECONNREFUSED, errno.ETIMEDOUT):
             raise MigasApiConnectionError(info, code=code)
+        if code == errno.EBADMSG:
+            raise MigasApiSecurityError(info, code=code)
 
         raise MigasApiError(info, code=code)
 
