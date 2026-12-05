@@ -174,3 +174,31 @@ class TestMainRouting:
         finally:
             if os.path.exists(temp_name):
                 os.remove(temp_name)
+
+    @patch('migasfree_client.cli.sync.MigasFreeSync.run')
+    @patch('migasfree_client.__main__.rprint')
+    def test_route_json_does_not_print_version(self, mock_rprint, mock_run):
+        """Test that passing --json flag suppresses program version header to protect stdout."""
+        main(['sync', '-j'])
+        mock_rprint.assert_not_called()
+
+    @patch('migasfree_client.cli.apps.MigasFreeApps.run')
+    @patch('migasfree_client.__main__.rprint')
+    def test_route_apps_json_does_not_print_version(self, mock_rprint, mock_run):
+        """Test that passing --json on other commands also suppresses version header."""
+        main(['apps', '--json'])
+        mock_rprint.assert_not_called()
+
+    @patch('migasfree_client.cli.sync.MigasFreeSync.run')
+    @patch('migasfree_client.__main__.rprint')
+    def test_route_quiet_does_not_print_version(self, mock_rprint, mock_run):
+        """Test that passing -q/--quiet suppresses program version header."""
+        main(['-q', 'sync'])
+        mock_rprint.assert_not_called()
+
+    @patch('migasfree_client.cli.sync.MigasFreeSync.run')
+    @patch('migasfree_client.__main__.rprint')
+    def test_route_normal_prints_version(self, mock_rprint, mock_run):
+        """Test that normal invocation prints program version header."""
+        main(['sync'])
+        mock_rprint.assert_called_once()

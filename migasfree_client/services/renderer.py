@@ -82,6 +82,9 @@ class ConsoleRenderer:
             self.console.print(f'[bold blue]➔[/bold blue] [bold]{msg}[/bold]\n')
 
     def show_config_options(self, config_options, config_file=None):
+        if self.json_mode:
+            return
+
         conf_file = config_file or (settings.CONF_FILE if os.path.isfile(settings.CONF_FILE) else '')
         self.console.print()
         self.console.print(_('Config options: %s') % conf_file)
@@ -109,6 +112,9 @@ class ConsoleRenderer:
                     self.console.print(f'\t{label}: {value}')
 
     def show_running_options(self, server_version, ssl_cert, pms=None, architecture=None):
+        if self.json_mode:
+            return
+
         self.console.print()
         self.console.print(_('Running options:'))
         self.console.print(f'\t{_("migasfree server version")}: {server_version or _("None")}')

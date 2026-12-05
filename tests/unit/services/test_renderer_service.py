@@ -115,6 +115,14 @@ class TestConsoleRenderer(unittest.TestCase):
         self.renderer.show_config_options(options, config_file='/etc/migasfree.conf')
         self.mock_console.print.assert_called()
 
+    def test_show_config_options_json_mode(self):
+        json_renderer = ConsoleRenderer(console=self.mock_console, json_mode=True)
+        options = [
+            ('Server', 'https://test', 'MIGASFREE_CLIENT_SERVER', 'server', True, {}),
+        ]
+        json_renderer.show_config_options(options, config_file='/etc/migasfree.conf')
+        self.mock_console.print.assert_not_called()
+
     def test_show_running_options(self):
         self.renderer.show_running_options(
             server_version='5.0',
@@ -123,6 +131,16 @@ class TestConsoleRenderer(unittest.TestCase):
             architecture='x86_64',
         )
         self.mock_console.print.assert_called()
+
+    def test_show_running_options_json_mode(self):
+        json_renderer = ConsoleRenderer(console=self.mock_console, json_mode=True)
+        json_renderer.show_running_options(
+            server_version='5.0',
+            ssl_cert='/etc/cert.pem',
+            pms='APT',
+            architecture='x86_64',
+        )
+        self.mock_console.print.assert_not_called()
 
 
 if __name__ == '__main__':
