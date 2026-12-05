@@ -32,11 +32,16 @@ logger = logging.getLogger('migasfree_client')
 CHUNK_SIZE = 64 * 1024  # 64 KB buffer for reading streams/files
 
 
-def read_file(filename, mode='rb'):
-    with open(filename, mode) as _file:
-        ret = _file.read()
+def read_file(filename, mode='rb', encoding=None):
+    if 'b' in mode:
+        with open(filename, mode) as _file:
+            return _file.read()
 
-    return ret
+    if encoding is None:
+        encoding = 'utf-8'
+
+    with open(filename, mode, encoding=encoding, errors='replace') as _file:
+        return _file.read()
 
 
 def write_file(filename, content, mode=None):

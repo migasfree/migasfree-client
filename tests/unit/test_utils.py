@@ -201,6 +201,15 @@ class TestListComparison:
         assert any('+item2' in item for item in result)
         assert any('+item3' in item for item in result)
 
+    def test_compare_lists_bytes_and_str(self):
+        """Test comparing lists containing bytes and str without TypeError in Python 3.13"""
+        list_a = [b'0ad_0.27.0-2+b1_amd64.deb', b'pkg2']
+        list_b = ['0ad_0.27.0-2+b1_amd64.deb', 'pkg3']
+        result = utils.compare_lists(list_a, list_b)
+        assert any('-pkg2' in item for item in result)
+        assert any('+pkg3' in item for item in result)
+        assert not any('0ad' in item for item in result)
+
     def test_compare_files(self, tmp_dir):
         """Test comparing two files"""
         file_a = os.path.join(tmp_dir, 'file_a.txt')

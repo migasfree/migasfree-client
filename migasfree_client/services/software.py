@@ -41,8 +41,11 @@ class SoftwareService:
         history = {}
 
         if os.path.isfile(settings.SOFTWARE_FILE) and os.stat(settings.SOFTWARE_FILE).st_size:
+            content = utils.read_file(settings.SOFTWARE_FILE, 'r')
+            if isinstance(content, bytes):
+                content = content.decode('utf-8', errors='replace')
             diff_software = utils.compare_lists(
-                utils.read_file(settings.SOFTWARE_FILE).splitlines(),
+                content.splitlines(),
                 software,
             )
 
@@ -185,6 +188,7 @@ class SoftwareService:
         ret = handle_response(response) if handle_response is not None else response
 
         if not (isinstance(response, dict) and 'error' in response):
-            utils.write_file(settings.SOFTWARE_FILE, '\n'.join(after))
+            content = '\n'.join(x.decode('utf-8', errors='replace') if isinstance(x, bytes) else str(x) for x in after)
+            utils.write_file(settings.SOFTWARE_FILE, content)
 
         return ret

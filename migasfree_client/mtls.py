@@ -274,7 +274,7 @@ def download_ca_certificate(server_url, server):
 
         # Check if local CA exists and compare
         if os.path.isfile(ca_file):
-            local_ca_content = read_file(ca_file)
+            local_ca_content = read_file(ca_file, 'r')
             if local_ca_content == remote_ca_content:
                 logger.info('CA certificate is up to date')
                 return {
