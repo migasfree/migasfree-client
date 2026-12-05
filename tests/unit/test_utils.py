@@ -392,6 +392,24 @@ class TestExecuteFunction:
         # Check that output is a string (not bytes)
         assert isinstance(output, str)
 
+    def test_stream_output_windows_reader_thread(self):
+        """Test _stream_output_nonblocking on Windows using the thread-safe queue."""
+        import io
+        from unittest.mock import MagicMock, patch
+
+        from migasfree_client.utils.process import _stream_output_nonblocking
+
+        mock_process = MagicMock()
+        mock_process.poll.side_effect = [None, None, 0]
+        # Simulate stdout returning 2 lines and then EOF
+        mock_process.stdout = io.BytesIO(b'Line 1\nLine 2\n')
+
+        with patch('migasfree_client.utils.process.is_windows', return_value=True):
+            result = _stream_output_nonblocking(mock_process)
+
+        assert 'Line 1\n' in result
+        assert 'Line 2\n' in result
+
 
 class TestTimeoutExecuteFunction:
     """Tests for timeout_execute function"""

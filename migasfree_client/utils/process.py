@@ -61,8 +61,27 @@ def _create_subprocess(cmd, capture_output=True, input_data=None, **kwargs):
     return subprocess.Popen(cmd, **common_args)
 
 
+def _emit_output_chunk(chunk):
+    if not chunk or chunk == '\n':
+        return
+
+    if getattr(settings, 'JSON_OUTPUT', False):
+        for line in chunk.splitlines():
+            if line.strip():
+                sys.stdout.write(json.dumps({'type': 'log', 'stage': 'pms', 'message': line}) + '\n')
+        sys.stdout.flush()
+    else:
+        sys.stdout.write(chunk)
+        sys.stdout.flush()
+
+    logger.info(chunk)
+
+
 def _stream_output_nonblocking(process):
-    """Stream process output in non-blocking mode (Linux only).
+    """Stream process output in real time.
+
+    On Linux, uses non-blocking I/O with fcntl and select.
+    On Windows, uses a background reader thread with a thread-safe queue to avoid spinloops.
 
     Returns:
         Collected output as string
@@ -70,27 +89,41 @@ def _stream_output_nonblocking(process):
     output_buffer = ''
 
     if is_windows():
-        # Non-blocking streaming not supported on Windows in this manner
-        while process.poll() is None:
-            try:
-                readx = select.select([process.stdout.fileno()], [], [])[0]
-            except OSError:
-                readx = None
+        import queue
+        import threading
 
-            if readx:
-                chunk = process.stdout.read()
-                chunk = _bytes_to_str(chunk)
-                if chunk and chunk != '\n':
-                    if getattr(settings, 'JSON_OUTPUT', False):
-                        for line in chunk.splitlines():
-                            if line.strip():
-                                sys.stdout.write(json.dumps({'type': 'log', 'stage': 'pms', 'message': line}) + '\n')
-                        sys.stdout.flush()
-                    else:
-                        sys.stdout.write(chunk)
-                        sys.stdout.flush()
-                    logger.info(chunk)
+        line_queue = queue.Queue()
+
+        def _reader():
+            try:
+                for line in iter(process.stdout.readline, b''):
+                    line_queue.put(line)
+            except (OSError, ValueError):
+                pass
+            finally:
+                line_queue.put(None)
+
+        reader_thread = threading.Thread(target=_reader)
+        reader_thread.daemon = True
+        reader_thread.start()
+
+        while True:
+            try:
+                line_bytes = line_queue.get(timeout=0.1)
+            except queue.Empty:
+                if process.poll() is not None and not reader_thread.is_alive() and line_queue.empty():
+                    break
+                continue
+
+            if line_bytes is None:
+                break
+
+            chunk = _bytes_to_str(line_bytes)
+            if chunk:
+                _emit_output_chunk(chunk)
                 output_buffer = f'{output_buffer}{chunk}'
+
+        reader_thread.join(timeout=1.0)
     else:
         import fcntl
 
@@ -109,17 +142,19 @@ def _stream_output_nonblocking(process):
             if readx:
                 chunk = process.stdout.read()
                 chunk = _bytes_to_str(chunk)
-                if chunk and chunk != '\n':
-                    if getattr(settings, 'JSON_OUTPUT', False):
-                        for line in chunk.splitlines():
-                            if line.strip():
-                                sys.stdout.write(json.dumps({'type': 'log', 'stage': 'pms', 'message': line}) + '\n')
-                        sys.stdout.flush()
-                    else:
-                        sys.stdout.write(chunk)
-                        sys.stdout.flush()
-                    logger.info(chunk)
+                if chunk:
+                    _emit_output_chunk(chunk)
+                    output_buffer = f'{output_buffer}{chunk}'
+
+        # Drain any remaining bytes in the buffer
+        try:
+            chunk = process.stdout.read()
+            chunk = _bytes_to_str(chunk)
+            if chunk:
+                _emit_output_chunk(chunk)
                 output_buffer = f'{output_buffer}{chunk}'
+        except OSError:
+            pass
 
     return output_buffer
 
