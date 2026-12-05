@@ -45,32 +45,46 @@ class MigasFreeUserCheck(MigasFreeCommand):
         is_privileged = False
         groups = []
         error_msg = None
+        os_platform = sys.platform
 
         if is_windows():
             os_platform = 'Windows'
             try:
-                import ctypes
-
                 import win32net
                 import win32security
 
                 domain = os.environ.get('USERDOMAIN', '')
+                token = None
                 try:
-                    win32security.LogonUser(
+                    token = win32security.LogonUser(
                         username,
                         domain,
                         password,
-                        win32security.Logon32_LOGON_NETWORK,
-                        win32security.Logon32_PROVIDER_DEFAULT,
+                        win32security.LOGON32_LOGON_NETWORK,
+                        win32security.LOGON32_PROVIDER_DEFAULT,
                     )
                     authenticated = True
                 except win32security.error as e:
                     authenticated = False
                     error_msg = str(e)
 
-                if authenticated:
-                    if ctypes.windll.shell32.IsUserAnAdmin() == 1:
-                        is_privileged = True
+                if authenticated and token is not None:
+                    imp_token = None
+                    try:
+                        admin_sid = win32security.CreateWellKnownSid(
+                            win32security.WinBuiltinAdministratorsSid,
+                            None,
+                        )
+                        imp_token = win32security.DuplicateToken(token, win32security.SecurityImpersonation)
+                        is_privileged = bool(win32security.CheckTokenMembership(imp_token, admin_sid))
+                    except Exception:
+                        is_privileged = False
+                    finally:
+                        if imp_token is not None:
+                            with contextlib.suppress(Exception):
+                                imp_token.Close()
+                        with contextlib.suppress(Exception):
+                            token.Close()
 
                     # Try to retrieve local groups
                     try:
@@ -103,17 +117,22 @@ class MigasFreeUserCheck(MigasFreeCommand):
             except KeyError:
                 pass
 
-            # 1. Helper to run PAM authentication using ctypes
-            cleanup_refs = []
-
+            # 1. Helper to run PAM authentication using ctypes (C-heap allocated per pam_conv(3))
             def pam_auth(user_, pwd_):
-                path = ctypes.util.find_library('pam')
-                if not path:
+                pam_path = ctypes.util.find_library('pam')
+                libc_path = ctypes.util.find_library('c')
+                if not pam_path or not libc_path:
                     return False
                 try:
-                    libpam = ctypes.CDLL(path)
+                    libpam = ctypes.CDLL(pam_path)
+                    libc = ctypes.CDLL(libc_path)
                 except OSError:
                     return False
+
+                libc.calloc.restype = ctypes.c_void_p
+                libc.calloc.argtypes = [ctypes.c_size_t, ctypes.c_size_t]
+                libc.strdup.restype = ctypes.c_void_p
+                libc.strdup.argtypes = [ctypes.c_char_p]
 
                 class PamHandle(ctypes.Structure):
                     pass
@@ -122,7 +141,7 @@ class MigasFreeUserCheck(MigasFreeCommand):
                     _fields_: ClassVar = [('msg_style', ctypes.c_int), ('msg', ctypes.c_char_p)]
 
                 class PamResponse(ctypes.Structure):
-                    _fields_: ClassVar = [('resp', ctypes.c_char_p), ('resp_retcode', ctypes.c_int)]
+                    _fields_: ClassVar = [('resp', ctypes.c_void_p), ('resp_retcode', ctypes.c_int)]
 
                 class PamConv(ctypes.Structure):
                     _fields_: ClassVar = [
@@ -141,7 +160,10 @@ class MigasFreeUserCheck(MigasFreeCommand):
 
                 def conversation(num_msg, msg, resp, appdata_ptr):
                     try:
-                        response = (PamResponse * num_msg)()
+                        resp_buf = libc.calloc(num_msg, ctypes.sizeof(PamResponse))
+                        if not resp_buf:
+                            return 19  # PAM_CONV_ERR
+                        response = ctypes.cast(resp_buf, ctypes.POINTER(PamResponse))
                         for i in range(num_msg):
                             pm = msg[i].contents
                             style = pm.msg_style
@@ -149,11 +171,10 @@ class MigasFreeUserCheck(MigasFreeCommand):
                             response[i].resp = None
                             if style == 1:  # PAM_PROMPT_ECHO_OFF
                                 pwd_bytes = pwd_.encode('utf-8') if isinstance(pwd_, str) else pwd_
-                                cleanup_refs.append(pwd_bytes)
-                                c_pwd = ctypes.c_char_p(pwd_bytes)
-                                cleanup_refs.append(c_pwd)
-                                response[i].resp = c_pwd
-                        cleanup_refs.append(response)
+                                dup_ptr = libc.strdup(pwd_bytes)
+                                if not dup_ptr:
+                                    return 19  # PAM_CONV_ERR
+                                response[i].resp = dup_ptr
                         resp[0] = response
                         return 0  # PAM_SUCCESS
                     except Exception:
@@ -187,10 +208,7 @@ class MigasFreeUserCheck(MigasFreeCommand):
                 handle = ctypes.POINTER(PamHandle)()
                 conv = PamConv(conv_func_type(conversation), 0)
 
-                try:
-                    u_enc = username.encode('utf-8')
-                except Exception:
-                    u_enc = str(username).encode('utf-8')
+                u_enc = user_.encode('utf-8') if isinstance(user_, str) else str(user_).encode('utf-8')
 
                 retval = pam_start(b'sudo', u_enc, ctypes.byref(conv), ctypes.byref(handle))
                 if retval == 0:
@@ -238,7 +256,9 @@ class MigasFreeUserCheck(MigasFreeCommand):
                         return False
 
                     input_bytes = password_.encode('utf-8') + b'\n' if isinstance(password_, str) else password_ + b'\n'
-                    p = subprocess.run(cmd, input=input_bytes, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+                    p = subprocess.run(
+                        cmd, input=input_bytes, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=15
+                    )
                     return p.returncode == 0
                 except Exception:
                     return False
@@ -262,7 +282,7 @@ class MigasFreeUserCheck(MigasFreeCommand):
             }
             if error_msg:
                 response['error'] = error_msg
-            self.console.print(json.dumps(response), soft_wrap=True)
+            self.console.print(json.dumps(response), soft_wrap=True, markup=False)
         else:
             self.console.print()
             self.console.print(
