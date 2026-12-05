@@ -54,15 +54,13 @@ class ConfigMixin:
         if self.migas_protocol == 'https':
             port = self.migas_port if self.migas_port else 443
 
-            if os.path.isfile(settings.CERT_FILE):
-                os.remove(settings.CERT_FILE)
-
             try:
-                cert = ssl.get_server_certificate((self.migas_server, port), ssl.PROTOCOL_SSLv23)
+                cert = ssl.get_server_certificate((self.migas_server, port))
                 if utils.write_file(settings.CERT_FILE, cert):
                     self.migas_ssl_cert = settings.CERT_FILE
             except ssl.SSLError:
-                pass
+                if os.path.isfile(settings.CERT_FILE):
+                    self.migas_ssl_cert = settings.CERT_FILE
             except OSError as e:
                 _msg = _('Error getting server certificate: %s') % e
                 self.operation_failed(_msg)

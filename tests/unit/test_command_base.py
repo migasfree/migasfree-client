@@ -19,10 +19,12 @@ Tests for MigasFreeCommand base class functionality.
 
 import errno
 import os
+import ssl
 import tempfile
 import unittest
 from unittest.mock import MagicMock, patch
 
+from migasfree_client import settings
 from migasfree_client.command import MigasFreeCommand
 
 
@@ -196,6 +198,56 @@ class TestMigasFreeCommandBase(unittest.TestCase):
             self.cmd.cmd_import_mtls('cert.tar')
             mock_import.assert_called_once_with('cert.tar', self.cmd.migas_server)
             mock_exit.assert_called_with(errno.EPERM)
+
+    def test_ssl_cert_http_protocol(self):
+        """Test _ssl_cert does not fetch certificates over HTTP"""
+        self.cmd.migas_protocol = 'http'
+        self.cmd.migas_ssl_cert = True
+        self.cmd._ssl_cert()
+        self.assertFalse(self.cmd.migas_ssl_cert)
+
+    @patch('ssl.get_server_certificate', return_value='-----BEGIN CERTIFICATE-----\nFAKE\n-----END CERTIFICATE-----')
+    @patch('migasfree_client.mixins.config.utils.write_file', return_value=True)
+    def test_ssl_cert_https_success(self, mock_write_file, mock_get_cert):
+        """Test _ssl_cert fetches and saves certificate over HTTPS"""
+        self.cmd.migas_protocol = 'https'
+        self.cmd.migas_server = 'migas.example.com'
+        self.cmd.migas_port = 443
+
+        self.cmd._ssl_cert()
+
+        mock_get_cert.assert_called_once_with(('migas.example.com', 443))
+        mock_write_file.assert_called_once_with(
+            settings.CERT_FILE, '-----BEGIN CERTIFICATE-----\nFAKE\n-----END CERTIFICATE-----'
+        )
+        self.assertEqual(self.cmd.migas_ssl_cert, settings.CERT_FILE)
+
+    @patch('ssl.get_server_certificate')
+    @patch('os.path.isfile', return_value=True)
+    def test_ssl_cert_https_ssl_error_keeps_existing(self, mock_isfile, mock_get_cert):
+        """Test _ssl_cert keeps existing certificate if ssl.SSLError occurs"""
+        mock_get_cert.side_effect = ssl.SSLError('Handshake failed')
+        self.cmd.migas_protocol = 'https'
+        self.cmd.migas_server = 'migas.example.com'
+        self.cmd.migas_port = 443
+
+        self.cmd._ssl_cert()
+
+        self.assertEqual(self.cmd.migas_ssl_cert, settings.CERT_FILE)
+
+    @patch('ssl.get_server_certificate')
+    @patch('sys.exit')
+    def test_ssl_cert_https_os_error_exits(self, mock_exit, mock_get_cert):
+        """Test _ssl_cert reports failure and exits on network OSError"""
+        mock_get_cert.side_effect = OSError('Connection refused')
+        self.cmd.migas_protocol = 'https'
+        self.cmd.migas_server = 'migas.example.com'
+        self.cmd.migas_port = 443
+
+        with patch.object(self.cmd, 'operation_failed') as mock_failed:
+            self.cmd._ssl_cert()
+            mock_failed.assert_called_once()
+            mock_exit.assert_called_once_with(errno.ECONNREFUSED)
 
 
 if __name__ == '__main__':
