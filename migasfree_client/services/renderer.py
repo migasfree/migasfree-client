@@ -51,9 +51,7 @@ class ConsoleRenderer:
 
     def __init__(self, console=None, error_console=None, error_file=None, json_mode=False):
         self.console = console or Console(log_path=False)
-        self.error_console = error_console or Console(
-            stderr=True, log_path=False, style='bright_red', force_terminal=True
-        )
+        self.error_console = error_console or Console(stderr=True, log_path=False, style='bright_red')
         self.error_file = error_file or os.path.join(settings.TMP_PATH, 'migasfree.err')
         self.json_mode = json_mode
         self._sync_stage = 'sync'

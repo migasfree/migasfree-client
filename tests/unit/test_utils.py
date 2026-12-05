@@ -1110,3 +1110,35 @@ class TestLockFile:
                 utils.check_lock_file('migasfree', lock_path)
 
             assert exc_info.value.code == errno.EPERM
+
+
+def test_execute_as_user_handles_unknown_user():
+    """Test execute_as_user safely returns without error when get_user_info returns False"""
+    with patch('migasfree_client.utils.session.get_current_user', return_value='ghost~'), patch(
+        'migasfree_client.utils.session.get_user_info', return_value=False
+    ), patch('migasfree_client.utils.session.subprocess.Popen') as mock_popen, patch(
+        'migasfree_client.utils.session.logger.warning'
+    ) as mock_warn:
+        utils.execute_as_user(['echo', 'hi'])
+        mock_popen.assert_not_called()
+        mock_warn.assert_called_once()
+
+
+def test_init_lang_fallback_when_locale_is_none():
+    """Test __init__ falls back to C.UTF-8 when LANG is unset and locale.getlocale() returns None"""
+    import importlib
+
+    import migasfree_client
+
+    saved_lang = os.environ.pop('LANG', None)
+    try:
+        with patch('locale.getlocale', return_value=(None, None)), patch(
+            'migasfree_client.utils.system.is_windows', return_value=False
+        ):
+            importlib.reload(migasfree_client)
+            assert os.environ.get('LANG') == 'C.UTF-8'
+    finally:
+        if saved_lang is not None:
+            os.environ['LANG'] = saved_lang
+        else:
+            os.environ.pop('LANG', None)

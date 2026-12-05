@@ -1,4 +1,4 @@
-# Copyright (c) 2011-2025 Jose Antonio Chavarría <jachavar@gmail.com>
+# Copyright (c) 2011-2026 Jose Antonio Chavarría <jachavar@gmail.com>
 #
 # This program is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
@@ -38,9 +38,9 @@ if not os.environ.get('LANG'):
         import ctypes
 
         windll = ctypes.windll.kernel32
-        os.environ['LANG'] = locale.windows_locale[windll.GetUserDefaultUILanguage()]
+        os.environ['LANG'] = locale.windows_locale.get(windll.GetUserDefaultUILanguage(), 'C.UTF-8')
     else:
-        os.environ['LANG'] = locale.getlocale()[0]
+        os.environ['LANG'] = locale.getlocale()[0] or 'C.UTF-8'
 
 gettext.bindtextdomain(DOMAIN, LOCALE_PATH)
 if hasattr(gettext, 'bind_textdomain_codeset'):

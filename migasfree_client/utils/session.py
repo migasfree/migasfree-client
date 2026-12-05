@@ -14,6 +14,7 @@
 # along with this program. If not, see <http://www.gnu.org/licenses/>.
 
 import gettext
+import logging
 import os
 import subprocess
 import sys
@@ -24,6 +25,7 @@ from .process import demote
 from .system import get_user_info, is_linux, is_windows
 
 _ = gettext.gettext
+logger = logging.getLogger('migasfree_client')
 
 
 def get_graphic_pid():
@@ -197,14 +199,19 @@ def get_current_user():
 
 def execute_as_user(args):
     # http://stackoverflow.com/questions/1770209/run-child-processes-as-different-user-from-a-long-running-process
-    user_name, _ = get_current_user().split('~')
+    user_name, _ = get_current_user().split('~', 1)
     user_info = get_user_info(user_name)
+    if not isinstance(user_info, dict):
+        logger.warning('Cannot execute %s as unknown user: %s', args, user_name)
+        return
 
     env = os.environ.copy()
-    env['HOME'] = user_info.get('home')
-    env['LOGNAME'] = user_info.get('name')
-    env['PWD'] = user_info.get('home')
-    env['USER'] = user_info.get('name')
+    if user_info.get('home'):
+        env['HOME'] = user_info['home']
+        env['PWD'] = user_info['home']
+    if user_info.get('name'):
+        env['LOGNAME'] = user_info['name']
+        env['USER'] = user_info['name']
 
     if is_linux():
         process = subprocess.Popen(

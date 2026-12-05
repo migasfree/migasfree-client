@@ -173,7 +173,7 @@ class MigasFreeCommand:
     devices_class = None
 
     console = Console(log_path=False)
-    error_console = Console(stderr=True, log_path=False, style='bright_red', force_terminal=True)
+    error_console = Console(stderr=True, log_path=False, style='bright_red')
 
     auto_register_user = ''
     auto_register_password = ''

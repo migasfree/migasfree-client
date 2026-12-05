@@ -142,6 +142,10 @@ class TestConsoleRenderer(unittest.TestCase):
         )
         self.mock_console.print.assert_not_called()
 
+    def test_default_error_console_does_not_force_terminal(self):
+        renderer = ConsoleRenderer()
+        self.assertIsNone(renderer.error_console._force_terminal)
+
 
 if __name__ == '__main__':
     unittest.main()
