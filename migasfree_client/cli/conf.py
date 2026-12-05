@@ -72,7 +72,7 @@ class MigasFreeConf(MigasFreeCommand):
                     'verify_hostname': getattr(self, 'migas_verify_hostname', True),
                     'ca_file': get_mtls_ca_file(self.migas_server),
                 }
-                self.console.print(json.dumps(ret, ensure_ascii=False), soft_wrap=True)
+                self.console.print(json.dumps(ret, ensure_ascii=False), soft_wrap=True, markup=False)
             else:
                 self._show_config_options()
             return

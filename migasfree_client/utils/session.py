@@ -99,10 +99,10 @@ def get_graphic_pid():
             if not matching_env:
                 continue
 
-            # Get process start time to find oldest
+            # Get process start time to find oldest (handle spaces inside comm field)
             with open(f'/proc/{pid}/stat') as f:
-                stat = f.read().split()
-                starttime = int(stat[21])
+                stat_after_comm = f.read().rsplit(')', 1)[1].split()
+                starttime = int(stat_after_comm[19])
 
             if starttime < oldest_starttime:
                 oldest_starttime = starttime
@@ -125,11 +125,16 @@ def get_graphic_user(pid=0):
             import psutil
 
             for p in psutil.process_iter():
-                if p.name() == 'explorer.exe':
-                    _user = p.username().rsplit('\\', 1)[1]
-                    break
+                try:
+                    if p.name() == 'explorer.exe':
+                        uname = p.username()
+                        if uname:
+                            _user = uname.rsplit('\\', 1)[-1]
+                            break
+                except (psutil.NoSuchProcess, psutil.AccessDenied, psutil.ZombieProcess):
+                    continue
 
-        return _user.strip()
+        return _user.strip() if _user else ''
 
     if not pid:
         pid = get_graphic_pid()[0]

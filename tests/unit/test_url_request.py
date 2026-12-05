@@ -488,6 +488,19 @@ class TestResponseProcessing:
 
             assert result == {'error': {'info': 'Not found', 'code': 404}}
 
+    @responses.activate
+    def test_run_handles_invalid_json_200_and_restores_state(self):
+        """Test run() handles non-JSON 200 response gracefully and restores per-request state"""
+        url = 'http://example.com/api/endpoint'
+        responses.add(responses.POST, url + '/', body='<html>gateway</html>', status=200, content_type='text/html')
+
+        url_req = UrlRequest(debug=False)
+        result = url_req.run(url, safe=False, exit_on_error=False, debug=True)
+
+        assert isinstance(result, dict)
+        assert result['error']['code'] == errno.EBADMSG
+        assert url_req._debug is False
+
 
 class TestUtilityMethods:
     """Tests for utility methods"""

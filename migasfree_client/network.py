@@ -128,14 +128,18 @@ def get_network_info():
 
 def get_mac(iface):
     _address = netifaces.ifaddresses(iface)
-
-    return _address[netifaces.AF_LINK][0]['addr']
+    link_addrs = _address.get(netifaces.AF_LINK, [])
+    if not link_addrs:
+        return ''
+    return link_addrs[0].get('addr', '')
 
 
 def get_first_mac():
-    _interfaces = get_interfaces()
-
-    try:
-        return get_mac(_interfaces[0]).replace(':', '').upper()
-    except IndexError:
-        return ''
+    for iface in get_interfaces():
+        try:
+            mac = get_mac(iface)
+        except (KeyError, IndexError, ValueError):
+            continue
+        if mac:
+            return mac.replace(':', '').upper()
+    return ''

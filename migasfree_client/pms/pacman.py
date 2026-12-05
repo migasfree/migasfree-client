@@ -208,7 +208,7 @@ class Pacman(Pms):
         config = config.splitlines()
         substring = 'NOTE: You must run `pacman-key --init` before first using pacman'
         index = [i for i, s in enumerate(config) if substring in s]
-        if index[0]:
+        if index:
             config.insert(index[0], line)
             write_file_if_changed(self._config, '\n'.join(config))
         else:

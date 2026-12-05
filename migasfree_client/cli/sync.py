@@ -56,8 +56,6 @@ class MigasFreeSync(MigasFreeCommand):
 
     _graphic_user = None
 
-    _error_file_descriptor = None
-
     _pms_status_ok = True  # indicates the status of transactions with PMS
 
     def __init__(self):
@@ -95,8 +93,6 @@ class MigasFreeSync(MigasFreeCommand):
         logger.debug('Graphic user: %s', self._graphic_user)
 
     def _exit_gracefully(self, signal_number, frame):
-        self._show_message(_('Killing %s before time') % self.CMD)
-        logger.critical('Exiting %s, signal: %s', self.CMD, signal_number)
         sys.exit(errno.EINPROGRESS)
 
     @contextlib.contextmanager
@@ -313,7 +309,7 @@ class MigasFreeSync(MigasFreeCommand):
         self._check_pms()
 
         after, history, has_diff = self.software_service.compute_diff(before, history)
-        if has_diff:
+        if has_diff and not self._json:
             self._show_message(_('Software diff'))
             self.console.print(history)
 
@@ -464,19 +460,10 @@ class MigasFreeSync(MigasFreeCommand):
             os.remove(self.ERROR_FILE)
 
         self._url_request._check_tmp_path()
-        self._error_file_descriptor = open(self.ERROR_FILE, 'wb')  # noqa: SIM115
+        with contextlib.suppress(OSError), open(self.ERROR_FILE, 'wb'):
+            pass
 
     def upload_execution_errors(self):
-        if self._error_file_descriptor is not None:
-            with contextlib.suppress(Exception):
-                self._error_file_descriptor.flush()
-            try:
-                self._error_file_descriptor.close()
-            except Exception as e:
-                logger.warning('Failed to close error file descriptor: %s', e)
-            finally:
-                self._error_file_descriptor = None
-
         has_errors = False
         try:
             has_errors = os.stat(self.ERROR_FILE).st_size > 0

@@ -161,7 +161,9 @@ class MigasFreeUpload(MigasFreeCommand):
                                 'project': self.packager_project,
                                 'store': self.packager_store,
                                 'packageset': self._directory,
-                                'path': os.path.dirname(os.path.join(_root, _file)[len(self._directory) + 1 :]),
+                                'path': ''
+                                if os.path.relpath(_root, self._directory) == '.'
+                                else os.path.relpath(_root, self._directory),
                             },
                             upload_files=[os.path.abspath(_filename)],
                             keys={'private': self._private_key, 'public': self._public_key},

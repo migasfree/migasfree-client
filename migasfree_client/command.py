@@ -79,29 +79,38 @@ LOGGING_CONF = {
     },
 }
 
-try:
-    logging.config.dictConfig(LOGGING_CONF)
-except (OSError, ValueError):
-    if 'file' in LOGGING_CONF['handlers']:
-        del LOGGING_CONF['handlers']['file']
-    if 'file' in LOGGING_CONF['loggers']['root']['handlers']:
-        LOGGING_CONF['loggers']['root']['handlers'].remove('file')
+_LOGGING_CONFIGURED = False
+
+
+def configure_logging():
+    """Configure logging once without import-time side effects."""
+    global _LOGGING_CONFIGURED
+    if _LOGGING_CONFIGURED:
+        return
+
     try:
         logging.config.dictConfig(LOGGING_CONF)
-        sys.stderr.write(
-            _('Warning: Failed to configure the log file (%s). Falling back to console logging.\n') % settings.LOG_FILE
-        )
     except (OSError, ValueError):
-        sys.stderr.write(_('Failed to configure the log file (%s)\n') % settings.LOG_FILE)
-        sys.exit(errno.EACCES)
+        if 'file' in LOGGING_CONF['handlers']:
+            del LOGGING_CONF['handlers']['file']
+        if 'file' in LOGGING_CONF['loggers']['root']['handlers']:
+            LOGGING_CONF['loggers']['root']['handlers'].remove('file')
+        try:
+            logging.config.dictConfig(LOGGING_CONF)
+            sys.stderr.write(
+                _('Warning: Failed to configure the log file (%s). Falling back to console logging.\n')
+                % settings.LOG_FILE
+            )
+        except (OSError, ValueError):
+            sys.stderr.write(_('Failed to configure the log file (%s)\n') % settings.LOG_FILE)
+
+    _LOGGING_CONFIGURED = True
+
 
 logger = logging.getLogger('migasfree_client')
 
 # implicit print flush
 os.environ['PYTHONUNBUFFERED'] = '1'
-
-sys.stdout = os.fdopen(sys.stdout.fileno(), 'w', 1)
-sys.stderr = os.fdopen(sys.stderr.fileno(), 'w', 1)
 
 
 def set_debug_log_level():
@@ -179,7 +188,6 @@ class MigasFreeCommand:
     auto_register_password = ''
 
     _computer_id = None
-    _error_file_descriptor = None
     _mtls_cert = None
     _mtls_key = None
     _ca_cert = None
@@ -290,6 +298,7 @@ class MigasFreeCommand:
         return raw_server
 
     def __init__(self):
+        configure_logging()
         _config_client = utils.get_config(settings.CONF_FILE, 'client')
         if not isinstance(_config_client, dict):
             _config_client = {}
@@ -766,7 +775,8 @@ class MigasFreeCommand:
 
         mode = 0o600 if filename.endswith('.pri') else None
         if utils.write_file(path_file, str(content), mode=mode):
-            self.console.print(_('Key %s created!') % path_file)
+            if not self._quiet:
+                self.console.print(_('Key %s created!') % path_file)
             return True
 
         msg = _('Error writing key file')
@@ -807,7 +817,7 @@ class MigasFreeCommand:
         response = self.api.save_computer(
             uuid=utils.get_hardware_uuid(),
             computer_name=self.migas_computer_name,
-            ip_address=get_network_info()['ip'],
+            ip_address=get_network_info().get('ip', ''),
             username=user,
             password=password,
             exit_on_error=False,
@@ -883,7 +893,7 @@ class MigasFreeCommand:
 
     def _handle_response(self, response, success_msg=True):
         """Handle API response with standard error checking."""
-        if 'error' in response:
+        if isinstance(response, dict) and 'error' in response:
             self.operation_failed(response['error']['info'])
             sys.exit(errno.ENODATA)
         if success_msg:
@@ -892,7 +902,7 @@ class MigasFreeCommand:
 
     def _handle_response_with_default(self, response, default=None):
         """Handle API response returning default on not_found error."""
-        if 'error' in response:
+        if isinstance(response, dict) and 'error' in response:
             if response['error']['code'] == requests.codes.not_found:
                 self.operation_ok()
                 return default
@@ -907,15 +917,15 @@ class MigasFreeCommand:
             self._quiet = True
             settings.JSON_OUTPUT = True
 
-        if init_command:
-            self._init_command()
-
         if hasattr(args, 'debug') and args.debug:
             self._debug = True
             set_debug_log_level()
 
         if hasattr(args, 'quiet') and args.quiet:
             self._quiet = True
+
+        if init_command:
+            self._init_command()
 
         if show_config and not self._quiet:
             self._show_config_options()

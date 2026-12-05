@@ -33,7 +33,14 @@ logger = logging.getLogger('migasfree_client')
 
 def process_is_active(pid):
     if is_linux():
-        return os.getsid(pid)
+        try:
+            return os.getsid(pid) != -1
+        except ProcessLookupError:
+            return False
+        except PermissionError:
+            return True
+        except OSError:
+            return False
 
     import psutil
 
@@ -180,13 +187,21 @@ def get_smbios_version():
                     pass
         return 0, 0
 
-    _cmd = 'LC_ALL=C sudo dmidecode -t 0 | grep SMBIOS | grep present'
-    _ret, _smbios, _ = execute(_cmd, interactive=False)
+    _cmd = 'LC_ALL=C dmidecode -t 0 | grep SMBIOS | grep present'
+    if hasattr(os, 'geteuid') and os.geteuid() != 0:
+        _cmd = 'LC_ALL=C sudo dmidecode -t 0 | grep SMBIOS | grep present'
+    try:
+        _ret, _smbios, _ = execute(_cmd, interactive=False)
+    except OSError:
+        return 0, 0
     if _ret != 0 or _smbios == '' or _smbios is None:
         return 0, 0
 
-    _smbios = _smbios.split()[1]  # expected: "SMBIOS x.x present."
-    return tuple(int(x) for x in _smbios.split('.'))
+    try:
+        _smbios = _smbios.split()[1]  # expected: "SMBIOS x.x present."
+        return tuple(int(x) for x in _smbios.split('.'))
+    except (ValueError, IndexError):
+        return 0, 0
 
 
 def get_uuid_from_mac():
@@ -206,8 +221,20 @@ def get_hardware_uuid():
         else:
             _uuid = ''
     else:
-        _cmd = ['sudo', 'dmidecode', '--string', 'system-uuid']
-        _ret, _uuid, _ = execute(_cmd, interactive=False)
+        _uuid = ''
+        dmi_uuid_path = '/sys/class/dmi/id/product_uuid'
+        if os.path.isfile(dmi_uuid_path):
+            with contextlib.suppress(OSError), open(dmi_uuid_path, encoding='utf-8') as f_dmi:
+                _uuid = f_dmi.read().strip()
+
+        if not _uuid:
+            _cmd = ['dmidecode', '--string', 'system-uuid']
+            if hasattr(os, 'geteuid') and os.geteuid() != 0:
+                _cmd = ['sudo', *_cmd]
+            try:
+                _ret, _uuid, _ = execute(_cmd, interactive=False)
+            except OSError:
+                _uuid = ''
 
     _uuid = remove_commented_lines(_uuid)
     _uuid = _uuid.strip()

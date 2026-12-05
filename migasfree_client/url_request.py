@@ -275,43 +275,65 @@ class UrlRequest:
             On success: The unwrapped response data
             On error: {'error': {'info': str, 'code': int}}
         """
-        self._debug = debug
-        self._exit_on_error = exit_on_error
+        prev_debug = self._debug
+        prev_exit_on_error = self._exit_on_error
+        prev_private_key = self._private_key
+        prev_public_key = self._public_key
+        try:
+            self._debug = debug
+            self._exit_on_error = exit_on_error
 
-        if method == 'GET':
-            data = None
+            if method == 'GET':
+                data = None
 
-        if keys:
-            self._setup_request_keys(keys)
+            if keys:
+                self._setup_request_keys(keys)
 
-        self._log_request_info(url, data, safe, exit_on_error)
+            self._log_request_info(url, data, safe, exit_on_error)
 
-        headers = self._build_default_headers()
-        if safe:
-            data = json.dumps(
-                {'msg': wrap(data, sign_key=self._private_key, encrypt_key=self._public_key), 'project': self._project}
-            )
-            headers['content-type'] = 'application/json'
+            headers = self._build_default_headers()
+            if safe:
+                data = json.dumps(
+                    {
+                        'msg': wrap(data, sign_key=self._private_key, encrypt_key=self._public_key),
+                        'project': self._project,
+                    }
+                )
+                headers['content-type'] = 'application/json'
 
-        if upload_files:
-            data, headers = self._prepare_upload_files(upload_files, data, safe, headers)
+            if upload_files:
+                data, headers = self._prepare_upload_files(upload_files, data, safe, headers)
 
-        url = url if url.endswith('/') else url + '/'
+            url = url if url.endswith('/') else url + '/'
 
-        proxies = self._build_proxies()
-        cert_param, verify_param = self._build_mtls_params()
+            proxies = self._build_proxies()
+            cert_param, verify_param = self._build_mtls_params()
 
-        result = self._execute_request(method, url, data, headers, proxies, cert_param, verify_param)
+            result = self._execute_request(method, url, data, headers, proxies, cert_param, verify_param)
 
-        # Check if _execute_request returned an error dict
-        if isinstance(result, dict) and 'error' in result:
-            return result
+            # Check if _execute_request returned an error dict
+            if isinstance(result, dict) and 'error' in result:
+                return result
 
-        req = result
-        if req.status_code not in self._ok_codes:
-            return self._error_response(req, url)
+            req = result
+            if req.status_code not in self._ok_codes:
+                return self._error_response(req, url)
 
-        return self._evaluate_response(req.json(), safe)
+            try:
+                json_response = req.json()
+            except ValueError as exc:
+                msg = f'Invalid JSON response from server: {exc}'
+                logger.error(msg)
+                if self._exit_on_error:
+                    sys.exit(errno.EBADMSG)
+                return {'error': {'info': msg, 'code': errno.EBADMSG}}
+
+            return self._evaluate_response(json_response, safe)
+        finally:
+            self._debug = prev_debug
+            self._exit_on_error = prev_exit_on_error
+            self._private_key = prev_private_key
+            self._public_key = prev_public_key
 
     def _prepare_upload_files(self, upload_files, data, safe, headers):
         """Prepare files for multipart upload."""

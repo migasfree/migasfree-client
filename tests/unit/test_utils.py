@@ -1169,3 +1169,12 @@ def test_execute_verbose_large_stderr_no_deadlock():
     assert ret == 0
     assert 'ok' in out
     assert len(err) == 131072
+
+
+def test_write_file_bare_relative_filename(monkeypatch):
+    """Test write_file succeeds for a bare filename with no directory component"""
+    with tempfile.TemporaryDirectory() as tmpdir:
+        monkeypatch.chdir(tmpdir)
+        assert utils.write_file('bare.txt', 'hello') is True
+        with open(os.path.join(tmpdir, 'bare.txt'), encoding='utf-8') as f:
+            assert f.read() == 'hello'

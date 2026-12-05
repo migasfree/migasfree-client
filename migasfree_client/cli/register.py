@@ -59,8 +59,10 @@ class MigasFreeRegister(MigasFreeCommand):
                 pwd = getpass.getpass('{}: '.format(_('Password')))
 
             self._show_message(_('Registering computer...'))
-            self._save_sign_keys(user, pwd)
-            self._save_computer(user, pwd)
+            if not self._save_sign_keys(user, pwd):
+                sys.exit(errno.EPERM)
+            if not self._save_computer(user, pwd):
+                sys.exit(errno.ENODATA)
 
         self.operation_ok(_('Computer registered at server'))
 

@@ -170,13 +170,10 @@ class TestMigasFreeSync(unittest.TestCase):
         """Test uploading errors generated during current run"""
         mock_stat.return_value.st_size = 50
         self.sync.ERROR_FILE = '/tmp/errors'
-        mock_descriptor = MagicMock()
 
-        with patch.object(self.sync, '_error_file_descriptor', mock_descriptor):
-            self.sync.upload_execution_errors()
-            mock_descriptor.close.assert_called_once()
-            self.sync._url_request.run.assert_called_once()
-            self.assertTrue(mock_remove.called)
+        self.sync.upload_execution_errors()
+        self.sync._url_request.run.assert_called_once()
+        self.assertTrue(mock_remove.called)
 
     def test_get_repos_key_success(self):
         """Test fetching and importing repository keys"""

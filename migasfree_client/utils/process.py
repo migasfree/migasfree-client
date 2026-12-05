@@ -45,7 +45,7 @@ def _create_subprocess(cmd, capture_output=True, input_data=None, **kwargs):
     is_shell = isinstance(cmd, str)
     common_args: dict = {'shell': is_shell}
 
-    if is_linux() and is_shell:
+    if is_linux() and is_shell and os.path.exists('/bin/bash'):
         common_args['executable'] = '/bin/bash'
 
     if capture_output:

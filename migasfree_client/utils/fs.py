@@ -49,7 +49,7 @@ def write_file(filename, content, mode=None):
     bool write_file(string filename, string content, int mode=None)
     """
     _dir = os.path.dirname(filename)
-    if not os.path.exists(_dir):
+    if _dir and not os.path.exists(_dir):
         try:
             os.makedirs(_dir, 0o0777)
         except OSError:
