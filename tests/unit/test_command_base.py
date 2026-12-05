@@ -94,7 +94,7 @@ class TestMigasFreeCommandBase(unittest.TestCase):
         self.cmd.operation_failed('Failure')
         self.cmd.error_console.print.assert_called()
 
-    @patch('migasfree_client.mixins.config.UrlRequest')
+    @patch('migasfree_client.command.UrlRequest')
     def test_init_url_request(self, mock_url_request_class):
         """Test URL request object initialization"""
         self.cmd.migas_proxy = 'http://proxy:8080'
@@ -207,7 +207,7 @@ class TestMigasFreeCommandBase(unittest.TestCase):
         self.assertFalse(self.cmd.migas_ssl_cert)
 
     @patch('ssl.get_server_certificate', return_value='-----BEGIN CERTIFICATE-----\nFAKE\n-----END CERTIFICATE-----')
-    @patch('migasfree_client.mixins.config.utils.write_file', return_value=True)
+    @patch('migasfree_client.command.utils.write_file', return_value=True)
     def test_ssl_cert_https_success(self, mock_write_file, mock_get_cert):
         """Test _ssl_cert fetches and saves certificate over HTTPS"""
         self.cmd.migas_protocol = 'https'

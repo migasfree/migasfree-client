@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-05 13:56+0100\n"
+"POT-Creation-Date: 2026-12-05 16:46+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -33,7 +33,7 @@ msgstr ""
 msgid "Register computer at server"
 msgstr ""
 
-#: ../migasfree_client/__main__.py:45 ../migasfree_client/command.py:474
+#: ../migasfree_client/__main__.py:45 ../migasfree_client/command.py:806
 msgid "User to register computer at server"
 msgstr ""
 
@@ -370,7 +370,7 @@ msgid "Name"
 msgstr ""
 
 #: ../migasfree_client/cli/attributes.py:49
-#: ../migasfree_client/cli/attributes.py:69 ../migasfree_client/command.py:554
+#: ../migasfree_client/cli/attributes.py:69 ../migasfree_client/command.py:886
 msgid "Review keys or register computer again"
 msgstr ""
 
@@ -429,7 +429,7 @@ msgid "Version"
 msgstr ""
 
 #: ../migasfree_client/cli/packages.py:83
-#: ../migasfree_client/services/renderer.py:122
+#: ../migasfree_client/services/renderer.py:128
 msgid "Architecture"
 msgstr ""
 
@@ -459,250 +459,254 @@ msgstr ""
 msgid "Searching: %s ..."
 msgstr ""
 
-#: ../migasfree_client/cli/sync.py:86
+#: ../migasfree_client/cli/sync.py:83
 #, python-format
 msgid "Killing %s before time"
 msgstr ""
 
-#: ../migasfree_client/cli/sync.py:96
+#: ../migasfree_client/cli/sync.py:93
 #, python-format
 msgid "%s interrupted or failed (exit code %s)"
 msgstr ""
 
-#: ../migasfree_client/cli/sync.py:100
+#: ../migasfree_client/cli/sync.py:97
 #, python-format
 msgid "%s interrupted by user"
 msgstr ""
 
-#: ../migasfree_client/cli/sync.py:105
+#: ../migasfree_client/cli/sync.py:102
 #, python-format
 msgid "%s error: %s"
 msgstr ""
 
-#: ../migasfree_client/cli/sync.py:111
+#: ../migasfree_client/cli/sync.py:108
 msgid "Graphic user"
 msgstr ""
 
-#: ../migasfree_client/cli/sync.py:115 ../migasfree_client/cli/tags.py:46
+#: ../migasfree_client/cli/sync.py:252
+msgid "Software diff"
+msgstr ""
+
+#: ../migasfree_client/cli/sync.py:266 ../migasfree_client/cli/tags.py:46
 #: ../migasfree_client/cli/upload.py:55
 msgid "Examples:"
 msgstr ""
 
-#: ../migasfree_client/cli/sync.py:117
+#: ../migasfree_client/cli/sync.py:268
 msgid "Register computer at server:"
 msgstr ""
 
-#: ../migasfree_client/cli/sync.py:120
+#: ../migasfree_client/cli/sync.py:271
 msgid "Synchronize computer with server:"
 msgstr ""
 
-#: ../migasfree_client/cli/sync.py:123
+#: ../migasfree_client/cli/sync.py:274
 msgid "Search package:"
 msgstr ""
 
-#: ../migasfree_client/cli/sync.py:126
+#: ../migasfree_client/cli/sync.py:277
 msgid "Install package:"
 msgstr ""
 
-#: ../migasfree_client/cli/sync.py:129
+#: ../migasfree_client/cli/sync.py:280
 msgid "Purge package:"
 msgstr ""
 
-#: ../migasfree_client/cli/sync.py:132
+#: ../migasfree_client/cli/sync.py:283
 msgid "Get computer traits at server:"
 msgstr ""
 
-#: ../migasfree_client/cli/sync.py:138
+#: ../migasfree_client/cli/sync.py:289
 msgid "Getting repositories key..."
 msgstr ""
 
-#: ../migasfree_client/cli/sync.py:159 ../migasfree_client/command.py:429
+#: ../migasfree_client/cli/sync.py:310 ../migasfree_client/command.py:761
 msgid "Error writing key file"
 msgstr ""
 
-#: ../migasfree_client/cli/sync.py:168
+#: ../migasfree_client/cli/sync.py:319
 #, python-format
 msgid "ERROR: not import repositories key: %s!"
 msgstr ""
 
-#: ../migasfree_client/cli/sync.py:177
+#: ../migasfree_client/cli/sync.py:328
 msgid "Getting properties..."
 msgstr ""
 
-#: ../migasfree_client/cli/sync.py:186
+#: ../migasfree_client/cli/sync.py:337
 msgid "Getting fault definitions..."
 msgstr ""
 
-#: ../migasfree_client/cli/sync.py:199
+#: ../migasfree_client/cli/sync.py:350
 msgid "Getting repositories..."
 msgstr ""
 
-#: ../migasfree_client/cli/sync.py:209
+#: ../migasfree_client/cli/sync.py:360
 msgid "Getting mandatory packages..."
 msgstr ""
 
-#: ../migasfree_client/cli/sync.py:220
+#: ../migasfree_client/cli/sync.py:371
 msgid "Getting devices..."
 msgstr ""
 
-#: ../migasfree_client/cli/sync.py:227 ../migasfree_client/cli/traits.py:44
+#: ../migasfree_client/cli/sync.py:378 ../migasfree_client/cli/traits.py:44
 msgid "Getting traits..."
 msgstr ""
 
-#: ../migasfree_client/cli/sync.py:248
+#: ../migasfree_client/cli/sync.py:399
 msgid "Uploading old errors..."
 msgstr ""
 
-#: ../migasfree_client/cli/sync.py:285
+#: ../migasfree_client/cli/sync.py:436
 msgid "Sending errors to server..."
 msgstr ""
 
-#: ../migasfree_client/cli/sync.py:299
+#: ../migasfree_client/cli/sync.py:450
 msgid "Failed to send errors to server"
 msgstr ""
 
-#: ../migasfree_client/cli/sync.py:312
+#: ../migasfree_client/cli/sync.py:463
 msgid "Uploading attributes..."
 msgstr ""
 
-#: ../migasfree_client/cli/sync.py:327
+#: ../migasfree_client/cli/sync.py:478
 msgid "Uploading faults..."
 msgstr ""
 
-#: ../migasfree_client/cli/sync.py:340
+#: ../migasfree_client/cli/sync.py:491
 msgid "Ending synchronization..."
 msgstr ""
 
-#: ../migasfree_client/cli/sync.py:359 ../migasfree_client/cli/sync.py:408
-#: ../migasfree_client/cli/sync.py:418 ../migasfree_client/cli/sync.py:428
-#: ../migasfree_client/cli/sync.py:438 ../migasfree_client/cli/sync.py:449
+#: ../migasfree_client/cli/sync.py:510 ../migasfree_client/cli/sync.py:559
+#: ../migasfree_client/cli/sync.py:569 ../migasfree_client/cli/sync.py:579
+#: ../migasfree_client/cli/sync.py:589 ../migasfree_client/cli/sync.py:600
 msgid "Connecting to migasfree server..."
 msgstr ""
 
-#: ../migasfree_client/cli/sync.py:365
+#: ../migasfree_client/cli/sync.py:516
 msgid ""
 "Server is saturated. Synchronization will be queued and performed via "
 "migasfree-agent service."
 msgstr ""
 
-#: ../migasfree_client/cli/sync.py:373
+#: ../migasfree_client/cli/sync.py:524
 msgid "Synchronization"
 msgstr ""
 
-#: ../migasfree_client/cli/sync.py:405 ../migasfree_client/cli/sync.py:415
-#: ../migasfree_client/cli/sync.py:425 ../migasfree_client/cli/sync.py:435
-#: ../migasfree_client/cli/sync.py:445 ../migasfree_client/cli/sync.py:461
+#: ../migasfree_client/cli/sync.py:556 ../migasfree_client/cli/sync.py:566
+#: ../migasfree_client/cli/sync.py:576 ../migasfree_client/cli/sync.py:586
+#: ../migasfree_client/cli/sync.py:596 ../migasfree_client/cli/sync.py:612
 msgid "Completed operations"
 msgstr ""
 
-#: ../migasfree_client/cli/sync.py:411
+#: ../migasfree_client/cli/sync.py:562
 msgid "Attributes"
 msgstr ""
 
-#: ../migasfree_client/cli/sync.py:421
+#: ../migasfree_client/cli/sync.py:572
 msgid "Faults"
 msgstr ""
 
-#: ../migasfree_client/cli/sync.py:431
+#: ../migasfree_client/cli/sync.py:582
 msgid "Devices"
 msgstr ""
 
-#: ../migasfree_client/cli/sync.py:441
+#: ../migasfree_client/cli/sync.py:592
 msgid "Hardware"
 msgstr ""
 
-#: ../migasfree_client/cli/sync.py:452
+#: ../migasfree_client/cli/sync.py:603
 msgid "Software"
 msgstr ""
 
-#: ../migasfree_client/cli/sync.py:487
+#: ../migasfree_client/cli/sync.py:638
 msgid "Running events..."
 msgstr ""
 
-#: ../migasfree_client/cli/sync.py:498
+#: ../migasfree_client/cli/sync.py:649
 #, python-format
 msgid "Error running event %s: %s"
 msgstr ""
 
-#: ../migasfree_client/cli/sync.py:572
+#: ../migasfree_client/cli/sync.py:723
 #, python-format
 msgid "Installing package: %s"
 msgstr ""
 
-#: ../migasfree_client/cli/sync.py:573
+#: ../migasfree_client/cli/sync.py:724
 msgid "Package installation"
 msgstr ""
 
-#: ../migasfree_client/cli/sync.py:587
+#: ../migasfree_client/cli/sync.py:738
 #, python-format
 msgid "Removing package: %s"
 msgstr ""
 
-#: ../migasfree_client/cli/sync.py:588
+#: ../migasfree_client/cli/sync.py:739
 msgid "Package removal"
 msgstr ""
 
-#: ../migasfree_client/cli/sync.py:620
+#: ../migasfree_client/cli/sync.py:771
 msgid "A class was not detected to manage the devices"
 msgstr ""
 
-#: ../migasfree_client/cli/sync.py:628 ../migasfree_client/cli/sync.py:635
-#: ../migasfree_client/cli/sync.py:754
+#: ../migasfree_client/cli/sync.py:779 ../migasfree_client/cli/sync.py:786
+#: ../migasfree_client/cli/sync.py:905
 msgid "Synchronizing logical devices..."
 msgstr ""
 
-#: ../migasfree_client/cli/sync.py:629
+#: ../migasfree_client/cli/sync.py:780
 msgid "Printer service is not running"
 msgstr ""
 
-#: ../migasfree_client/cli/sync.py:636
+#: ../migasfree_client/cli/sync.py:787
 msgid ""
 "Printer service is required. If not, configure Manage_Devices parameter to "
 "False."
 msgstr ""
 
-#: ../migasfree_client/cli/sync.py:670
+#: ../migasfree_client/cli/sync.py:821
 #, python-format
 msgid "Removing device: %s"
 msgstr ""
 
-#: ../migasfree_client/cli/sync.py:675
+#: ../migasfree_client/cli/sync.py:826
 #, python-format
 msgid "Error removing device: %s"
 msgstr ""
 
-#: ../migasfree_client/cli/sync.py:690
+#: ../migasfree_client/cli/sync.py:841
 #, python-format
 msgid ""
 "Error: no driver defined for device %s. Please, configure capability %s, in "
 "the model %s %s, and project %s"
 msgstr ""
 
-#: ../migasfree_client/cli/sync.py:703
+#: ../migasfree_client/cli/sync.py:854
 #, python-format
 msgid "Installing device: %s"
 msgstr ""
 
-#: ../migasfree_client/cli/sync.py:708
+#: ../migasfree_client/cli/sync.py:859
 #, python-format
 msgid "Error installing device: %s"
 msgstr ""
 
-#: ../migasfree_client/cli/sync.py:722
+#: ../migasfree_client/cli/sync.py:873
 #, python-format
 msgid "Setting default device: %s"
 msgstr ""
 
-#: ../migasfree_client/cli/sync.py:726
+#: ../migasfree_client/cli/sync.py:877
 #, python-format
 msgid "Error setting default device: %s"
 msgstr ""
 
-#: ../migasfree_client/cli/sync.py:738
+#: ../migasfree_client/cli/sync.py:889
 msgid "Assigned device(s) but client does not manage devices"
 msgstr ""
 
-#: ../migasfree_client/cli/sync.py:755
+#: ../migasfree_client/cli/sync.py:906
 msgid "Error getting printers information"
 msgstr ""
 
@@ -795,7 +799,7 @@ msgstr ""
 msgid "Tags setted: %s"
 msgstr ""
 
-#: ../migasfree_client/cli/upload.py:50 ../migasfree_client/command.py:376
+#: ../migasfree_client/cli/upload.py:50 ../migasfree_client/command.py:708
 msgid "Autoregistering computer..."
 msgstr ""
 
@@ -807,8 +811,7 @@ msgstr ""
 msgid "Upload package set:"
 msgstr ""
 
-#: ../migasfree_client/cli/upload.py:68
-#: ../migasfree_client/mixins/renderer.py:76
+#: ../migasfree_client/cli/upload.py:68 ../migasfree_client/command.py:355
 msgid "Project"
 msgstr ""
 
@@ -832,7 +835,7 @@ msgstr ""
 msgid "User to upload at server"
 msgstr ""
 
-#: ../migasfree_client/cli/upload.py:82 ../migasfree_client/command.py:477
+#: ../migasfree_client/cli/upload.py:82 ../migasfree_client/command.py:809
 #, python-format
 msgid "Empty user. Exiting %s."
 msgstr ""
@@ -918,199 +921,194 @@ msgstr ""
 msgid "[NO] Standard Access"
 msgstr ""
 
-#: ../migasfree_client/command.py:93
+#: ../migasfree_client/command.py:95
 #, python-format
 msgid ""
 "Warning: Failed to configure the log file (%s). Falling back to console "
 "logging.\n"
 msgstr ""
 
-#: ../migasfree_client/command.py:96
+#: ../migasfree_client/command.py:98
 #, python-format
 msgid "Failed to configure the log file (%s)\n"
 msgstr ""
 
-#: ../migasfree_client/command.py:362
+#: ../migasfree_client/command.py:357
+msgid "Server"
+msgstr ""
+
+#: ../migasfree_client/command.py:365
+msgid "Auto update packages"
+msgstr ""
+
+#: ../migasfree_client/command.py:373
+msgid "Manage devices"
+msgstr ""
+
+#: ../migasfree_client/command.py:381
+msgid "Upload hardware"
+msgstr ""
+
+#: ../migasfree_client/command.py:388
+msgid "Proxy"
+msgstr ""
+
+#: ../migasfree_client/command.py:390
+msgid "Package Proxy Cache"
+msgstr ""
+
+#: ../migasfree_client/command.py:397
+msgid "Debug"
+msgstr ""
+
+#: ../migasfree_client/command.py:399
+msgid "Verify hostname"
+msgstr ""
+
+#: ../migasfree_client/command.py:407
+msgid "Computer name"
+msgstr ""
+
+#: ../migasfree_client/command.py:421
+#: ../migasfree_client/services/renderer.py:120
+msgid "None"
+msgstr ""
+
+#: ../migasfree_client/command.py:456
+#, python-format
+msgid "Error getting server certificate: %s"
+msgstr ""
+
+#: ../migasfree_client/command.py:555
+msgid "CA certificate downloaded"
+msgstr ""
+
+#: ../migasfree_client/command.py:557 ../migasfree_client/mtls.py:282
+msgid "CA certificate is up to date"
+msgstr ""
+
+#: ../migasfree_client/command.py:561 ../migasfree_client/mtls.py:265
+#, python-format
+msgid "Failed to download CA certificate: %s"
+msgstr ""
+
+#: ../migasfree_client/command.py:581
+msgid "mTLS certificates downloaded"
+msgstr ""
+
+#: ../migasfree_client/command.py:585
+#, python-format
+msgid "Failed to download mTLS certificates: %s"
+msgstr ""
+
+#: ../migasfree_client/command.py:608 ../migasfree_client/url_request.py:453
+#, python-format
+msgid "Error creating %s directory"
+msgstr ""
+
+#: ../migasfree_client/command.py:619
+#, python-format
+msgid "Running command %s..."
+msgstr ""
+
+#: ../migasfree_client/command.py:624
+#, python-format
+msgid "Command %s failed: %s"
+msgstr ""
+
+#: ../migasfree_client/command.py:631
+msgid "User has insufficient privileges to execute this command"
+msgstr ""
+
+#: ../migasfree_client/command.py:670
+msgid "Any PMS was not found. Cannot continue."
+msgstr ""
+
+#: ../migasfree_client/command.py:694
 msgid ""
 "Permission denied reading security keys. You must run this command with "
 "administrative privileges (root/sudo)."
 msgstr ""
 
-#: ../migasfree_client/command.py:394 ../migasfree_client/command.py:514
+#: ../migasfree_client/command.py:726 ../migasfree_client/command.py:846
 msgid ""
 "Project \"{}\" not found on server. You must create it or review the "
 "\"Project\" parameter in the configuration file."
 msgstr ""
 
-#: ../migasfree_client/command.py:426
+#: ../migasfree_client/command.py:758
 #, python-format
 msgid "Key %s created!"
 msgstr ""
 
-#: ../migasfree_client/command.py:462
+#: ../migasfree_client/command.py:794
 #, python-format
 msgid "Have you check config options in this machine (%s)?"
 msgstr ""
 
-#: ../migasfree_client/command.py:464
+#: ../migasfree_client/command.py:796
 #, python-format
 msgid "Check %s file and register again"
 msgstr ""
 
-#: ../migasfree_client/command.py:482
+#: ../migasfree_client/command.py:814
 msgid "Password"
 msgstr ""
 
-#: ../migasfree_client/command.py:484
+#: ../migasfree_client/command.py:816
 msgid "Registering computer..."
 msgstr ""
 
-#: ../migasfree_client/command.py:488
+#: ../migasfree_client/command.py:820
 msgid "Computer registered at server"
 msgstr ""
 
-#: ../migasfree_client/command.py:490
+#: ../migasfree_client/command.py:822
 msgid "Fetching mTLS certificates..."
 msgstr ""
 
-#: ../migasfree_client/command.py:507
+#: ../migasfree_client/command.py:839
 msgid "You must register the computer with a valid user"
 msgstr ""
 
-#: ../migasfree_client/command.py:647
+#: ../migasfree_client/command.py:979
 msgid "Network Configuration:"
 msgstr ""
 
-#: ../migasfree_client/command.py:648
+#: ../migasfree_client/command.py:980
 msgid "IP Address"
 msgstr ""
 
-#: ../migasfree_client/command.py:649
+#: ../migasfree_client/command.py:981
 msgid "Netmask"
 msgstr ""
 
-#: ../migasfree_client/command.py:650
+#: ../migasfree_client/command.py:982
 msgid "Network"
 msgstr ""
 
-#: ../migasfree_client/command.py:663
+#: ../migasfree_client/command.py:995
 #, python-format
 msgid "Trying to remove %s directory"
 msgstr ""
 
-#: ../migasfree_client/command.py:669
+#: ../migasfree_client/command.py:1001
 #, python-format
 msgid "An error occurred while deleting directory %s"
 msgstr ""
 
-#: ../migasfree_client/command.py:673
+#: ../migasfree_client/command.py:1005
 #, python-format
 msgid "No such directory %s"
 msgstr ""
 
-#: ../migasfree_client/command.py:677
+#: ../migasfree_client/command.py:1009
 #, python-format
 msgid "Directory %s has been removed"
 msgstr ""
 
-#: ../migasfree_client/command.py:684
+#: ../migasfree_client/command.py:1016
 msgid "Importing mTLS certificate..."
-msgstr ""
-
-#: ../migasfree_client/mixins/config.py:67
-#, python-format
-msgid "Error getting server certificate: %s"
-msgstr ""
-
-#: ../migasfree_client/mixins/config.py:166
-msgid "CA certificate downloaded"
-msgstr ""
-
-#: ../migasfree_client/mixins/config.py:168 ../migasfree_client/mtls.py:282
-msgid "CA certificate is up to date"
-msgstr ""
-
-#: ../migasfree_client/mixins/config.py:172 ../migasfree_client/mtls.py:265
-#, python-format
-msgid "Failed to download CA certificate: %s"
-msgstr ""
-
-#: ../migasfree_client/mixins/config.py:192
-msgid "mTLS certificates downloaded"
-msgstr ""
-
-#: ../migasfree_client/mixins/config.py:196
-#, python-format
-msgid "Failed to download mTLS certificates: %s"
-msgstr ""
-
-#: ../migasfree_client/mixins/config.py:219
-#: ../migasfree_client/url_request.py:447
-#, python-format
-msgid "Error creating %s directory"
-msgstr ""
-
-#: ../migasfree_client/mixins/config.py:230
-#, python-format
-msgid "Running command %s..."
-msgstr ""
-
-#: ../migasfree_client/mixins/config.py:235
-#, python-format
-msgid "Command %s failed: %s"
-msgstr ""
-
-#: ../migasfree_client/mixins/config.py:242
-msgid "User has insufficient privileges to execute this command"
-msgstr ""
-
-#: ../migasfree_client/mixins/config.py:281
-msgid "Any PMS was not found. Cannot continue."
-msgstr ""
-
-#: ../migasfree_client/mixins/renderer.py:78
-msgid "Server"
-msgstr ""
-
-#: ../migasfree_client/mixins/renderer.py:86
-msgid "Auto update packages"
-msgstr ""
-
-#: ../migasfree_client/mixins/renderer.py:94
-msgid "Manage devices"
-msgstr ""
-
-#: ../migasfree_client/mixins/renderer.py:102
-msgid "Upload hardware"
-msgstr ""
-
-#: ../migasfree_client/mixins/renderer.py:109
-msgid "Proxy"
-msgstr ""
-
-#: ../migasfree_client/mixins/renderer.py:111
-msgid "Package Proxy Cache"
-msgstr ""
-
-#: ../migasfree_client/mixins/renderer.py:118
-msgid "Debug"
-msgstr ""
-
-#: ../migasfree_client/mixins/renderer.py:120
-msgid "Verify hostname"
-msgstr ""
-
-#: ../migasfree_client/mixins/renderer.py:128
-msgid "Computer name"
-msgstr ""
-
-#: ../migasfree_client/mixins/renderer.py:142
-#: ../migasfree_client/services/renderer.py:114
-msgid "None"
-msgstr ""
-
-#: ../migasfree_client/mixins/software.py:153
-msgid "Software diff"
 msgstr ""
 
 #: ../migasfree_client/mtls.py:107
@@ -1246,53 +1244,53 @@ msgstr ""
 msgid "Sending hardware information..."
 msgstr ""
 
-#: ../migasfree_client/services/renderer.py:87
+#: ../migasfree_client/services/renderer.py:90
 #, python-format
 msgid "Config options: %s"
 msgstr ""
 
-#: ../migasfree_client/services/renderer.py:100
+#: ../migasfree_client/services/renderer.py:103
 msgid "(ENV)"
 msgstr ""
 
-#: ../migasfree_client/services/renderer.py:102
+#: ../migasfree_client/services/renderer.py:105
 msgid "(FILE)"
 msgstr ""
 
-#: ../migasfree_client/services/renderer.py:104
+#: ../migasfree_client/services/renderer.py:107
 msgid "(DEFAULT)"
 msgstr ""
 
-#: ../migasfree_client/services/renderer.py:113
+#: ../migasfree_client/services/renderer.py:119
 msgid "Running options:"
 msgstr ""
 
-#: ../migasfree_client/services/renderer.py:114
+#: ../migasfree_client/services/renderer.py:120
 msgid "migasfree server version"
 msgstr ""
 
-#: ../migasfree_client/services/renderer.py:115
+#: ../migasfree_client/services/renderer.py:121
 msgid "SSL certificate"
 msgstr ""
 
-#: ../migasfree_client/services/renderer.py:118
+#: ../migasfree_client/services/renderer.py:124
 msgid "Warning"
 msgstr ""
 
-#: ../migasfree_client/services/renderer.py:118
+#: ../migasfree_client/services/renderer.py:124
 msgid "Certificate does not exist and authentication is not guaranteed"
 msgstr ""
 
-#: ../migasfree_client/services/renderer.py:120
+#: ../migasfree_client/services/renderer.py:126
 msgid "PMS"
 msgstr ""
 
-#: ../migasfree_client/services/renderer.py:140
-#: ../migasfree_client/services/renderer.py:145
+#: ../migasfree_client/services/renderer.py:146
+#: ../migasfree_client/services/renderer.py:151
 msgid "Ok"
 msgstr ""
 
-#: ../migasfree_client/services/renderer.py:154
+#: ../migasfree_client/services/renderer.py:160
 msgid "Failed"
 msgstr ""
 
@@ -1350,22 +1348,22 @@ msgid ""
 "administrative privileges (root/sudo)."
 msgstr ""
 
-#: ../migasfree_client/url_request.py:444
+#: ../migasfree_client/url_request.py:450
 #, python-format
 msgid "HTTP error code: %s"
 msgstr ""
 
-#: ../migasfree_client/url_request.py:460
+#: ../migasfree_client/url_request.py:466
 #, python-format
 msgid "Error response saved to: %s"
 msgstr ""
 
-#: ../migasfree_client/url_request.py:464
+#: ../migasfree_client/url_request.py:470
 #, python-format
 msgid "Error: %s"
 msgstr ""
 
-#: ../migasfree_client/url_request.py:466
+#: ../migasfree_client/url_request.py:472
 #, python-format
 msgid "Status code: %s"
 msgstr ""
@@ -1380,7 +1378,7 @@ msgstr ""
 msgid "Another instance of %(cmd)s is running"
 msgstr ""
 
-#: ../migasfree_client/utils/process.py:193
+#: ../migasfree_client/utils/process.py:228
 #, python-format
 msgid "\"%s\" command expired timeout"
 msgstr ""

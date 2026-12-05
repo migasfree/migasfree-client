@@ -98,7 +98,6 @@ setup(
         'migasfree_client.cli',
         'migasfree_client.devices',
         'migasfree_client.devices.plugins',
-        'migasfree_client.mixins',
         'migasfree_client.pms',
         'migasfree_client.pms.plugins',
         'migasfree_client.services',

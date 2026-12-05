@@ -17,11 +17,6 @@
 ../migasfree_client/command.py
 ../migasfree_client/devices/cupswrapper.py
 ../migasfree_client/devices/printer.py
-../migasfree_client/mixins/config.py
-../migasfree_client/mixins/evaluator.py
-../migasfree_client/mixins/hardware.py
-../migasfree_client/mixins/renderer.py
-../migasfree_client/mixins/software.py
 ../migasfree_client/mtls.py
 ../migasfree_client/pms/apk.py
 ../migasfree_client/pms/apt.py
