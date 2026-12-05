@@ -46,6 +46,14 @@ class MigasFreeUpload(MigasFreeCommand):
         self._public_key = os.path.join(KEYS_PATH, sanitize_path(self.migas_server), self.PUBLIC_KEY)
         self.api.keys = {'private': self._private_key, 'public': self._public_key}
 
+    def _fetch_sign_keys(self, user, password, exit_on_error):
+        return self.api.get_packager_keys(
+            username=user,
+            password=password,
+            project=self.packager_project,
+            exit_on_error=exit_on_error,
+        )
+
     def _auto_register(self):
         self._show_message(_('Autoregistering computer...'))
 
@@ -103,7 +111,8 @@ class MigasFreeUpload(MigasFreeCommand):
             logger.error(_('File not found: %s'), self._file)
             sys.exit(errno.ENOENT)
 
-        self._check_sign_keys(get_computer_id=False)
+        if not self._check_sign_keys(get_computer_id=False):
+            sys.exit(errno.EPERM)
 
         logger.debug('Uploading file: %s', self._file)
 
@@ -136,7 +145,8 @@ class MigasFreeUpload(MigasFreeCommand):
             logger.error(_('Directory not found: %s'), self._directory)
             sys.exit(errno.ENOENT)
 
-        self._check_sign_keys(get_computer_id=False)
+        if not self._check_sign_keys(get_computer_id=False):
+            sys.exit(errno.EPERM)
 
         for _root, _dirs, _files in os.walk(self._directory):
             for _file in _files:
@@ -216,7 +226,6 @@ class MigasFreeUpload(MigasFreeCommand):
         self._left_parameters()
         self.auto_register_user = self.packager_user
         self.auto_register_password = self.packager_pwd
-        self.auto_register_end_point = self.URLS['get_packager_keys']
 
         if not self._quiet:
             self._show_running_options()

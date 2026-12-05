@@ -91,7 +91,7 @@ class TestMigasFreeUpload(unittest.TestCase):
         args.file = 'test.pkg'
         args.dir = None
         args.user = 'u'
-        args.pwd = 'p'
+        args.password = 'p'
         args.project = 'pr'
         args.store = 'st'
 
@@ -99,6 +99,49 @@ class TestMigasFreeUpload(unittest.TestCase):
             self.upload.run(args)
             mock_up.assert_called_once()
             self.assertEqual(self.upload.packager_user, 'u')
+            self.assertEqual(self.upload.packager_pwd, 'p')
+
+    def test_save_sign_keys_uses_packager_endpoint_and_project(self):
+        """Test _save_sign_keys calls get_packager_keys with packager_project"""
+        self.upload.auto_register_user = 'test-user'
+        self.upload.migas_project = 'client-proj'
+        self.upload.packager_project = 'packager-proj'
+        with patch.object(
+            self.upload.api,
+            'get_packager_keys',
+            return_value={'migasfree-packager.pri': 'PRIV', 'migasfree-server.pub': 'PUB'},
+        ) as mock_packager_keys, patch.object(self.upload.api, 'get_project_keys') as mock_project_keys, patch.object(
+            self.upload, '_check_path', return_value=True
+        ), patch.object(self.upload, '_write_key_file') as mock_write:
+            res = self.upload._save_sign_keys('test-user', 'test-pass')
+
+        self.assertTrue(res)
+        mock_packager_keys.assert_called_once_with(
+            username='test-user',
+            password='test-pass',
+            project='packager-proj',
+            exit_on_error=False,
+        )
+        mock_project_keys.assert_not_called()
+        self.assertEqual(mock_write.call_count, 2)
+
+    @patch('os.path.isfile', return_value=True)
+    @patch('migasfree_client.cli.upload.MigasFreeUpload._check_sign_keys', return_value=False)
+    def test_upload_file_exits_when_sign_keys_fail(self, mock_check, mock_isfile):
+        """Test _upload_file exits with EPERM if _check_sign_keys returns False"""
+        self.upload._file = 'archive.pkg'
+        with self.assertRaises(SystemExit) as cm:
+            self.upload._upload_file()
+        self.assertEqual(cm.exception.code, errno.EPERM)
+
+    @patch('os.path.isdir', return_value=True)
+    @patch('migasfree_client.cli.upload.MigasFreeUpload._check_sign_keys', return_value=False)
+    def test_upload_set_exits_when_sign_keys_fail(self, mock_check, mock_isdir):
+        """Test _upload_set exits with EPERM if _check_sign_keys returns False"""
+        self.upload._directory = '/dir'
+        with self.assertRaises(SystemExit) as cm:
+            self.upload._upload_set()
+        self.assertEqual(cm.exception.code, errno.EPERM)
 
 
 if __name__ == '__main__':

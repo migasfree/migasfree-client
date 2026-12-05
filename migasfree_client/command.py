@@ -177,8 +177,6 @@ class MigasFreeCommand:
 
     auto_register_user = ''
     auto_register_password = ''
-    auto_register_end_point = URLS['get_project_keys']
-    get_key_repositories_end_point = URLS['get_repositories_keys']
 
     _computer_id = None
     _error_file_descriptor = None
@@ -776,10 +774,8 @@ class MigasFreeCommand:
         logger.error(msg)
         sys.exit(errno.ENOENT)
 
-    def _save_sign_keys(self, user, password):
-        exit_on_error = user != self.auto_register_user
-
-        response = self.api.get_project_keys(
+    def _fetch_sign_keys(self, user, password, exit_on_error):
+        return self.api.get_project_keys(
             username=user,
             password=password,
             project=self.migas_project,
@@ -788,6 +784,11 @@ class MigasFreeCommand:
             architecture=self.pms.get_system_architecture() if self.pms else '',
             exit_on_error=exit_on_error,
         )
+
+    def _save_sign_keys(self, user, password):
+        exit_on_error = user != self.auto_register_user
+
+        response = self._fetch_sign_keys(user, password, exit_on_error)
         logger.debug('Response _save_sign_keys: %s', response)
 
         if self._handle_keys_error(response, exit_on_error):
