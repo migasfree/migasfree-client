@@ -32,7 +32,13 @@ from .. import (
 )
 from ..command import MigasFreeCommand, lock_file_context, require_computer_id, require_sign_keys
 from ..services.evaluator import CodeEvaluatorService
-from ..services.hardware import HardwareService
+from ..services.hardware import (
+    HardwareCaptureError,
+    HardwareParseError,
+    HardwareService,
+    HardwareServiceError,
+    HardwareUploadError,
+)
 from ..services.software import SoftwareService
 
 __author__ = 'Jose Antonio Chavarría <jachavar@gmail.com>'
@@ -63,9 +69,9 @@ class MigasFreeSync(MigasFreeCommand):
         self._init_services()
 
     def _init_services(self):
-        self.hardware_service = HardwareService(api=self.api, console=self.console)
-        self.software_service = SoftwareService(pms=self.pms, api=self.api, console=self.console)
-        self.evaluator_service = CodeEvaluatorService(console=self.console)
+        self.hardware_service = HardwareService(api=self.api)
+        self.software_service = SoftwareService(pms=self.pms, api=self.api)
+        self.evaluator_service = CodeEvaluatorService()
 
     def _init_environment(self):
         graphic_pid, graphic_process = utils.get_graphic_pid()
@@ -112,53 +118,99 @@ class MigasFreeSync(MigasFreeCommand):
         self.console.print()
 
     # Evaluator service delegation methods
-    def _eval_code(self, name, lang, code, on_error=None):
-        return self.evaluator_service.eval_code(
+    @staticmethod
+    def _format_eval_error(name, code, error):
+        clean_code = code.replace('\r', '').strip()
+        msg = _('Name: "%s"\n') % name
+        msg += _('Code "%s" with error: %s') % (clean_code, error)
+        return msg
+
+    def _eval_code(self, name, lang, code):
+        ret, output, error = self.evaluator_service.eval_code(
             name=name,
             lang=lang,
             code=code,
-            on_error=on_error if on_error is not None else self._write_error,
         )
+        if ret != 0:
+            self._write_error(self._format_eval_error(name, code, error))
+        return ret, output, error
 
     def _eval_attributes(self, properties):
-        return self.evaluator_service.eval_attributes(
-            computer_id=self._computer_id,
-            computer_name=self.migas_computer_name,
-            graphic_user=self._graphic_user,
-            properties=properties,
-            on_stage=lambda msg: self.show_stage(msg, stage='attributes'),
-            on_ok=self.operation_ok,
-            on_failed=self.operation_failed,
-            on_error=self._write_error,
-            eval_code_fn=self._eval_code,
-        )
+        self.show_stage(_('Evaluating attributes...'), stage='attributes')
+        with self.console.status(''):
+            payload, results = self.evaluator_service.eval_attributes(
+                computer_id=self._computer_id,
+                computer_name=self.migas_computer_name,
+                graphic_user=self._graphic_user,
+                properties=properties,
+            )
+
+        for item in results:
+            if item['ret'] != 0:
+                self._write_error(self._format_eval_error(item['prefix'], item['code'], item['error']))
+            if item['ret'] == 0 and item['output'].strip() != '':
+                self.operation_ok(f'{item["prefix"]}: {item["output"]}')
+            elif item['error']:
+                self.operation_failed(f'{item["prefix"]}: {item["error"]}')
+                self._write_error(_('Error: property %s without value') % item['prefix'])
+
+        return payload
 
     def _eval_faults(self, fault_definitions):
-        return self.evaluator_service.eval_faults(
-            computer_id=self._computer_id,
-            fault_definitions=fault_definitions,
-            on_stage=lambda msg: self.show_stage(msg, stage='faults'),
-            on_ok=self.operation_ok,
-            on_failed=self.operation_failed,
-            eval_code_fn=self._eval_code,
-        )
+        self.show_stage(_('Executing faults...'), stage='faults')
+        with self.console.status(''):
+            payload, results = self.evaluator_service.eval_faults(
+                computer_id=self._computer_id,
+                fault_definitions=fault_definitions,
+            )
+
+        for item in results:
+            if item['ret'] == 0:
+                info = f'{item["name"]}: {item["output"]}'
+                if item['output']:
+                    self.operation_failed(info)
+                else:
+                    self.operation_ok(info)
+            else:
+                self._write_error(self._format_eval_error(item['name'], item['code'], item['error']))
+                self.operation_failed(f'{item["name"]}: {item["error"]}')
+
+        return payload
 
     # Hardware service delegation methods
     @require_computer_id
     def hardware_capture_is_required(self):
-        return self.hardware_service.capture_is_required(
-            computer_id=self._computer_id,
-            on_failed=self.operation_failed,
-        )
+        with self.console.status(''):
+            try:
+                return self.hardware_service.capture_is_required(self._computer_id)
+            except HardwareServiceError as exc:
+                self.operation_failed(str(exc))
+                sys.exit(errno.ENODATA)
 
     @require_computer_id
     def update_hardware_inventory(self):
-        return self.hardware_service.update_inventory(
-            computer_id=self._computer_id,
-            on_stage=lambda msg: self.show_stage(msg, stage='hardware'),
-            on_ok=self.operation_ok,
-            on_error=self._report_error,
-        )
+        self.show_stage(_('Capturing hardware information...'), stage='hardware')
+        with self.console.status(''):
+            try:
+                hardware = self.hardware_service.capture_inventory()
+            except HardwareCaptureError as exc:
+                self._report_error(_('lshw command failed: %s') % str(exc))
+                return False
+            except HardwareParseError as exc:
+                self.show_stage(_('Parsing hardware information...'), stage='hardware')
+                self._report_error(f'{_("Hardware information")}: {exc!s}')
+                return False
+
+        self.operation_ok()
+        self.show_stage(_('Sending hardware information...'), stage='hardware')
+        try:
+            self.hardware_service.upload_inventory(self._computer_id, hardware)
+        except HardwareUploadError as exc:
+            self._report_error(str(exc))
+            return False
+
+        self.operation_ok()
+        return True
 
     # Software service delegation methods
     @staticmethod
@@ -174,67 +226,70 @@ class MigasFreeSync(MigasFreeCommand):
         if self.migas_package_proxy_cache:
             server = f'{self.migas_package_proxy_cache}/{server}'
 
-        return self.software_service.create_repositories(
+        self.show_stage(_('Creating repositories...'), stage='repositories')
+        ret = self.software_service.create_repositories(
             protocol=self.migas_protocol,
             server=server,
             repositories=repos,
-            on_stage=lambda msg: self.show_stage(msg, stage='repositories'),
-            on_ok=self.operation_ok,
-            on_error=lambda msg: (
-                setattr(self, '_pms_status_ok', False),
-                self._report_error(msg),
-            ),
         )
+        if ret:
+            self.operation_ok()
+        else:
+            self._pms_status_ok = False
+            self._report_error(_('Error creating repositories: %s') % repos)
+
+        return ret
 
     def clean_pms_cache(self):
         """clean cache of Package Management System"""
         self._check_pms()
 
-        return self.software_service.clean_pms_cache(
-            on_stage=lambda msg: self.show_stage(msg, stage='metadata'),
-            on_ok=self.operation_ok,
-            on_error=self._report_error,
-        )
+        self.show_stage(_('Getting repositories metadata...'), stage='metadata')
+        ret = self.software_service.clean_pms_cache()
+        if ret:
+            self.operation_ok()
+        else:
+            self._report_error(_('Error getting repositories metadata'))
+
+        return ret
 
     def uninstall_packages(self, packages):
         self._check_pms()
 
-        ret, _error = self.software_service.uninstall_packages(
-            packages=packages,
-            on_stage=lambda msg: self.show_stage(msg, stage='uninstall'),
-            on_ok=self.operation_ok,
-            on_error=lambda msg: (
-                setattr(self, '_pms_status_ok', False),
-                self._report_error(msg),
-            ),
-        )
+        self.show_stage(_('Uninstalling packages...'), stage='uninstall')
+        ret, error = self.software_service.uninstall_packages(packages)
+        if ret:
+            self.operation_ok()
+        else:
+            self._pms_status_ok = False
+            self._report_error(_('Error uninstalling packages: %s') % error)
+
         return ret
 
     def install_mandatory_packages(self, packages):
         self._check_pms()
 
-        ret, _error = self.software_service.install_mandatory_packages(
-            packages=packages,
-            on_stage=lambda msg: self.show_stage(msg, stage='install'),
-            on_ok=self.operation_ok,
-            on_error=lambda msg: (
-                setattr(self, '_pms_status_ok', False),
-                self._report_error(msg),
-            ),
-        )
+        self.show_stage(_('Installing mandatory packages...'), stage='install')
+        ret, error = self.software_service.install_mandatory_packages(packages)
+        if ret:
+            self.operation_ok()
+        else:
+            self._pms_status_ok = False
+            self._report_error(_('Error installing packages: %s') % error)
+
         return ret
 
     def _update_packages(self):
         self._check_pms()
 
-        ret, _error = self.software_service.update_packages(
-            on_stage=lambda msg: self.show_stage(msg, stage='update'),
-            on_ok=self.operation_ok,
-            on_error=lambda msg: (
-                setattr(self, '_pms_status_ok', False),
-                self._report_error(msg),
-            ),
-        )
+        self.show_stage(_('Updating packages...'), stage='update')
+        ret, error = self.software_service.update_packages()
+        if ret:
+            self.operation_ok()
+        else:
+            self._pms_status_ok = False
+            self._report_error(_('Error updating packages: %s') % error)
+
         return ret
 
     def mandatory_pkgs(self):
@@ -251,19 +306,19 @@ class MigasFreeSync(MigasFreeCommand):
     def upload_software(self, before, history):
         self._check_pms()
 
-        def on_diff(diff_history):
+        after, history, has_diff = self.software_service.compute_diff(before, history)
+        if has_diff:
             self._show_message(_('Software diff'))
-            self.console.print(diff_history)
+            self.console.print(history)
 
-        return self.software_service.upload_software(
+        self.show_stage(_('Uploading software...'), stage='software')
+        response = self.software_service.upload_software(
             computer_id=self._computer_id,
-            before=before,
+            inventory=after,
             history=history,
-            on_stage=lambda msg: self.show_stage(msg, stage='software'),
-            on_diff=on_diff,
             api=self.api,
-            handle_response=self._handle_response,
         )
+        return self._handle_response(response)
 
     def _usage_examples(self):
         self.console.print('\n' + _('Examples:'))

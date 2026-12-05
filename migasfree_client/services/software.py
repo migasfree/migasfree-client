@@ -17,23 +17,20 @@
 Software package management and inventory upload service.
 """
 
-import gettext
 import logging
 import os
 
 from .. import settings, utils
 
-_ = gettext.gettext
 logger = logging.getLogger('migasfree_client')
 
 
 class SoftwareService:
     """Service responsible for PMS package operations and inventory synchronization."""
 
-    def __init__(self, pms=None, api=None, console=None):
+    def __init__(self, pms=None, api=None):
         self.pms = pms
         self.api = api
-        self.console = console
 
     @staticmethod
     def software_history(software):
@@ -58,97 +55,28 @@ class SoftwareService:
 
         return history
 
-    def create_repositories(self, protocol, server, repositories, on_stage=None, on_ok=None, on_error=None):
+    def create_repositories(self, protocol, server, repositories):
         """Configure repositories via PMS."""
-        if on_stage:
-            on_stage(_('Creating repositories...'))
+        return self.pms.create_repos(protocol, server, repositories)
 
-        ret = self.pms.create_repos(protocol, server, repositories)
-
-        if ret:
-            if on_ok:
-                on_ok()
-        else:
-            if on_error:
-                on_error(_('Error creating repositories: %s') % repositories)
-
-        return ret
-
-    def clean_pms_cache(self, on_stage=None, on_ok=None, on_error=None):
+    def clean_pms_cache(self):
         """Clean package management system cache."""
-        if on_stage:
-            on_stage(_('Getting repositories metadata...'))
+        return self.pms.clean_all()
 
-        ret = self.pms.clean_all()
-
-        if ret:
-            if on_ok:
-                on_ok()
-        else:
-            if on_error:
-                on_error(_('Error getting repositories metadata'))
-
-        return ret
-
-    def uninstall_packages(self, packages, on_stage=None, on_ok=None, on_error=None):
+    def uninstall_packages(self, packages):
         """Uninstall specified packages silently."""
-        if on_stage:
-            on_stage(_('Uninstalling packages...'))
+        return self.pms.remove_silent(packages)
 
-        ret, error = self.pms.remove_silent(packages)
-
-        if ret:
-            if on_ok:
-                on_ok()
-        else:
-            if on_error:
-                on_error(_('Error uninstalling packages: %s') % error)
-
-        return ret, error
-
-    def install_mandatory_packages(self, packages, on_stage=None, on_ok=None, on_error=None):
+    def install_mandatory_packages(self, packages):
         """Install mandatory packages silently."""
-        if on_stage:
-            on_stage(_('Installing mandatory packages...'))
+        return self.pms.install_silent(packages)
 
-        ret, error = self.pms.install_silent(packages)
-
-        if ret:
-            if on_ok:
-                on_ok()
-        else:
-            if on_error:
-                on_error(_('Error installing packages: %s') % error)
-
-        return ret, error
-
-    def update_packages(self, on_stage=None, on_ok=None, on_error=None):
+    def update_packages(self):
         """Update system packages silently."""
-        if on_stage:
-            on_stage(_('Updating packages...'))
+        return self.pms.update_silent()
 
-        ret, error = self.pms.update_silent()
-
-        if ret:
-            if on_ok:
-                on_ok()
-        else:
-            if on_error:
-                on_error(_('Error updating packages: %s') % error)
-
-        return ret, error
-
-    def upload_software(
-        self,
-        computer_id,
-        before,
-        history,
-        on_stage=None,
-        on_diff=None,
-        api=None,
-        handle_response=None,
-    ):
-        """Compare installed software, update history, and upload inventory to server."""
+    def compute_diff(self, before, history):
+        """Query current packages, update history with diff, and return (after, history, has_diff)."""
         after = self.pms.query_all()
 
         diff_software = utils.compare_lists(before, after)
@@ -170,26 +98,22 @@ class SoftwareService:
                 else:
                     history['uninstalled'] = data['uninstalled']
 
-            if on_diff:
-                on_diff(history)
+        return after, history, bool(diff_software)
 
-        if on_stage:
-            on_stage(_('Uploading software...'))
-
-        payload = {'id': computer_id, 'inventory': after, 'history': history}
+    def upload_software(self, computer_id, inventory, history, api=None):
+        """Upload software inventory and history to the server and persist snapshot."""
+        payload = {'id': computer_id, 'inventory': inventory, 'history': history}
 
         api_client = api or self.api
-        if api_client is not None:
-            response = api_client.upload_software(payload, exit_on_error=False)
-        else:
+        if api_client is None:
             raise RuntimeError('API client not available for upload_software')
 
-        ret = handle_response(response) if handle_response is not None else response
+        response = api_client.upload_software(payload, exit_on_error=False)
 
         if not (isinstance(response, dict) and 'error' in response):
             content = '\n'.join(
-                sorted(x.decode('utf-8', errors='replace') if isinstance(x, bytes) else str(x) for x in after)
+                sorted(x.decode('utf-8', errors='replace') if isinstance(x, bytes) else str(x) for x in inventory)
             )
             utils.write_file(settings.SOFTWARE_FILE, content)
 
-        return ret
+        return response

@@ -30,10 +30,7 @@
 ../migasfree_client/pms/wpt.py
 ../migasfree_client/pms/yum.py
 ../migasfree_client/pms/zypper.py
-../migasfree_client/services/evaluator.py
-../migasfree_client/services/hardware.py
 ../migasfree_client/services/renderer.py
-../migasfree_client/services/software.py
 ../migasfree_client/url_request.py
 ../migasfree_client/utils/fs.py
 ../migasfree_client/utils/mfc.py

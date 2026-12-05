@@ -19,13 +19,23 @@ Decouples core business logic from CLI inheritance and mixins.
 """
 
 from .evaluator import CodeEvaluatorService
-from .hardware import HardwareService
+from .hardware import (
+    HardwareCaptureError,
+    HardwareParseError,
+    HardwareService,
+    HardwareServiceError,
+    HardwareUploadError,
+)
 from .renderer import ConsoleRenderer
 from .software import SoftwareService
 
 __all__ = [
     'CodeEvaluatorService',
     'ConsoleRenderer',
+    'HardwareCaptureError',
+    'HardwareParseError',
     'HardwareService',
+    'HardwareServiceError',
+    'HardwareUploadError',
     'SoftwareService',
 ]

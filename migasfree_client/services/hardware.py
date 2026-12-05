@@ -17,56 +17,50 @@
 Hardware inventory collection and upload service.
 """
 
-import contextlib
-import errno
-import gettext
 import json
 import logging
 import os
-import sys
 
 from .. import utils
 
-_ = gettext.gettext
 logger = logging.getLogger('migasfree_client')
+
+
+class HardwareServiceError(Exception):
+    """Base exception for hardware service errors."""
+
+
+class HardwareCaptureError(HardwareServiceError):
+    """Raised when the hardware capture command fails."""
+
+
+class HardwareParseError(HardwareServiceError):
+    """Raised when hardware capture output cannot be parsed as JSON."""
+
+
+class HardwareUploadError(HardwareServiceError):
+    """Raised when uploading hardware inventory to the server fails."""
 
 
 class HardwareService:
     """Service responsible for querying hardware requirements and collecting/uploading inventory."""
 
-    def __init__(self, api=None, console=None, is_windows_fn=None):
+    def __init__(self, api=None, is_windows_fn=None):
         self.api = api
-        self.console = console
         self.is_windows = is_windows_fn or utils.is_windows
 
-    def _status_context(self):
-        if self.console and hasattr(self.console, 'status'):
-            return self.console.status('')
-
-        @contextlib.contextmanager
-        def _dummy():
-            yield
-
-        return _dummy()
-
-    def capture_is_required(self, computer_id, on_failed=None):
+    def capture_is_required(self, computer_id):
         """Check whether the server requires a hardware inventory capture."""
-        with self._status_context():
-            response = self.api.get_hardware_required(computer_id, exit_on_error=False)
-            logger.debug('Response hardware_capture_is_required: %s', response)
+        response = self.api.get_hardware_required(computer_id, exit_on_error=False)
+        logger.debug('Response hardware_capture_is_required: %s', response)
 
         if isinstance(response, dict) and 'error' in response:
-            if on_failed:
-                on_failed(response['error']['info'])
-            sys.exit(errno.ENODATA)
+            raise HardwareServiceError(response['error']['info'])
 
         return response.get('capture', False)
 
-    def update_inventory(self, computer_id, on_stage=None, on_ok=None, on_error=None):
-        """Capture and upload hardware inventory to the server."""
-        if on_stage:
-            on_stage(_('Capturing hardware information...'))
-
+    def capture_inventory(self):
+        """Capture and parse hardware inventory using lshw."""
         if self.is_windows():
             cmd = ['lshw', '--json']
             env = None
@@ -75,31 +69,20 @@ class HardwareService:
             env = os.environ.copy()
             env['LC_ALL'] = 'C'
 
-        with self._status_context():
-            ret, output, error = utils.execute(cmd, interactive=False, env=env)
-
-        if ret == 0:
-            if on_ok:
-                on_ok()
-        else:
-            if on_error:
-                on_error(_('lshw command failed: %s') % error)
-            return False
+        ret, output, error = utils.execute(cmd, interactive=False, env=env)
+        if ret != 0:
+            raise HardwareCaptureError(error)
 
         try:
             hardware = json.loads(output)
-        except ValueError as e:
-            if on_stage:
-                on_stage(_('Parsing hardware information...'))
-            if on_error:
-                on_error(f'{_("Hardware information")}: {e!s}')
-            return False
+        except ValueError as exc:
+            raise HardwareParseError(str(exc)) from exc
 
         logger.debug('Hardware inventory: %s', hardware)
+        return hardware
 
-        if on_stage:
-            on_stage(_('Sending hardware information...'))
-
+    def upload_inventory(self, computer_id, hardware):
+        """Upload captured hardware inventory to the server."""
         response = self.api.upload_hardware(
             {'id': computer_id, 'hardware': hardware},
             exit_on_error=False,
@@ -107,10 +90,6 @@ class HardwareService:
         logger.debug('Response upload_hardware: %s', response)
 
         if isinstance(response, dict) and 'error' in response:
-            if on_error:
-                on_error(response['error']['info'])
-            return False
+            raise HardwareUploadError(response['error']['info'])
 
-        if on_ok:
-            on_ok()
         return True

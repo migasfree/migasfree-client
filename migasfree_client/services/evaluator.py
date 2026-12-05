@@ -18,7 +18,6 @@ Code evaluation service for server-provided attributes and faults.
 """
 
 import contextlib
-import gettext
 import logging
 import os
 import socket
@@ -27,29 +26,17 @@ import tempfile
 
 from .. import network, utils
 
-_ = gettext.gettext
 logger = logging.getLogger('migasfree_client')
 
 
 class CodeEvaluatorService:
     """Service responsible for executing code snippets (traits, attributes, faults)."""
 
-    def __init__(self, console=None, is_windows_fn=None, is_linux_fn=None):
-        self.console = console
+    def __init__(self, is_windows_fn=None, is_linux_fn=None):
         self.is_windows = is_windows_fn or utils.is_windows
         self.is_linux = is_linux_fn or utils.is_linux
 
-    def _status_context(self):
-        if self.console and hasattr(self.console, 'status'):
-            return self.console.status('')
-
-        @contextlib.contextmanager
-        def _dummy():
-            yield
-
-        return _dummy()
-
-    def eval_code(self, name, lang, code, on_error=None):
+    def eval_code(self, name, lang, code):
         """Execute a code snippet in the specified language."""
         code = code.replace('\r', '').strip()  # clean code
         logger.debug('Name: %s', name)
@@ -90,32 +77,16 @@ class CodeEvaluatorService:
             logger.debug('Output: %s', output)
             if ret != 0:
                 logger.error('Error: %s', error)
-                msg = _('Name: "%s"\n') % name
-                msg += _('Code "%s" with error: %s') % (code, error)
-                if on_error:
-                    on_error(msg)
 
             return ret, output, error
         finally:
             with contextlib.suppress(OSError):
                 os.remove(filename)
 
-    def eval_attributes(
-        self,
-        computer_id,
-        computer_name,
-        graphic_user,
-        properties,
-        on_stage=None,
-        on_ok=None,
-        on_failed=None,
-        on_error=None,
-        eval_code_fn=None,
-    ):
-        """Evaluate attribute properties and compile report."""
-        eval_fn = eval_code_fn or self.eval_code
+    def eval_attributes(self, computer_id, computer_name, graphic_user, properties):
+        """Evaluate attribute properties and return (payload, per_item_results)."""
         user_info = utils.get_user_info(graphic_user)
-        response = {
+        payload = {
             'id': computer_id,
             'uuid': utils.get_hardware_uuid(),
             'name': computer_name,
@@ -126,61 +97,40 @@ class CodeEvaluatorService:
             'sync_attributes': {},
         }
 
-        if on_stage:
-            on_stage(_('Evaluating attributes...'))
+        results = []
+        for item in properties:
+            ret, output, error = self.eval_code(item['prefix'], item['language'], item['code'])
+            payload['sync_attributes'][item['prefix']] = output
+            results.append(
+                {
+                    'prefix': item['prefix'],
+                    'code': item['code'],
+                    'ret': ret,
+                    'output': output,
+                    'error': error,
+                }
+            )
 
-        with self._status_context():
-            for item in properties:
-                try:
-                    ret, output, error = eval_fn(item['prefix'], item['language'], item['code'], on_error=on_error)
-                except TypeError:
-                    ret, output, error = eval_fn(item['prefix'], item['language'], item['code'])
-                response['sync_attributes'][item['prefix']] = output
-                info = f'{item["prefix"]}: {output}'
-                if ret == 0 and output.strip() != '':
-                    if on_ok:
-                        on_ok(info)
-                else:
-                    if error:
-                        info = f'{item["prefix"]}: {error}'
-                        if on_failed:
-                            on_failed(info)
-                        if on_error:
-                            on_error(_('Error: property %s without value') % item['prefix'])
+        return payload, results
 
-        return response
+    def eval_faults(self, computer_id, fault_definitions):
+        """Execute fault checks and return (payload, per_item_results)."""
+        payload = {'id': computer_id, 'faults': {}}
+        results = []
 
-    def eval_faults(
-        self,
-        computer_id,
-        fault_definitions,
-        on_stage=None,
-        on_ok=None,
-        on_failed=None,
-        eval_code_fn=None,
-    ):
-        """Execute fault checks and compile active faults."""
-        eval_fn = eval_code_fn or self.eval_code
-        response = {'id': computer_id, 'faults': {}}
+        for item in fault_definitions:
+            ret, result, error = self.eval_code(item['name'], item['language'], item['code'])
+            if ret == 0 and result:
+                # only send faults with output!
+                payload['faults'][item['name']] = result
+            results.append(
+                {
+                    'name': item['name'],
+                    'code': item['code'],
+                    'ret': ret,
+                    'output': result,
+                    'error': error,
+                }
+            )
 
-        if on_stage:
-            on_stage(_('Executing faults...'))
-
-        with self._status_context():
-            for item in fault_definitions:
-                ret, result, error = eval_fn(item['name'], item['language'], item['code'])
-                info = f'{item["name"]}: {result}'
-                if ret == 0:
-                    if result:
-                        # only send faults with output!
-                        response['faults'][item['name']] = result
-                        if on_failed:
-                            on_failed(info)
-                    else:
-                        if on_ok:
-                            on_ok(info)
-                else:
-                    if on_failed:
-                        on_failed(f'{item["name"]}: {error}')
-
-        return response
+        return payload, results
