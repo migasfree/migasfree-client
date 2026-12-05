@@ -60,17 +60,19 @@ class TestMigasFreeSync(unittest.TestCase):
         expected_repos = [{'source_template': 'deb http://server/repo'}]
         # Mock get_repos_key to return True
         with patch.object(self.sync, 'get_repos_key', return_value=True), patch.object(
-            self.sync, '_api_call', return_value=expected_repos
-        ):
+            self.sync.api, 'get_repositories', return_value=expected_repos
+        ) as mock_get_repos:
             repos = self.sync.get_repositories()
             self.assertEqual(repos, expected_repos)
+            mock_get_repos.assert_called_once_with(123, exit_on_error=False)
 
     def test_get_mandatory_packages(self):
         """Test get_mandatory_packages fetches correct data"""
         expected = {'install': ['pkg1'], 'remove': ['pkg2']}
-        with patch.object(self.sync, '_api_call', return_value=expected):
+        with patch.object(self.sync.api, 'get_mandatory_packages', return_value=expected) as mock_get_mandatory:
             result = self.sync.get_mandatory_packages()
             self.assertEqual(result, expected)
+            mock_get_mandatory.assert_called_once_with(123, exit_on_error=False)
 
     def test_mandatory_pkgs_orchestration(self):
         """Test mandatory_pkgs calls install/uninstall correctly"""
@@ -261,9 +263,10 @@ class TestMigasFreeSync(unittest.TestCase):
     def test_get_devices(self):
         """Test fetching devices from API"""
         mock_devices = [{'id': 1}]
-        with patch.object(self.sync, '_api_call', return_value=mock_devices):
+        with patch.object(self.sync.api, 'get_devices', return_value=mock_devices) as mock_get_devices:
             result = self.sync.get_devices()
             self.assertEqual(result, mock_devices)
+            mock_get_devices.assert_called_once_with(123, exit_on_error=False)
 
     @patch('migasfree_client.command.get_network_info', return_value={'ip': '1.1.1.1'})
     @patch('migasfree_client.utils.get_hardware_uuid', return_value='uuid')

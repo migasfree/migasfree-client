@@ -145,7 +145,7 @@ class SoftwareService:
         history,
         on_stage=None,
         on_diff=None,
-        api_call=None,
+        api=None,
         handle_response=None,
     ):
         """Compare installed software, update history, and upload inventory to server."""
@@ -178,12 +178,11 @@ class SoftwareService:
 
         payload = {'id': computer_id, 'inventory': after, 'history': history}
 
-        if api_call is not None:
-            response = api_call('upload_software', payload)
-        elif self.api is not None:
-            response = self.api.upload_software(payload, exit_on_error=False)
+        api_client = api or self.api
+        if api_client is not None:
+            response = api_client.upload_software(payload, exit_on_error=False)
         else:
-            raise RuntimeError('Neither api_call nor api available for upload_software')
+            raise RuntimeError('API client not available for upload_software')
 
         ret = handle_response(response) if handle_response is not None else response
 

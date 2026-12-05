@@ -204,23 +204,33 @@ class TestSoftwareService(unittest.TestCase):
 
     @patch('migasfree_client.utils.write_file')
     @patch('migasfree_client.utils.compare_lists', return_value=[])
-    def test_upload_software_with_api_call_and_handle_response(self, mock_compare, mock_write):
+    def test_upload_software_with_handle_response(self, mock_compare, mock_write):
         self.mock_pms.query_all.return_value = ['pkg1']
-        api_call = MagicMock(return_value={'status': 'ok'})
+        self.mock_api.upload_software.return_value = {'status': 'ok'}
         handle_response = MagicMock(return_value={'handled': True})
 
         res = self.service.upload_software(
             computer_id=123,
             before=['pkg1'],
             history={},
-            api_call=api_call,
             handle_response=handle_response,
         )
 
         self.assertEqual(res, {'handled': True})
-        api_call.assert_called_once()
+        self.mock_api.upload_software.assert_called_once()
         handle_response.assert_called_once_with({'status': 'ok'})
         mock_write.assert_called_once()
+
+    def test_upload_software_no_api_raises(self):
+        self.service.api = None
+        self.mock_pms.query_all.return_value = ['pkg1']
+
+        with self.assertRaises(RuntimeError):
+            self.service.upload_software(
+                computer_id=123,
+                before=['pkg1'],
+                history={},
+            )
 
 
 if __name__ == '__main__':

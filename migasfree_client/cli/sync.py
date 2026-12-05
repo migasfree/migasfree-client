@@ -60,6 +60,9 @@ class MigasFreeSync(MigasFreeCommand):
 
         super().__init__()
         self._init_environment()
+        self._init_services()
+
+    def _init_services(self):
         self.hardware_service = HardwareService(api=self.api, console=self.console)
         self.software_service = SoftwareService(pms=self.pms, api=self.api, console=self.console)
         self.evaluator_service = CodeEvaluatorService(console=self.console)
@@ -258,7 +261,7 @@ class MigasFreeSync(MigasFreeCommand):
             history=history,
             on_stage=lambda msg: self.show_stage(msg, stage='software'),
             on_diff=on_diff,
-            api_call=self._api_call,
+            api=self.api,
             handle_response=self._handle_response,
         )
 
@@ -325,17 +328,16 @@ class MigasFreeSync(MigasFreeCommand):
 
     @require_computer_id
     def get_properties(self):
-        response = self._api_call('get_properties', {'id': self._computer_id}, message=_('Getting properties...'))
+        self._show_message(_('Getting properties...'))
+        with self.console.status(''):
+            response = self.api.get_properties(self._computer_id)
         return self._handle_response(response)
 
     @require_computer_id
     def get_fault_definitions(self):
-        response = self._api_call(
-            'get_fault_definitions',
-            {'id': self._computer_id},
-            exit_on_error=False,
-            message=_('Getting fault definitions...'),
-        )
+        self._show_message(_('Getting fault definitions...'))
+        with self.console.status(''):
+            response = self.api.get_fault_definitions(self._computer_id, exit_on_error=False)
         return self._handle_response_with_default(response, default='')
 
     @require_computer_id
@@ -343,33 +345,24 @@ class MigasFreeSync(MigasFreeCommand):
         if not self.get_repos_key():
             sys.exit(errno.EPERM)
 
-        response = self._api_call(
-            'get_repositories',
-            {'id': self._computer_id},
-            exit_on_error=False,
-            message=_('Getting repositories...'),
-        )
+        self._show_message(_('Getting repositories...'))
+        with self.console.status(''):
+            response = self.api.get_repositories(self._computer_id, exit_on_error=False)
         return self._handle_response_with_default(response, default=[])
 
     @require_computer_id
     def get_mandatory_packages(self):
-        response = self._api_call(
-            'get_mandatory_packages',
-            {'id': self._computer_id},
-            exit_on_error=False,
-            message=_('Getting mandatory packages...'),
-        )
+        self._show_message(_('Getting mandatory packages...'))
+        with self.console.status(''):
+            response = self.api.get_mandatory_packages(self._computer_id, exit_on_error=False)
         return self._handle_response_with_default(response, default=None)
 
     @require_computer_id
     def get_devices(self):
         """Get assigned devices. Returns {'logical': [...], 'default': int}."""
-        response = self._api_call(
-            'get_devices',
-            {'id': self._computer_id},
-            exit_on_error=False,
-            message=_('Getting devices...'),
-        )
+        self._show_message(_('Getting devices...'))
+        with self.console.status(''):
+            response = self.api.get_devices(self._computer_id, exit_on_error=False)
         return self._handle_response_with_default(response, default=None)
 
     @require_computer_id
@@ -377,7 +370,8 @@ class MigasFreeSync(MigasFreeCommand):
         if not self._quiet:
             self._show_message(_('Getting traits...'))
 
-        response = self._api_call('get_traits', {'id': self._computer_id})
+        with self.console.status(''):
+            response = self.api.get_traits(self._computer_id)
 
         if 'error' in response:
             self.operation_failed(response['error']['info'])
@@ -947,6 +941,7 @@ class MigasFreeSync(MigasFreeCommand):
 
     def run(self, args=None):
         super().run(args)
+        self._init_services()
 
         if not self._quiet:
             self._show_running_options()

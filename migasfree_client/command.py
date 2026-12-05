@@ -900,43 +900,6 @@ class MigasFreeCommand:
         self.operation_ok()
         return response
 
-    def _api_call(
-        self,
-        url_key,
-        data=None,
-        exit_on_error=True,
-        log_name=None,
-        safe=True,
-        keys=None,
-        upload_files=None,
-        message=None,
-    ):
-        """Make API call with console status and logging."""
-        if message:
-            self._show_message(message)
-
-        if safe and keys is None:
-            keys = {
-                'private': os.path.join(self._get_keys_path(), self.PRIVATE_KEY),
-                'public': os.path.join(self._get_keys_path(), self.PUBLIC_KEY),
-            }
-
-        with self.console.status(''):
-            response = self.api.call(
-                url_key=url_key,
-                data=data or {},
-                debug=self._debug,
-                exit_on_error=exit_on_error,
-                safe=safe,
-                keys=keys,
-                upload_files=upload_files,
-            )
-        logger.debug('Response %s: %s', log_name or url_key, response)
-        if self._debug:
-            self.error_console.log('Response:', response)
-
-        return response
-
     def run(self, args=None, init_command=True, show_config=True):
         if getattr(args, 'json', False) is True:
             self._json = True
