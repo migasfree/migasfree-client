@@ -25,8 +25,8 @@ For security reasons, these cryptographic keys (located in `/var/migasfree-clien
 
 **As a result, any CLI command that interacts with the Migasfree Server API MUST be executed with administrative privileges (`root` or `sudo`).**
 
-* **Requires `sudo`**: `sync`, `register`, `apps`, `traits`, `tags`, `info`, `upload`
-* **Does NOT require `sudo`**: `search` (queries the local Package Management System without contacting the server)
+* **Requires `sudo`**: `sync`, `register`, `install`, `purge`, `apps`, `categories`, `attributes`, `traits`, `tags`, `info`, `label`, `devices`, `upload`, `import-mtls`, `remove-keys`, and `conf` (when modifying settings)
+* **Does NOT require `sudo`**: `search`, `packages`, `version`, `network`, `user-check`, `eval`, and `conf` (read-only)
 
 If you attempt to run a command that requires server interaction without privileges, the CLI will safely abort and display a `Permission denied reading mTLS security keys` error.
 
@@ -352,11 +352,10 @@ migasfree label [options]
 
 **Output includes:**
 
-* Computer UUID
-* Computer name
-* IP address
-* Server name
-* Project
+* `PROJECT/LABEL` (computer search identifier)
+* `UUID`
+* `SERVER` (protocol + server address)
+* `HELPDESK`
 
 **Example:**
 
@@ -377,11 +376,10 @@ migasfree version
 **Example output:**
 
 ```text
-migasfree client version: 5.0.0
-Python: 3.10.6
-Platform: Linux-5.15.0-generic-x86_64
-PMS: apt
+migasfree version: 5.0
 ```
+
+In normal mode, `migasfree version` also displays the active configuration options table; pass `-q` (`migasfree -q version`) to print only the version number (`5.0`).
 
 ---
 
@@ -475,10 +473,9 @@ migasfree import-mtls <file> [options]
 | ------------------ | -------------------------------------------------- |
 | `-s`, `--server`   | Target server URL or hostname                      |
 
-**Certificate formats supported:**
+**Certificate format supported:**
 
-* PEM files (cert.pem, key.pem, ca.pem)
-* PKCS#12 files (.p12, .pfx)
+* Tar archive containing a PKCS#12 (`.p12`) certificate bundle (symlinks, hardlinks, device nodes, and path-traversal entries are rejected).
 
 **Example:**
 
@@ -498,9 +495,9 @@ migasfree remove-keys [options]
 
 **Options:**
 
-| Option  | Description                  |
-| ------- | ---------------------------- |
-| `--all` | Remove keys for all servers  |
+| Option         | Description                  |
+| -------------- | ---------------------------- |
+| `-a`, `--all`  | Remove keys for all servers  |
 
 **Examples:**
 
@@ -602,9 +599,9 @@ migasfree -q categories --json
 
 Retrieves physical and logical device assignments and capabilities.
 
+```bash
 migasfree devices [options]
-
-```txt
+```
 
 **Options:**
 
@@ -735,14 +732,16 @@ The client uses standard POSIX error numbers (`errno`) as exit codes:
 | Code | Constant | Meaning |
 | ---- | -------- | ------- |
 | 0 | `ALL_OK` | Successful execution |
-| 1 | `EPERM` | Operation not permitted / certificate failure |
+| 1 | `EPERM` | Operation not permitted / certificate failure / lock file busy |
 | 2 | `ENOENT` | No such file or directory |
-| 11 | `EAGAIN` | Resource temporarily unavailable (server saturated or lock file busy) |
+| 11 | `EAGAIN` | Resource temporarily unavailable (server saturated) |
 | 13 | `EACCES` | Permission denied (non-root access to mTLS keys or configuration) |
 | 20 | `ENOTDIR` | Not a directory |
 | 22 | `EINVAL` | Invalid argument value |
 | 61 | `ENODATA` | No data available / entity not found on server |
 | 71 | `EPROTO` | Protocol error |
+| 74 | `EBADMSG` | Invalid/malformed cryptographic envelope or JSON response |
+| 111 | `ECONNREFUSED` | Server connection refused |
 | 115 | `EINPROGRESS` | Operation aborted before completion (SIGINT/SIGTERM) |
 
 ## Environment Variables
@@ -761,7 +760,7 @@ Commands read settings from the configuration file. See [Configuration Reference
 | `/var/migasfree-client/keys/`            | Signing keys            |
 | `/var/migasfree-client/mtls/`            | mTLS certificates       |
 | `/var/tmp/migasfree.log`                 | Log file                |
-| `/tmp/migasfree-client/migasfree.pid`    | PID lock file           |
+| `/run/migasfree-client/migasfree.pid`    | Advisory lock file (root on Linux; `/tmp/migasfree-client-<uid>/` for non-root) |
 
 | Path (Windows)                                   | Description       |
 | ------------------------------------------------ | ----------------- |

@@ -48,7 +48,7 @@ graph TD
     Start([Execute migasfree upload]) --> Auth{Credentials Configured?}
     Auth -- No --> PromptCreds[Prompt for Username & Password]
     PromptCreds --> GetKeys
-    Auth -- Yes --> GetKeys[GET /api/v1/public/keys/packager/]
+    Auth -- Yes --> GetKeys[POST /api/v1/public/keys/packager/]
     
     GetKeys --> SendPayload{Single File or Directory?}
     
@@ -63,5 +63,5 @@ graph TD
 
 ### Critical Business Rules
 
-1. **Repository Index Rebuilding**: After files are successfully uploaded, the client MUST post to `/api/v1/safe/packages/repos/` to instruct the server to run repository indexing (such as running `apt-ftparchive` or `createrepo`). This ensures uploaded files are indexed and discoverable during the next client `sync`.
+1. **Repository Index Rebuilding**: After package files are successfully uploaded (`is_package=True` for single-file uploads, or directory/set uploads), the client posts to `/api/v1/safe/packages/repos/` to instruct the server to run repository indexing (such as `apt-ftparchive` or `createrepo`). Non-package regular files skip repository rebuilding.
 2. **Session Interruption**: Package file streams are transmitted securely. Large files are handled via chunked transfers. If transmission is interrupted, the client cleans up temporary upload descriptors on the server to prevent directory pollution.

@@ -21,6 +21,7 @@ migasfree sync [options]
 | Parameter | Type | Required | Default | Description |
 | :--- | :--- | :--- | :--- | :--- |
 | `-f`, `--force-upgrade` | `Flag` | No | `False` | Forces package updates by overriding `Auto_Update_Packages` to `True` in memory. |
+| `-j`, `--json` | `Flag` | No | `False` | Streams structured JSON output for GUI/machine consumers. |
 | `-dev`, `--devices` | `Flag` | No | `False` | Synchronize ONLY logical devices (printers). Mutually exclusive. |
 | `-hard`, `--hardware` | `Flag` | No | `False` | Capture and upload ONLY hardware inventory. Mutually exclusive. |
 | `-soft`, `--software` | `Flag` | No | `False` | Query and upload ONLY software package inventory. Mutually exclusive. |
@@ -43,7 +44,7 @@ sequenceDiagram
     participant CUPS as Devices (CUPS/Windows)
     
     CLI->>Net: Check Server Saturation
-    Net->>Srv: GET /availability
+    Net->>Srv: POST /manager/v1/public/synchronizations/availability/
     Srv-->>Net: Returns 200 OK (Saturated: False)
     
     Note over CLI: Phase 2: Upload Old Errors (if present)
@@ -52,31 +53,33 @@ sequenceDiagram
     Note over CLI: Phase 3: Run Pre-Sync Hooks (pre-sync.d/)
     
     Note over CLI: Phase 4: Upload Attributes & Faults
-    CLI->>Net: GET /safe/computers/properties/
+    CLI->>Net: POST /safe/computers/properties/
     Net-->>CLI: Returns Attributes Evaluation Rules
     CLI->>CLI: Evaluate Local Attributes (Python code evaluation)
     CLI->>Net: POST /safe/computers/attributes/
     
     Note over CLI: Phase 5: Software Sync (PMS)
-    CLI->>PMS: Query installed packages
-    CLI->>Net: POST /safe/computers/software/
-    CLI->>Net: GET /safe/computers/packages/mandatory/
+    CLI->>PMS: Query installed packages (before)
+    CLI->>Net: POST /safe/computers/repositories/
+    CLI->>PMS: Create repositories & clean cache
+    CLI->>Net: POST /safe/computers/packages/mandatory/
     Net-->>CLI: Returns Mandatory Packages List
-    CLI->>PMS: Install/Upgrade Mandatory Packages
+    CLI->>PMS: Install/Remove/Update Packages
+    CLI->>Net: POST /safe/computers/software/ (inventory & diff)
     
     Note over CLI: Phase 6: Hardware Inventory Capture
-    CLI->>Net: GET /safe/computers/hardware/required/
+    CLI->>Net: POST /safe/computers/hardware/required/
     Net-->>CLI: Returns Required: True
     CLI->>CLI: Collect Hardware Specs (lshw / WMI)
     CLI->>Net: POST /safe/computers/hardware/
     
     Note over CLI: Phase 7: Peripheral Printer Sync
-    CLI->>Net: GET /safe/computers/devices/
+    CLI->>Net: POST /safe/computers/devices/
     Net-->>CLI: Returns Assigned CUPS Printers & Drivers
     CLI->>CUPS: Install/Remove/Configure Printers & Drivers
     
     Note over CLI: Phase 8: Traits & Event Hooks (events.d/)
-    CLI->>Net: GET /safe/computers/traits/
+    CLI->>Net: POST /safe/computers/traits/
     Net-->>CLI: Returns Computer Traits
     CLI->>CLI: Calculate Traits Diff & Run events.d/ scripts
     
@@ -107,21 +110,21 @@ Executes any scripts located in `PRE_SYNC_PATH` (`/usr/share/migasfree-client/pr
 
 1. Requests evaluation rules from `/api/v1/safe/computers/properties/`.
 2. The server responds with python-based evaluation rules.
-3. The client executes these rules securely using the `CodeEvaluatorMixin` to resolve machine-specific values (e.g. system department, location, user-defined properties).
+3. The client executes these rules using `CodeEvaluatorService` (`services/evaluator.py`) to resolve machine-specific values (e.g. system department, location, user-defined properties).
 4. The resolved attributes are uploaded via `/api/v1/safe/computers/attributes/`.
 5. Fault definitions are fetched from `/api/v1/safe/computers/faults/definitions/`, evaluated locally, and uploaded to `/api/v1/safe/computers/faults/`.
 
 ### Phase 5: Software Inventory & Package Management
 
-1. **Inventory Collection**: The PMS backend (e.g. `apt`, `wpt`) queries the OS for all installed packages. The list is uploaded to `/api/v1/safe/computers/software/`.
-2. **Repository Configuration**: Fetches available repository lists from `/api/v1/safe/computers/repositories/`. The client imports GPG repository keys, cleans up cache files, and appends repository targets to the local PMS configuration.
-3. **Mandatory Packages**: Retrieves a mandatory package list from `/api/v1/safe/computers/packages/mandatory/`.
-4. **Transaction execution**: If `Auto_Update_Packages` is enabled (or forced), the PMS engine installs missing mandatory packages, updates outdated ones, and purges obsolete packages.
+1. **Snapshot Before Changes**: Queries the local PMS (`query_all()`) to capture the pre-sync installed package list.
+2. **Repository Configuration**: Fetches available repository lists from `/api/v1/safe/computers/repositories/`, imports GPG repository keys via a temporary `0600` file, cleans up cache files, and writes repository targets to the local PMS configuration.
+3. **Mandatory Packages & Upgrades**: Retrieves mandatory packages from `/api/v1/safe/computers/packages/mandatory/`, uninstalls obsolete packages, installs missing mandatory packages, and runs system upgrades if `Auto_Update_Packages` is enabled (or forced with `-f`).
+4. **Software Inventory & Diff Upload**: Computes the software history diff via `SoftwareService` and uploads the updated inventory to `/api/v1/safe/computers/software/`.
 
 ### Phase 6: Hardware Inventory
 
 1. Queries `/api/v1/safe/computers/hardware/required/` to determine if a full hardware scan is necessary (typically triggered periodically or when hardware changes).
-2. If required, collects detailed system architecture, CPU, memory, and PCI device details using `lshw` (Linux) or WMI (Windows) via `HardwareCollectorMixin`.
+2. If required, collects detailed system architecture, CPU, memory, and PCI device details using `lshw` (Linux) or WMI (Windows) via `HardwareService` (`services/hardware.py`).
 3. Post the gathered hardware JSON to `/api/v1/safe/computers/hardware/`.
 
 ### Phase 7: Logical Peripheral (Printer) Synchronization
@@ -161,5 +164,5 @@ Executes scripts located in `POST_SYNC_PATH` sequentially. Typically used by sys
 
 > [!CAUTION]
 >
-> - **Session Locking**: Synchronization requires exclusive control of package managers. A physical file lock on `migasfree.pid` is placed on startup. If another sync session is running, the client exits immediately with `EAGAIN` to prevent state corruption.
-> - **Graceful Termination**: Captures `SIGINT` and `SIGTERM` signals, closes open files, and deletes locks gracefully before exiting with `EINPROGRESS` (115).
+> - **Session Locking**: Synchronization requires exclusive control of package managers. An advisory kernel lock (`fcntl.flock` on Linux, `msvcrt.locking` on Windows) on `migasfree.pid` is acquired via `lock_file_context` on startup. If another sync session holds the lock, the client exits immediately with `EPERM` (1) to prevent state corruption.
+> - **Graceful Termination**: Captures `SIGINT`, `SIGTERM`, and `SIGQUIT` (on Linux), releases the kernel lock cleanly (keeping the lock file on disk to avoid TOCTOU races), and exits with `EINPROGRESS` (115).

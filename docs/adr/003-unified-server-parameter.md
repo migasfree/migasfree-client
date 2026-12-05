@@ -1,8 +1,11 @@
 # ADR-003: Unify Server Configuration into a Single Parameter
 
 **Date:** 2026-05-07
-**Status:** Accepted
+**Status:** Accepted (Amended — legacy INI migration layers removed)
 **Deciders:** Jose Antonio Chavarría
+
+> [!NOTE]
+> **Implementation update**: Because v5 had not yet been released, the temporary two-layer legacy `Protocol`/`Port` migration (`utils.migrate_legacy_server_config` and `_migrate_and_merge_legacy_config`) was later removed (commit `35ae1a8`), and configuration handling moved from `config.py` into `migasfree_client/command.py`. The unified `Server` parameter with `https://` default remains in effect.
 
 ---
 

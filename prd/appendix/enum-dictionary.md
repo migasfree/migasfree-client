@@ -9,13 +9,17 @@ This document aggregates system constants, CLI exit codes, and key configuration
 | Constant / Code | Numeric Value | Meaning | Description |
 | :--- | :--- | :--- | :--- |
 | `ALL_OK` | `0` | Success | Command completed successfully with no errors. |
-| `EPERM` | `1` | Operation not permitted | Critical permission or cryptographic validation failure (e.g., failed to fetch/verify keys). |
+| `EPERM` | `1` | Operation not permitted | Critical permission, cryptographic validation failure, or lock file busy (another instance running). |
 | `ENOENT` | `2` | No such file or directory | Missing necessary directories, config file, or script paths. |
-| `EACCES` | `13` | Permission denied | Local system file-write failures, or logging configuration issues. |
-| `EAGAIN` | `11` | Resource temporarily unavailable | Server saturation or lock file conflict; retry required. |
+| `EAGAIN` | `11` | Resource temporarily unavailable | Server saturation; retry required. |
+| `EACCES` | `13` | Permission denied | Non-root execution of privileged commands, local file-write failures, or logging issues. |
+| `ENOTDIR` | `20` | Not a directory | Target path expected to be a directory is not one. |
+| `EINVAL` | `22` | Invalid argument | Invalid configuration or CLI parameter value. |
 | `ENODATA` | `61` | No data available | Missing server metadata, invalid computer ID, or missing registration information. |
-| `EINPROGRESS` | `115` | Operation in progress | Interrupted by user signal (SIGINT, SIGTERM, SIGQUIT). Exit gracefully. |
 | `EPROTO` | `71` | Protocol error | Package Management System (PMS) transaction failed or returned an error status. |
+| `EBADMSG` | `74` | Bad message | Invalid/malformed cryptographic envelope (`safe=True`) or JSON response. |
+| `ECONNREFUSED` | `111` | Connection refused | Server refused connection. |
+| `EINPROGRESS` | `115` | Operation in progress | Interrupted by user signal (SIGINT, SIGTERM, SIGQUIT). Exit gracefully. |
 
 ---
 
@@ -27,13 +31,14 @@ Located at `/etc/migasfree.conf` on Linux and `%PROGRAMDATA%\migasfree-client\mi
 
 | Parameter Name | Data Type | Default Value | Description |
 | :--- | :--- | :--- | :--- |
-| `Server` | `String` | `localhost` | Full URL (scheme, host, port) of the Migasfree Server. |
+| `Server` | `String` | `https://localhost` | Full URL (scheme, host, port) of the Migasfree Server (defaults to `https://` when scheme omitted). |
 | `Project` | `String` | Automatically discovered | Name of the deployment project. Used for package channels. |
 | `Auto_Update_Packages` | `Boolean` | `True` | Determines whether the client automatically runs upgrades for mandatory packages. |
 | `Manage_Devices` | `Boolean` | `True` | If `True`, enables automatic CUPS/Windows printer installation and matching. |
 | `Upload_Hardware` | `Boolean` | `True` | Controls whether local hardware profiles are uploaded to the server inventory. |
 | `Computer_Name` | `String` | Hostname | Override name used to identify this computer on the server. |
 | `Debug` | `Boolean` | `False` | Toggles detailed debug logs in `/var/tmp/migasfree.log` or `%WINDIR%\temp\migasfree.log`. |
+| `Verify_Hostname` | `Boolean` | `True` | Controls TLS server hostname verification. |
 | `Proxy` | `String` | `None` | Network HTTP/HTTPS proxy to route API requests. |
 | `Package_Proxy_Cache` | `String` | `None` | Proxy caching server address for package file downloads. |
 
@@ -53,6 +58,7 @@ Located at `/etc/migasfree.conf` on Linux and `%PROGRAMDATA%\migasfree-client\mi
 ### Subcommand: `sync`
 
 - `--force-upgrade` / `-f`: Forces package updates. Sets `auto_update_packages` to true in memory.
+- `--json` / `-j`: Streams structured JSON output.
 - Mutually exclusive synchronization filters (Only one allowed):
   - `--devices` / `-dev`: Run ONLY device (printer) synchronization.
   - `--hardware` / `-hard`: Run ONLY hardware inventory collection and upload.

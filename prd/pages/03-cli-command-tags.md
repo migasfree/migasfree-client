@@ -34,7 +34,7 @@ migasfree tags [options]
 ### Get Assigned Tags (`-g` / `--get`)
 
 - **Trigger**: `migasfree tags -g`
-- **Network call**: `GET` to `/api/v1/safe/computers/tags/assigned/` passing computed computer ID.
+- **Network call**: `POST` to `/api/v1/safe/computers/tags/assigned/` passing computed computer ID.
 - **System behavior**: Downloads tags list and outputs them to `stdout` in formatted JSON.
 
 ### Set Tags (`-s` / `--set`)

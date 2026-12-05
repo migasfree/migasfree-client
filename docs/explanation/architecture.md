@@ -48,7 +48,8 @@ migasfree_client/
 ├── url_request.py       # HTTP transport with JWS/JWE + mTLS
 ├── secure.py            # Cryptographic operations (JWS/JWE)
 ├── mtls.py              # mTLS certificate management
-├── settings.py          # Configuration management
+├── network.py           # Network interface & IP/MAC discovery
+├── settings.py          # Configuration paths and runtime directories
 ├── winpwd.py            # Windows credential management
 ├── cli/                 # Modular CLI subcommands
 │   ├── apps.py          # apps & categories subcommands
@@ -56,7 +57,10 @@ migasfree_client/
 │   ├── conf.py          # conf subcommand
 │   ├── device.py        # devices subcommand
 │   ├── info.py          # info subcommand
+│   ├── keys.py          # remove-keys subcommand
 │   ├── label.py         # label subcommand (Rich Panel / JSON)
+│   ├── mtls.py          # import-mtls subcommand
+│   ├── network.py       # network subcommand
 │   ├── packages.py      # packages subcommand
 │   ├── register.py      # register subcommand
 │   ├── search.py        # search subcommand
@@ -64,18 +68,13 @@ migasfree_client/
 │   ├── tags.py          # tags subcommand (Rich interactive checklist)
 │   ├── traits.py        # traits subcommand
 │   ├── upload.py        # upload subcommand
-│   └── usercheck.py     # user-check subcommand
+│   ├── usercheck.py     # user-check subcommand
+│   └── version.py       # version subcommand
 ├── services/            # Pure domain services
 │   ├── evaluator.py     # CodeEvaluatorService (attributes, traits, faults)
 │   ├── hardware.py      # HardwareService (hardware inventory)
 │   ├── renderer.py      # ConsoleRenderer (Rich console formatting)
-│   └── software.py      # SoftwareService (package operations & history)
-├── mixins/              # Compatibility adapters delegating to services
-│   ├── config.py        # ConfigMixin
-│   ├── renderer.py      # RendererMixin
-│   ├── evaluator.py     # CodeEvaluatorMixin
-│   ├── hardware.py      # HardwareCollectorMixin
-│   └── software.py      # SoftwareManagerMixin
+│   └── software.py      # SoftwareService (software history & diff)
 ├── utils/               # Utility package
 │   ├── data.py          # Data conversion & serialization
 │   ├── fs.py            # Filesystem operations
@@ -108,14 +107,14 @@ graph TD
     URL --> SEC[secure.py<br/>JWS / JWE]
     URL --> SESSION[requests Session<br/>+ mTLS]
 
-    CMD --> SRV_HW[HardwareService]
-    CMD --> SRV_SW[SoftwareService]
-    CMD --> SRV_EV[CodeEvaluatorService]
     CMD --> SRV_RN[ConsoleRenderer]
-
-    SRV_SW --> PMS[Pms Factory<br/>pms/*.py]
-    CMD --> DEV[Devices Factory<br/>devices/*.py]
     CMD --> MTLS[mTLS<br/>mtls.py]
+    CMD --> PMS[Pms Factory<br/>pms/*.py]
+    CMD --> DEV[Devices Factory<br/>devices/*.py]
+
+    SUB --> SRV_HW[HardwareService]
+    SUB --> SRV_SW[SoftwareService]
+    SUB --> SRV_EV[CodeEvaluatorService]
 
     PMS --> APT[Apt]
     PMS --> DNF[Dnf]
@@ -252,17 +251,22 @@ graph TD
 The PMS (Package Management System) layer provides a unified interface across different Linux distributions and Windows:
 
 ```python
-class PMS:
+class Pms:
     """Abstract base class for package managers"""
-    
-    def install(packages: list) -> bool: ...
-    def remove(packages: list) -> bool: ...
-    def purge(packages: list) -> bool: ...
-    def upgrade_all() -> bool: ...
-    def search(pattern: str) -> list: ...
-    def create_repos(repos: dict) -> bool: ...
-    def clean_repos() -> bool: ...
-    def get_installed() -> list: ...
+
+    def install(self, package) -> bool: ...
+    def remove(self, package) -> bool: ...
+    def search(self, pattern) -> bool: ...
+    def update_silent(self) -> tuple: ...
+    def install_silent(self, package_set) -> tuple: ...
+    def remove_silent(self, package_set) -> tuple: ...
+    def is_installed(self, package) -> bool: ...
+    def clean_all(self) -> bool: ...
+    def query_all(self) -> list: ...
+    def create_repos(self, protocol, server, repositories) -> bool: ...
+    def import_server_key(self, file_key) -> bool: ...
+    def get_system_architecture(self) -> str: ...
+    def available_packages(self) -> list: ...
 ```
 
 ### Supported Package Managers
@@ -314,7 +318,7 @@ class PMS:
 │     └→ MIGASFREE_CLIENT_SERVER, etc.                            │
 │                                                                 │
 │  2. Command Line Arguments                                      │
-│     └→ --debug, --pms, etc.                                     │
+│     └→ --debug, --quiet, etc.                                   │
 │                                                                 │
 │  3. Configuration File                                          │
 │     └→ /etc/migasfree.conf                                      │

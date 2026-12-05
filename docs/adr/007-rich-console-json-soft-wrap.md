@@ -25,10 +25,10 @@ We will explicitly disable auto-wrapping when printing machine-readable data pay
 
 1. **Implementation**: Pass the `soft_wrap=True` keyword argument to all `self.console.print()` invocations that output JSON formatted strings.
 2. **Coverage**: Apply this systematically to:
-   - `info` command (`migasfree_client/info.py`) when the `--json` flag is provided.
-   - `label` command (`migasfree_client/label.py`) when the `--json` flag is provided.
-   - `tags` command (`migasfree_client/tags.py`) when querying tags.
-   - `sync/traits` commands (`migasfree_client/sync.py`) when exporting traits.
+   - `info` command (`migasfree_client/cli/info.py`) when the `--json` flag is provided.
+   - `label` command (`migasfree_client/cli/label.py`) when the `--json` flag is provided.
+   - `tags` command (`migasfree_client/cli/tags.py`) when querying tags.
+   - `sync`/`traits` commands (`migasfree_client/cli/sync.py`, `migasfree_client/cli/traits.py`) when exporting traits.
 3. **Preservation**: Normal, human-readable terminal commands and tables will continue to use standard auto-wrapping for optimal CLI visual layout.
 
 ## Consequences

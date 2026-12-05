@@ -35,7 +35,7 @@ Connection error: [Errno 111] Connection refused
 | ------------------------ | --------------------------------------- |
 | Server address incorrect | Check `Server` in `/etc/migasfree.conf` |
 | Server is down           | Contact your administrator              |
-| Wrong port               | Check `Port` setting or use default     |
+| Wrong port               | Check the port in `Server` (`host:port`) or use default |
 | Firewall blocking        | Ensure port 80/443 is open              |
 
 **Diagnosis:**
@@ -294,12 +294,14 @@ Another instance of migasfree is running: 12345
 
 2. **If the process is stuck:**
 
+   Locking uses advisory kernel locks (`fcntl.flock` on Linux, `msvcrt.locking` on Windows) on `/run/migasfree-client/migasfree.pid` (for root on Linux) or `/tmp/migasfree-client-<uid>/migasfree.pid`. The kernel releases the lock automatically if the process dies, so a leftover PID file does not block new runs. If the process is truly hung, terminate it:
+
    ```bash
    # Check if process exists
    ps -p 12345
-   
-   # If not running, remove lock file
-   sudo rm /var/tmp/migasfree.pid
+
+   # Terminate stuck process if necessary (the kernel will release the lock)
+   sudo kill 12345
    ```
 
 #### "Server is saturated"
@@ -307,7 +309,7 @@ Another instance of migasfree is running: 12345
 **Symptoms:**
 
 ```text
-Server is saturated. Please try again later. (Retry after 30 seconds)
+Server is saturated. Synchronization will be queued and performed via migasfree-agent service.
 ```
 
 **Cause:** Too many computers syncing simultaneously. The server returns HTTP 429

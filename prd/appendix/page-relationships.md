@@ -14,7 +14,7 @@ graph TD
     Init --> ReadConf[Load Configuration File]
     ReadConf --> CheckPrivs{Is User Root/Admin?}
     
-    CheckPrivs -- No --> FailPrivs[Exit with EPERM]
+    CheckPrivs -- No --> FailPrivs[Exit with EACCES]
     CheckPrivs -- Yes --> CheckKeys{Do Project Keys Exist?}
     
     CheckKeys -- No --> AutoReg[Initiate Auto-Registration]
@@ -49,7 +49,7 @@ CLI commands do not run in a continuous UI state machine but share persistent fi
 | Origin Command | Destination Command | Shared Resource | Shared State / Description |
 | :--- | :--- | :--- | :--- |
 | `register` | `sync` | Cryptographic Keys & Certificates | `register` downloads the asymmetric keys (`server.pub` and `<project>.pri`) and mTLS certificate. Without these, `sync` cannot run and exits with `EPERM`. |
-| `sync` | `traits` | `computer_traits.json` | `sync` downloads and updates the global traits profile, caching it locally in JSON format. `traits` reads this cache to display current configuration values. |
-| `sync` | Event Hooks | `events.json` & `.env` | `sync` calculates a diff between historical and newly retrieved traits. It writes this difference into `.env` and `.json` in the `events.d` folder and invokes local event scripts. |
+| `sync` | `traits` | `computer_traits.json` | Both `sync` and `traits` fetch fresh traits from the server and persist the latest snapshot in `computer_traits.json` (used by `sync` to compute trait diffs for event hooks). |
+| `sync` | Event Hooks | `.json` & `.env` | `sync` calculates a diff between historical and newly retrieved traits. It writes this difference into `.env` (with `shlex.quote`-escaped values) and `.json` in the `events.d` folder and invokes local event scripts. |
 | `conf` | All Commands | `migasfree.conf` | Modifying settings (such as proxy, cache, or update flags) via the `conf` command immediately alters the communication and package updates of subsequent runs of `sync`, `register`, or `upload`. |
-| `sync` | `info` | Computer ID Cache | `sync` automatically requests and caches the server-assigned internal integer ID. `info` retrieves this cached ID directly to display metadata without making redundant network queries. |
+| `register` | `info` | Keys & Server Identity | `info` uses the registered keys and mTLS certificates to query `get_computer_id()` and `get_info()` from the server on each invocation (`_computer_id` is held in memory per run). |

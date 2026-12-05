@@ -272,11 +272,11 @@ Default project for package uploads.
 Project = Ubuntu-22.04
 ```
 
-| Property    | Value                          |
-| ----------- | ------------------------------ |
-| Type        | String                         |
-| Default     | Value from `[client]` section  |
-| Environment | `MIGASFREE_PACKAGER_PROJECT`   |
+| Property    | Value                                         |
+| ----------- | --------------------------------------------- |
+| Type        | String                                        |
+| Default     | `None` (prompted interactively during upload) |
+| Environment | `MIGASFREE_PACKAGER_PROJECT`                  |
 
 ---
 
@@ -288,11 +288,11 @@ Default store for package uploads.
 Store = production
 ```
 
-| Property    | Value                        |
-| ----------- | ---------------------------- |
-| Type        | String                       |
-| Default     | `org`                        |
-| Environment | `MIGASFREE_PACKAGER_STORE`   |
+| Property    | Value                                         |
+| ----------- | --------------------------------------------- |
+| Type        | String                                        |
+| Default     | `None` (prompted interactively during upload) |
+| Environment | `MIGASFREE_PACKAGER_STORE`                    |
 
 ---
 
@@ -344,6 +344,7 @@ Boolean options accept the following values:
 | `Yes`, `yes`, `YES`      | `No`, `no`, `NO`            |
 | `On`, `on`, `ON`         | `Off`, `off`, `OFF`         |
 | `1`                      | `0`                         |
+| `Y`, `y`                 | `N`, `n`                    |
 
 ## Permissions
 

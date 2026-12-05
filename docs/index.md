@@ -63,14 +63,12 @@ This documentation follows the [Diátaxis framework](https://diataxis.fr/):
 *Learning-oriented* - Step-by-step guides for beginners
 
 - [Your First Synchronization](tutorials/first-sync.md)
-- [Setting Up mTLS Security](tutorials/setup-mtls.md)
 
 ### 🔧 [How-To Guides](how-to/)
 
 *Task-oriented* - Solve specific problems
 
 - [Troubleshooting Common Issues](how-to/troubleshooting.md)
-- [Configure Proxy Settings](how-to/proxy-setup.md)
 - [Automate Synchronization](how-to/automation.md)
 
 ### 📖 [Reference](reference/)

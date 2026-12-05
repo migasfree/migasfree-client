@@ -23,16 +23,19 @@ migasfree register [options]
 | Parameter | Type | Required | Default | Description |
 | :--- | :--- | :--- | :--- | :--- |
 | `-u`, `--user` | `String` | No | `None` | Username authorized to register new machines in the targeted Migasfree project. |
+| `-p`, `--password` | `String` | No | `None` | Password for the registration user (prompted interactively if omitted). |
+| `-y`, `--assume-yes` | `Flag` | No | `False` | Skip interactive configuration confirmation prompt. |
 
 ### Import mTLS Certificates
 
 ```bash
-migasfree import-mtls <cert_file_path>
+migasfree import-mtls <cert_file_path> [options]
 ```
 
 | Parameter | Type | Required | Default | Description |
 | :--- | :--- | :--- | :--- | :--- |
-| `cert_file_path` | `String` | Yes | `None` | Tar archive (.tar) containing ready-made client certificate and private keys. |
+| `cert_file_path` | `String` | Yes | `None` | Tar archive (`.tar`, `.tar.gz`) containing a PKCS#12 (`.p12`) client certificate bundle. |
+| `-s`, `--server` | `String` | No | Configured server | Target server URL or hostname to associate the imported certificate with. |
 
 ### Remove Local Keys
 
@@ -89,8 +92,8 @@ graph TD
 
 For networks where auto-registration is disabled for security reasons, administrators can manually configure system certificates using `import-mtls`.
 
-- **Input format**: Takes an uncompressed or compressed `.tar` file containing pre-generated client certificate (`cert.pem`) and private key.
-- **Action**: Extracts archive content safely, validates file integrity, and moves certificates to `MTLS_PATH` while applying strict read-only permissions (`0600` on Linux) to secure the private key.
+- **Input format**: Takes an uncompressed or compressed `.tar` archive containing a PKCS#12 (`.p12`) client certificate bundle.
+- **Action**: Validates archive entries (rejecting symlinks, hardlinks, device nodes, and path-traversal attempts), extracts only the regular `.p12` member, converts it to `cert.pem` and `key.pem` under `MTLS_PATH`, and enforces strict `0600` permissions on the private key.
 
 ---
 
@@ -98,5 +101,5 @@ For networks where auto-registration is disabled for security reasons, administr
 
 If a machine is retired, reassigned, or compromised, administrators can revoke its identity using `remove-keys`.
 
-- **Scope**: Deletes the entire `/var/migasfree-client/keys/` (Linux) or `%PROGRAMDATA%\migasfree-client\keys\` (Windows) directory.
+- **Scope**: By default deletes only the active server's keys directory (`/var/migasfree-client/keys/<server>/` on Linux or `%PROGRAMDATA%\migasfree-client\keys\<server>\` on Windows); passing `-a` / `--all` removes keys for all configured servers.
 - **Outcome**: The machine loses its administrative signature and certificate. Subsequent synchronization attempts will fail immediately with `EPERM` until a fresh `register` is executed.

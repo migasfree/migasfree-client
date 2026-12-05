@@ -38,7 +38,7 @@ The project is organized into functional modules:
 
 - **`migasfree_client`**: Main logic, base command orchestration, and CLI entry point.
 - **`migasfree_client.cli`**: Modular CLI subcommand implementations (`sync`, `register`, `tags`, `apps`, etc.).
-- **`migasfree_client.services`**: Pure service layer (`HardwareService`, `SoftwareService`, `EvaluatorService`, `ConsoleRenderer`).
+- **`migasfree_client.services`**: Pure service layer (`HardwareService`, `SoftwareService`, `CodeEvaluatorService`, `ConsoleRenderer`).
 - **`migasfree_client.api`**: Decoupled HTTP API client (`MigasApiClient`).
 - **`migasfree_client.devices`**: Hardware detection and peripheral management (printers).
 - **`migasfree_client.pms`**: Package Management Systems abstraction (APT, DNF, WPT, etc.).
@@ -63,4 +63,4 @@ This project is supported by specialized AI Skills in `.agent/skills`. **ALWAYS*
 4. **PMS Safety**: Package management operations can be destructive. Always ensure safety checks are in place.
 5. **Security First**: All communication with the server should be signed/encrypted as per protocol.
 6. **Platform Detection Best Practices**: Always use the direct built-in platform detection helpers in `migasfree_client.utils` (`is_windows()`, `is_linux()`) instead of raw `sys.platform` or negations.
-7. **Version Updates**: When changing the project version, make sure to also update the version in `metadata.json` accordingly.
+7. **Version Updates**: When changing the project version, make sure to also update the version in `packaging/wpt/pms/metadata.json` accordingly.

@@ -80,7 +80,7 @@ graph TD
 | `remove-keys` | Revoke all local project keys and certificates. | **Root / Administrator** | [CLI Reference](../docs/reference/cli.md#remove-keys) |
 
 > [!NOTE]
-> **Privilege Requirements:** In Migasfree v5, all subcommands that require communication with the server (such as `apps`, `traits`, and `label`) must be executed with root privileges. This is because the underlying HTTP layer uses mTLS certificates (`cert.pem`, `key.pem`) and payload signatures (`migasfree-client.pri`) that are strictly protected with `0600` permissions. The only subcommand that operates securely without `sudo` is `search`, as it only queries the local package manager.
+> **Privilege Requirements:** In Migasfree v5, all subcommands that require communication with the server (such as `apps`, `traits`, and `label`) must be executed with root privileges. This is because the underlying HTTP layer uses mTLS certificates (`cert.pem`, `key.pem`) and payload signatures (`<project>.pri`) that are strictly protected with `0600` permissions. Local-only commands (`search`, `packages`, `version`, `network`, `user-check`, `eval`, and read-only `conf`) operate without `sudo`.
 
 ---
 

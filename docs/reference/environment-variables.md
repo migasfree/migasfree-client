@@ -42,13 +42,13 @@ These variables override the corresponding settings in `migasfree.conf`:
 
 ```bash
 # Override server for a single command
-MIGASFREE_CLIENT_SERVER=test-server.local sudo migasfree sync
+sudo MIGASFREE_CLIENT_SERVER=test-server.local migasfree sync
 
 # Non-standard port
-MIGASFREE_CLIENT_SERVER=https://test-server.local:8443 sudo migasfree sync
+sudo MIGASFREE_CLIENT_SERVER=https://test-server.local:8443 migasfree sync
 
 # Enable debug mode temporarily
-MIGASFREE_CLIENT_DEBUG=True sudo migasfree sync
+sudo MIGASFREE_CLIENT_DEBUG=True migasfree sync
 ```
 
 ### Docker/Container Usage
@@ -137,7 +137,7 @@ To see which environment variables are being used:
 MIGASFREE_CLIENT_DEBUG=True migasfree sync 2>&1 | head -50
 
 # The log will show:
-# 2026-04-10T09:33:24+0200 - INFO - command - _show_config_options - Config client: {'server': 'example.com', ...}
+# 2026-04-10T09:33:24+0200 - DEBUG - command - __init__ - Config client: {'server': 'example.com', ...}
 ```
 
 ## Security Considerations

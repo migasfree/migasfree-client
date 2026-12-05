@@ -202,15 +202,12 @@ migasfree label
 Example output:
 
 ```text
-┌────────────────────────────────────────────────────────────────┐
-│                         MIGASFREE                               │
-├────────────────────────────────────────────────────────────────┤
-│  UUID:     550e8400-e29b-41d4-a716-446655440000                │
-│  Computer: mycomputer                                          │
-│  IP:       192.168.1.100                                       │
-│  Server:   migasfree.example.com                               │
-│  Project:  Ubuntu-22.04                                        │
-└────────────────────────────────────────────────────────────────┘
+╭──────────────────── MIGASFREE LABEL ─────────────────────╮
+│ PROJECT/LABEL: mycomputer (Ubuntu-22.04)                 │
+│ UUID:          550e8400-e29b-41d4-a716-446655440000      │
+│ SERVER:        https://migasfree.example.com             │
+│ HELPDESK:      support@example.com                       │
+╰──────────────────────────────────────────────────────────╯
 ```
 
 ## Common First-Sync Issues
@@ -251,7 +248,7 @@ Ask your administrator which projects exist on the server.
 
 Now that your first sync works:
 
-- **Learn about mTLS**: [Setting Up mTLS Security](setup-mtls.md)
+- **Learn about mTLS**: [Security Model & mTLS](../explanation/security.md)
 - **Automate syncs**: [How to Automate Synchronization](../how-to/automation.md)
 - **Troubleshoot issues**: [Troubleshooting Guide](../how-to/troubleshooting.md)
 

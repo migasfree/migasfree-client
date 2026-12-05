@@ -42,9 +42,9 @@ Ensure all tests pass and test coverage remains above the mandatory 60% threshol
 
 ### Shared Fixtures (`tests/conftest.py`)
 
-- `isolated_environment`: Ensures test execution runs in an isolated temporary root, avoiding unintended modifications to `/etc` or `/var`.
+- **Module-level isolation**: Redirects `settings` paths (`CONF_FILE`, `KEYS_PATH`, `TMP_PATH`, etc.) to a temporary directory on import so tests never modify `/etc`, `/run`, or `/var`.
+- `tmp_dir`: Per-test temporary directory cleaned up automatically after each test.
 - `private_key_path` & `public_key_path`: Ephemeral RSA keypairs generated on-the-fly with `jwcrypto.jwk` for testing JWS signatures and JWE payloads.
-- `mock_server`: Configured URL request and network mock fixtures for deterministic offline execution.
 
 ## Code Style and Quality
 

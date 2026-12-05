@@ -51,5 +51,5 @@ The synchronization process is the core workflow of the migasfree-client. It all
 
 ## References
 
-- Implementation: `migasfree-client/sync.py`
+- Implementation: `migasfree_client/cli/sync.py`
 - Configuration: `/etc/migasfree.conf`

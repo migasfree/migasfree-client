@@ -17,7 +17,7 @@ This caused several issues:
 
 We introduce a dedicated API client abstraction: `migasfree_client.api.MigasApiClient`.
 
-1. **Dedicated API Client**: `MigasApiClient` encapsulates all client-to-server HTTP interactions, translating domain actions (such as `get_attributes()`, `get_tags_available()`, `set_tags()`, `upload_software()`, `upload_hardware()`) into typed API calls.
+1. **Dedicated API Client**: `MigasApiClient` encapsulates all client-to-server HTTP interactions, translating domain actions (such as `get_assigned_attributes()`, `get_available_tags()`, `upload_tags()`, `upload_software()`, `upload_hardware()`) into typed API calls.
 2. **Transportation Delegation**: `MigasApiClient` wraps `UrlRequest`, preserving mTLS and JWS/JWE cryptographic integrity while decoupling commands from raw transport.
 3. **Command Integration**: `MigasFreeCommand` instantiates and exposes `self.api = MigasApiClient(...)`, making endpoint interaction uniform across all subcommands.
 4. **Compatibility**: Subcommand methods access `self.api.<method>()` instead of making ad-hoc HTTP calls.

@@ -95,9 +95,9 @@ The `migasfree` command provides several subcommands:
 | `migasfree sync -att`            | Upload attributes information                   |
 | `migasfree sync -fau`            | Upload faults information                       |
 | `migasfree search PATTERN`       | Search package in repositories                  |
-| `migasfree install PACKAGE`      | Install package                                 |
-| `migasfree purge PACKAGE`        | Purge (completely remove) package               |
-| `migasfree traits [PREFIX]`      | Get computer traits at server                   |
+| `migasfree install PACKAGE...`   | Install one or more packages                    |
+| `migasfree purge PACKAGE...`     | Purge (completely remove) one or more packages  |
+| `migasfree traits [PREFIX [KEY]]`| Get computer traits at server                   |
 | `migasfree attributes [OPTIONS]` | Get assigned organizational attributes          |
 | `migasfree label [OPTIONS]`      | Show computer identification label              |
 | `migasfree version`              | Show version info                               |

@@ -2,7 +2,10 @@
 
 ## Status
 
-Accepted
+Accepted (Amended — `mixins/` compatibility layer removed)
+
+> [!NOTE]
+> **Implementation update**: Following the V2/V3 audits, the temporary `migasfree_client/mixins/` compatibility layer was removed completely. `MigasFreeCommand` exposes `self.renderer` (`ConsoleRenderer`), while `MigasFreeSync` composes `hardware_service`, `software_service`, and `evaluator_service` directly. `SoftwareService` focuses on software inventory history, diff computation, and upload (`MigasFreeSync` invokes `self.pms.*` directly for repository/package operations).
 
 ## Context
 

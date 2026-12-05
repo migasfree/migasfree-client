@@ -8,7 +8,7 @@
 
 ## 1. Overview
 
-The `apps` subcommand allows administrators and automated tools to query the migasfree backend catalog for applications available for the current registered computer. It leverages the secure mTLS \`/safe/\` namespace using JWE encrypted payloads to avoid unauthorized catalog enumeration.
+The `apps` subcommand allows administrators and automated tools to query the migasfree backend catalog for applications available for the current registered computer. It leverages the secure mTLS `/safe/` namespace using JWE encrypted payloads to avoid unauthorized catalog enumeration.
 
 ---
 

@@ -62,7 +62,7 @@ migasfree version
 Expected output:
 
 ```text
-migasfree client version: 5.0.x
+migasfree version: 5.0
 ```
 
 ## Configuration
@@ -88,11 +88,8 @@ notepad $env:PROGRAMDATA\migasfree-client\migasfree.conf
 
 ```ini
 [client]
-# Your migasfree server address (required)
+# Your migasfree server address (required; defaults to https:// if no scheme is given)
 Server = migasfree.example.com
-
-# Protocol: http or https (default: http)
-Protocol = https
 
 # Project name (optional - auto-detected from OS)
 # Project = Ubuntu-22.04
@@ -103,7 +100,6 @@ Protocol = https
 ```ini
 [client]
 Server = migasfree.example.com
-Protocol = https
 ```
 
 ## Registration
@@ -190,12 +186,11 @@ Now that you have migasfree-client running, you can:
 ### Learn More
 
 - 📚 [Tutorial: Your First Synchronization](tutorials/first-sync.md)
-- 🔐 [Tutorial: Setting Up mTLS Security](tutorials/setup-mtls.md)
+- 🔐 [Security Model & mTLS](explanation/security.md)
 
 ### Common Tasks
 
 - 🔧 [How to troubleshoot sync issues](how-to/troubleshooting.md)
-- 🔧 [How to configure proxy settings](how-to/proxy-setup.md)
 - 🔧 [How to automate synchronization](how-to/automation.md)
 
 ### Reference

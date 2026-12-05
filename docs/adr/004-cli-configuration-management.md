@@ -26,7 +26,7 @@ Invoking `migasfree conf` without parameters outputs all active configuration op
 * **`(FILE)`**: The parameter is defined in the local configuration file.
 * **`(DEFAULT)`**: The parameter is not explicitly defined, falling back to the client's internal default.
 
-This logic is cleanly integrated into `RendererMixin._show_config_options()`.
+This logic is cleanly integrated into `MigasFreeCommand._show_config_options()` (delegating to `ConsoleRenderer.show_config_options()`; originally implemented in `RendererMixin` prior to ADR-011).
 
 ### 2. Intelligent, Non-Destructive Update (Writing)
 

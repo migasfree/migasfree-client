@@ -6,7 +6,7 @@ Accepted
 
 ## Context
 
-The `migasfree-client` evaluates dynamic Python traits and faults supplied by the server via the `CodeEvaluatorMixin._eval_code` helper. On Windows platforms, `migasfree-client` is packaged and distributed as a standalone frozen executable (`migasfree.exe`) using `cx_Freeze`. In this environment:
+The `migasfree-client` evaluates dynamic Python traits and faults supplied by the server via `CodeEvaluatorService.eval_code` (originally `CodeEvaluatorMixin._eval_code`). On Windows platforms, `migasfree-client` is packaged and distributed as a standalone frozen executable (`migasfree.exe`) using `cx_Freeze`. In this environment:
 
 1. `sys.executable` points to the `migasfree.exe` binary rather than a standard `python.exe` interpreter.
 2. There is no guarantee that a system-wide Python interpreter is installed on the host workstation.
@@ -20,7 +20,7 @@ We will introduce a dedicated internal subcommand `eval` to `migasfree-client` a
 1. **Subcommand Registration**: Add an internal `eval` subcommand (`migasfree eval <file>`) to the CLI entrypoint (`migasfree_client/__main__.py`).
 2. **Script Runner**: Implement the subcommand using the standard library `runpy.run_path` function to evaluate arbitrary scripts inside the client's built-in Python environment.
 3. **Clean Environment Isolation**: Override `sys.argv` to contain only the script file path `[args.file]` immediately before execution, protecting the script from getting confused by CLI arguments.
-4. **Frozen Application Detection**: In the evaluator mixin (`migasfree_client/mixins/evaluator.py`), inspect the `getattr(sys, 'frozen', False)` flag on Windows:
+4. **Frozen Application Detection**: In the evaluator service (`migasfree_client/services/evaluator.py`, originally `migasfree_client/mixins/evaluator.py`), inspect the `getattr(sys, 'frozen', False)` flag on Windows:
    - **If frozen (`True`)**: Spawns the subprocess as `[sys.executable, 'eval', filename]`.
    - **If unfrozen (`False`)**: Spawns the subprocess as `[sys.executable, filename]` (utilizing the executing `python.exe` interpreter).
 5. **Linux Isolation**: Keep the existing path for Linux, invoking the script through the standard `python3` command.

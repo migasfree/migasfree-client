@@ -31,8 +31,10 @@ If no options are passed, `migasfree conf` outputs the entire active configurati
 | `-u`, `--upload-hardware` | `true`, `false` | `Upload_Hardware` | Toggles detailed hardware inventory collection. |
 | `-c`, `--computer-name` | `String` or `""` | `Computer_Name` | Overrides local hostname reporting. Pass `""` to reset to system hostname. |
 | `--debug-mode` | `true`, `false` | `Debug` | Toggles verbose debugging in log files. |
+| `--verify-hostname` | `true`, `false` | `Verify_Hostname` | Enables or disables TLS server hostname verification. |
 | `-x`, `--proxy` | `String` or `""` | `Proxy` | Configures HTTP/HTTPS network proxy. Pass `""` to disable. |
 | `-k`, `--package-proxy-cache` | `String` or `""` | `Package_Proxy_Cache` | Configures proxy cache address for package downloads. Pass `""` to disable. |
+| `-j`, `--json` | `Flag` | _(read-only)_ | Outputs active configuration values as structured JSON. |
 
 ---
 
@@ -44,7 +46,7 @@ Certain optional parameters can be **reset to their default value** by passing a
 
 | Parameter | Default when reset |
 | :--- | :--- |
-| `--computer-name` | System hostname (`socket.getfqdn()`) |
+| `--computer-name` | System hostname (`platform.node()` via `utils.get_hostname()`) |
 | `--proxy` | No proxy (direct connection) |
 | `--package-proxy-cache` | No proxy cache |
 
@@ -68,10 +70,9 @@ Project = myproject
 
 ---
 
-## 4. Business Rules & Configuration Migration
+## 4. Business Rules & Unified Server Format
 
-> [!WARNING]
+> [!NOTE]
 >
-> - **Legacy Settings Migration**: The client contains double-layer backwards compatibility for legacy configurations.
->   - **Layer 1 (On-disk Migration)**: When parsing configurations, the client automatically translates legacy settings (e.g. `Protocol` and `Port` keys) on disk into a unified `Server = <protocol>://<host>:<port>` parameter, rewriting the configuration file safely.
->   - **Layer 2 (In-memory Merge)**: If the configuration file is read-only, legacy settings are merged in memory, printing warning messages to instruct administrators to update parameters to the modern unified format.
+> - **Unified `Server` Parameter**: `Protocol` and `Port` are no longer separate parameters (see ADR-003). `Server` accepts `host`, `host:port`, or a full `http(s)://host[:port]` URL, defaulting to `https://` when the scheme is omitted.
+> - **Root Requirement on Writes**: Inspecting configuration (`migasfree conf` / `migasfree conf --json`) works without elevated privileges; modifying settings requires `root` / Administrator privileges.

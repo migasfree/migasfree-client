@@ -75,13 +75,16 @@ sequenceDiagram
     C->>S: POST /api/v1/safe/computers/<br/>(uuid + name + ip + credentials)
     S-->>C: Computer ID
 
-    C->>S: GET /api/v1/public/ca-certificate/<br/>(simple HTTP)
+    C->>S: GET /manager/v1/public/ca<br/>(bootstrap CA download)
     S-->>C: CA certificate
 
-    C->>S: POST /api/v1/public/mtls/enroll/<br/>(uuid + project + signed request)
+    C->>S: POST /manager/v1/public/mtls/computer-tokens<br/>(admin credentials + computer UUID)
+    S-->>C: One-time enrollment token
+
+    C->>S: POST /manager/v1/public/mtls/computer-certificates<br/>(enrollment token + CSR/UUID)
     S-->>C: PKCS#12 archive (encrypted)
 
-    C->>C: Extract P12 → cert + key
+    C->>C: Extract P12 → cert.pem + key.pem
     C->>C: Switch to HTTPS + mTLS
 ```
 
@@ -102,10 +105,7 @@ Administrators provide certificates as a tar archive:
 sudo migasfree import-mtls /path/to/certs.tar
 ```
 
-The archive can contain:
-
-- PEM files: `cert.pem`, `key.pem`, `ca.pem`
-- PKCS#12: `.p12` or `.pfx` file
+The archive must contain a PKCS#12 (`.p12`) certificate bundle. The importer rejects symlinks, hardlinks, device nodes, and path-traversal entries before extracting only the regular `.p12` file and converting it to `cert.pem` and `key.pem` (`0600`).
 
 ### Key Security
 
@@ -125,22 +125,23 @@ Because the mTLS private key and JWS signing keys are strictly locked down to `r
 
 This includes structurally "read-only" commands such as `migasfree apps` and `migasfree traits`. If a standard user attempts to execute them, the internal HTTP client will be unable to read the certificates and the execution will safely abort with an `EPERM` error, protecting against identity spoofing.
 
-## Message Signing (JWS)
+## Message Signing (JWS) & Encryption (JWE)
 
-All API requests are signed using JSON Web Signature (JWS).
+All authenticated (`safe=True`) API requests and responses are both signed with JSON Web Signature (JWS) and encrypted with JSON Web Encryption (JWE) via `secure.wrap()` / `secure.unwrap()`.
 
 ### Purpose
 
 - **Integrity**: Detect message tampering
 - **Authentication**: Verify message origin
-- **Non-repudiation**: Prove who sent the message
+- **Confidentiality**: Protect payloads in transit with asymmetric key exchange + symmetric content encryption
+- **Fail-Closed Verification**: `UrlRequest._evaluate_response()` rejects any `safe=True` response missing the signed/encrypted `msg` envelope with `errno.EBADMSG`, and `secure.unwrap()` verifies that the cryptographically signed `jws_token` payload matches `jwt['data']` before returning it.
 
 ### Key Pairs
 
 ```text
 /var/migasfree-client/keys/server.example.com/
-├── server.pub      # Server's public key (verifies server responses)
-└── MyProject.pri   # Project's private key (signs client requests)
+├── server.pub      # Server's public key (verifies server responses & encrypts requests)
+└── MyProject.pri   # Project's private key (signs client requests & decrypts responses)
 ```
 
 ### Flow
@@ -149,35 +150,27 @@ All API requests are signed using JSON Web Signature (JWS).
 
 ```text
 1. Client creates JSON payload
-2. Signs with project private key
-3. Sends signed JWS token to server
-4. Server verifies signature with project public key
+2. Signs payload with project private key (JWS, RS256)
+3. Encrypts claims + JWS token with server public key (JWE, RSA-OAEP-256 + A256CBC-HS512)
+4. Sends wrapped envelope to server
+5. Server decrypts with server private key and verifies JWS with project public key
 ```
 
 **Response (Server → Client):**
 
 ```text
 1. Server creates JSON response
-2. Signs with server private key
-3. Sends signed JWS token to client
-4. Client verifies signature with server public key
+2. Signs with server private key (JWS, RS256) and encrypts with project public key (JWE)
+3. Sends wrapped envelope to client
+4. Client decrypts with project private key, verifies JWS with server public key, and checks payload parity
 ```
-
-## Message Encryption (JWE)
-
-Sensitive data is encrypted using JSON Web Encryption (JWE).
-
-### When Used
-
-- User passwords during registration
-- Sensitive attribute values
-- Certificate data
 
 ### Algorithms
 
 | Purpose            | Algorithm     |
 | ------------------ | ------------- |
-| Key Exchange       | RSA-OAEP      |
+| Signature (JWS)    | RS256         |
+| Key Exchange (JWE) | RSA-OAEP-256  |
 | Content Encryption | A256CBC-HS512 |
 
 ## Code Execution Security
@@ -194,16 +187,13 @@ This means:
 - Server security is critical
 - Network security prevents MITM attacks
 
-### Input Sanitization
+### Input Sanitization & Runtime Isolation
 
-The client sanitizes certain inputs:
+The client hardens filesystem and shell boundaries:
 
-```python
-# Path traversal prevention
-def sanitize_path(path):
-    """Prevent directory traversal attacks"""
-    return os.path.abspath(path).startswith(allowed_base)
-```
+- **Path sanitization** (`utils/data.py:sanitize_path`): strips `..` traversal segments, normalizes path separators, removes leading slashes, replaces Windows-illegal characters, and returns a safe relative path string.
+- **Runtime temporary directory** (`settings.py`): on Linux when running as `root` (and `/run` exists), `TMP_PATH` is isolated under `/run/migasfree-client` with `0700` permissions. Temporary GPG keys and upload header files use `tempfile.NamedTemporaryFile` (`0600`) with guaranteed cleanup.
+- **Event environment files** (`cli/sync.py:to_env`): validates trait keys against `^[A-Za-z_][A-Za-z0-9_]*$` and quotes all values with `shlex.quote()` before writing `events.d/.env`.
 
 ## Best Practices
 
@@ -240,7 +230,7 @@ Key areas to review:
 | mTLS        | `mtls.py`         | Certificate handling       |
 | Crypto      | `secure.py`       | Algorithm selection        |
 | HTTP        | `url_request.py`  | Certificate validation     |
-| Code exec   | `sync.py`         | `_eval_code` function      |
+| Code exec   | `services/evaluator.py` | `CodeEvaluatorService.eval_code` |
 | Permissions | Various           | File permission handling   |
 
 ## Known Considerations
