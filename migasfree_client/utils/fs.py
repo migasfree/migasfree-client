@@ -191,7 +191,10 @@ def get_available_classes(base_class, ns_pkg, subfolder, initial_classes=None):
         for class_name, class_ in inspect.getmembers(module, inspect.isclass):
             if issubclass(class_, base_class) and class_ != base_class:
                 try:
-                    ret.append((class_()._name, class_name))
+                    plugin_name = getattr(class_, 'name', None)
+                    if not plugin_name:
+                        plugin_name = getattr(class_(), '_name', class_name)
+                    ret.append((plugin_name, class_name))
                 except Exception as e:
                     logger.error('Error processing %s class: %s', class_name, e)
 

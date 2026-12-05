@@ -55,26 +55,6 @@ class SoftwareService:
 
         return history
 
-    def create_repositories(self, protocol, server, repositories):
-        """Configure repositories via PMS."""
-        return self.pms.create_repos(protocol, server, repositories)
-
-    def clean_pms_cache(self):
-        """Clean package management system cache."""
-        return self.pms.clean_all()
-
-    def uninstall_packages(self, packages):
-        """Uninstall specified packages silently."""
-        return self.pms.remove_silent(packages)
-
-    def install_mandatory_packages(self, packages):
-        """Install mandatory packages silently."""
-        return self.pms.install_silent(packages)
-
-    def update_packages(self):
-        """Update system packages silently."""
-        return self.pms.update_silent()
-
     def compute_diff(self, before, history):
         """Query current packages, update history with diff, and return (after, history, has_diff)."""
         after = self.pms.query_all()

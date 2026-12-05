@@ -267,36 +267,6 @@ class MigasFreeCommand:
 
         return protocol, host, port
 
-    @staticmethod
-    def _migrate_and_merge_legacy_config(raw_server, config_client):
-        """Handle legacy Protocol and Port settings (Layer 1 and Layer 2)."""
-        # Layer 1: attempt to migrate the config file on disk (requires write access).
-        migrated = utils.migrate_legacy_server_config(settings.CONF_FILE)
-        if migrated:
-            # File was rewritten; re-read the updated server value.
-            raw_server = migrated
-
-        # Layer 2: merge legacy Protocol/Port in-memory for env vars or
-        # config files that could not be rewritten (e.g., read-only).
-        legacy_protocol = os.environ.get('MIGASFREE_CLIENT_PROTOCOL') or config_client.get('protocol')
-        legacy_port = os.environ.get('MIGASFREE_CLIENT_PORT') or config_client.get('port')
-        if legacy_protocol or legacy_port:
-            deprecated = [k for k, v in (('Protocol', legacy_protocol), ('Port', legacy_port)) if v]
-            logger.warning(
-                'Deprecated config key(s) detected: %s. '
-                'Merge them into "Server = <url>" and remove the obsolete keys from %s.',
-                ', '.join(deprecated),
-                settings.CONF_FILE,
-            )
-            if '://' not in raw_server and legacy_protocol:
-                raw_server = f'{legacy_protocol}://{raw_server}'
-            if legacy_port:
-                host_part = raw_server.split('://', 1)[-1]
-                if f':{legacy_port}' not in host_part:
-                    raw_server = f'{raw_server}:{legacy_port}'
-
-        return raw_server
-
     def __init__(self):
         configure_logging()
         _config_client = utils.get_config(settings.CONF_FILE, 'client')
@@ -311,8 +281,6 @@ class MigasFreeCommand:
         self.migas_computer_name = os.environ.get('MIGASFREE_CLIENT_COMPUTER_NAME', utils.get_mfc_computer_name())
 
         _raw_server = os.environ.get('MIGASFREE_CLIENT_SERVER', _config_client.get('server', 'localhost'))
-
-        _raw_server = self._migrate_and_merge_legacy_config(_raw_server, _config_client)
 
         self.migas_protocol, self.migas_server, self.migas_port = self._parse_server(_raw_server)
 
@@ -514,9 +482,9 @@ class MigasFreeCommand:
         self._init_url_base()
         logger.info('mTLS enabled, protocol: https')
 
-    def _fetch_mtls_from_server(self):
-        """Attempt to fetch mTLS certificates from server."""
-        logger.info('No mTLS credentials found, attempting to fetch from server...')
+    def _fetch_mtls_from_server(self, verbose=False):
+        """Attempt to fetch mTLS (and CA) certificates from server."""
+        logger.info('Attempting to fetch mTLS credentials from server...')
 
         url_request = UrlRequest(
             debug=self._debug,
@@ -535,9 +503,16 @@ class MigasFreeCommand:
 
         if result['success']:
             self._mtls_cert, self._mtls_key, self._ca_cert = mtls.get_mtls_credentials(self.migas_server)
-            self._enable_mtls()
-            logger.info('mTLS credentials installed successfully')
-        elif not result.get('not_available'):
+            if verbose:
+                self.operation_ok(_('mTLS certificates downloaded'))
+            else:
+                self._enable_mtls()
+                logger.info('mTLS credentials installed successfully')
+        elif result.get('not_available'):
+            logger.info('mTLS endpoint not available')
+        elif verbose:
+            self.operation_failed(_('Failed to download mTLS certificates: %s') % result['message'])
+        else:
             logger.warning('Failed to fetch mTLS credentials: %s', result['message'])
 
     def _init_url_request(self):
@@ -566,43 +541,8 @@ class MigasFreeCommand:
         )
 
     def _fetch_mtls_certificates(self):
-        """Fetch mTLS and CA certificates from server."""
-        # Download CA certificate
-        ca_result = mtls.download_ca_certificate(self._url_base, self.migas_server)
-        if ca_result['success']:
-            self._ca_cert = ca_result['ca_file']
-            if ca_result.get('updated'):
-                self.operation_ok(_('CA certificate downloaded'))
-            else:
-                self.operation_ok(_('CA certificate is up to date'))
-        elif ca_result.get('not_available'):
-            logger.info('CA certificate endpoint not available')
-        else:
-            self.operation_failed(_('Failed to download CA certificate: %s') % ca_result['message'])
-
-        # Download mTLS certificates
-        url_request = UrlRequest(
-            debug=self._debug,
-            proxy=self.migas_proxy,
-            cert=self.migas_ssl_cert,
-            verify_hostname=getattr(self, 'migas_verify_hostname', True),
-        )
-
-        result = mtls.fetch_and_install_mtls_certificate(
-            url_request=url_request,
-            server=self.migas_server,
-            server_url=self._url_base,
-            uuid=utils.get_hardware_uuid(),
-            project_name=self.migas_project,
-        )
-
-        if result['success']:
-            self._mtls_cert, self._mtls_key, self._ca_cert = mtls.get_mtls_credentials(self.migas_server)
-            self.operation_ok(_('mTLS certificates downloaded'))
-        elif result.get('not_available'):
-            logger.info('mTLS endpoint not available')
-        else:
-            self.operation_failed(_('Failed to download mTLS certificates: %s') % result['message'])
+        """Fetch mTLS and CA certificates from server with CLI status feedback."""
+        self._fetch_mtls_from_server(verbose=True)
 
     def _init_command(self):
         self._ssl_cert()

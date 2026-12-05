@@ -230,11 +230,7 @@ class MigasFreeSync(MigasFreeCommand):
             server = f'{self.migas_package_proxy_cache}/{server}'
 
         self.show_stage(_('Creating repositories...'), stage='repositories')
-        ret = self.software_service.create_repositories(
-            protocol=self.migas_protocol,
-            server=server,
-            repositories=repos,
-        )
+        ret = self.pms.create_repos(self.migas_protocol, server, repos)
         if ret:
             self.operation_ok()
         else:
@@ -248,7 +244,7 @@ class MigasFreeSync(MigasFreeCommand):
         self._check_pms()
 
         self.show_stage(_('Getting repositories metadata...'), stage='metadata')
-        ret = self.software_service.clean_pms_cache()
+        ret = self.pms.clean_all()
         if ret:
             self.operation_ok()
         else:
@@ -260,7 +256,7 @@ class MigasFreeSync(MigasFreeCommand):
         self._check_pms()
 
         self.show_stage(_('Uninstalling packages...'), stage='uninstall')
-        ret, error = self.software_service.uninstall_packages(packages)
+        ret, error = self.pms.remove_silent(packages)
         if ret:
             self.operation_ok()
         else:
@@ -273,7 +269,7 @@ class MigasFreeSync(MigasFreeCommand):
         self._check_pms()
 
         self.show_stage(_('Installing mandatory packages...'), stage='install')
-        ret, error = self.software_service.install_mandatory_packages(packages)
+        ret, error = self.pms.install_silent(packages)
         if ret:
             self.operation_ok()
         else:
@@ -286,7 +282,7 @@ class MigasFreeSync(MigasFreeCommand):
         self._check_pms()
 
         self.show_stage(_('Updating packages...'), stage='update')
-        ret, error = self.software_service.update_packages()
+        ret, error = self.pms.update_silent()
         if ret:
             self.operation_ok()
         else:
@@ -600,61 +596,38 @@ class MigasFreeSync(MigasFreeCommand):
             self.end_of_transmission()
             self.show_stage(_('Completed operations'), stage='finish')
 
-    def cmd_attributes(self):
+    def _run_sync_step(self, label, action):
         self.show_stage(_('Connecting to migasfree server...'), stage='connection')
         self.operation_ok()
         self.upload_old_errors()
-        with self._sync_execution_context(_('Attributes')):
-            self.upload_attributes()
+        with self._sync_execution_context(label):
+            action()
             self.upload_execution_errors()
             self.end_of_transmission()
             self.show_stage(_('Completed operations'), stage='finish')
+
+    def cmd_attributes(self):
+        self._run_sync_step(_('Attributes'), self.upload_attributes)
 
     def cmd_faults(self):
-        self.show_stage(_('Connecting to migasfree server...'), stage='connection')
-        self.operation_ok()
-        self.upload_old_errors()
-        with self._sync_execution_context(_('Faults')):
-            self.upload_faults()
-            self.upload_execution_errors()
-            self.end_of_transmission()
-            self.show_stage(_('Completed operations'), stage='finish')
+        self._run_sync_step(_('Faults'), self.upload_faults)
 
     def cmd_devices(self):
-        self.show_stage(_('Connecting to migasfree server...'), stage='connection')
-        self.operation_ok()
-        self.upload_old_errors()
-        with self._sync_execution_context(_('Devices')):
-            self.sync_logical_devices()
-            self.upload_execution_errors()
-            self.end_of_transmission()
-            self.show_stage(_('Completed operations'), stage='finish')
+        self._run_sync_step(_('Devices'), self.sync_logical_devices)
 
     def cmd_hardware(self):
-        self.show_stage(_('Connecting to migasfree server...'), stage='connection')
-        self.operation_ok()
-        self.upload_old_errors()
-        with self._sync_execution_context(_('Hardware')):
-            self.update_hardware_inventory()
-            self.upload_execution_errors()
-            self.end_of_transmission()
-            self.show_stage(_('Completed operations'), stage='finish')
+        self._run_sync_step(_('Hardware'), self.update_hardware_inventory)
 
     def cmd_software(self):
         if self.pms:
-            self.show_stage(_('Connecting to migasfree server...'), stage='connection')
-            self.operation_ok()
-            self.upload_old_errors()
-            with self._sync_execution_context(_('Software')):
+
+            def _sync_software():
                 software_before = self.pms.query_all()
                 logger.debug('Actual software: %s', software_before)
-
                 software_history = self.software_history(software_before)
                 self.upload_software(software_before, software_history)
 
-                self.upload_execution_errors()
-                self.end_of_transmission()
-                self.show_stage(_('Completed operations'), stage='finish')
+            self._run_sync_step(_('Software'), _sync_software)
 
     def _traits(self, show=True):
         traits = self.get_traits()
