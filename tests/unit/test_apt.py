@@ -48,6 +48,38 @@ class TestApt(unittest.TestCase):
         )
 
     @patch('migasfree_client.pms.apt.execute')
+    def test_install_multiple_packages(self, mock_execute):
+        mock_execute.return_value = (0, '', '')
+        self.assertTrue(self.apt.install(['vim', 'curl']))
+        mock_execute.assert_called_with(
+            [
+                'env',
+                'DEBIAN_FRONTEND=noninteractive',
+                '/usr/bin/apt-get',
+                'install',
+                '-o',
+                'APT::Get::Purge=true',
+                'vim',
+                'curl',
+            ]
+        )
+
+    @patch('migasfree_client.pms.apt.execute')
+    def test_remove_multiple_packages(self, mock_execute):
+        mock_execute.return_value = (0, '', '')
+        self.assertTrue(self.apt.remove(['vim', 'curl']))
+        mock_execute.assert_called_with(
+            [
+                'env',
+                'DEBIAN_FRONTEND=noninteractive',
+                '/usr/bin/apt-get',
+                'purge',
+                'vim',
+                'curl',
+            ]
+        )
+
+    @patch('migasfree_client.pms.apt.execute')
     def test_install_with_whitespace(self, mock_execute):
         mock_execute.return_value = (0, '', '')
         self.assertTrue(self.apt.install('  package  '))

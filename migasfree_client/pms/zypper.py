@@ -44,7 +44,7 @@ class Zypper(Yum):
         bool install(string package)
         """
 
-        cmd = [self._pms, 'install', '--no-force-resolution', package.strip()]
+        cmd = [self._pms, 'install', '--no-force-resolution', *self._normalize_packages(package)]
         logger.debug(' '.join(cmd))
 
         return execute(cmd)[0] == ALL_OK

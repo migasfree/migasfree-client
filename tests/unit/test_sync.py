@@ -404,6 +404,22 @@ class TestMigasFreeSync(unittest.TestCase):
         self.assertIs(self.sync.software_service.api, new_api)
         self.assertIs(self.sync.hardware_service.api, new_api)
 
+    def test_handle_install_and_purge_pass_package_list(self):
+        """Test _handle_install_command and _handle_purge_command pass package lists directly"""
+        install_args = MagicMock(pkg_install=['vim', 'curl'])
+        purge_args = MagicMock(pkg_purge=['vim', 'curl'])
+
+        with patch('migasfree_client.cli.sync.lock_file_context'), patch.object(
+            self.sync, '_check_user_is_root'
+        ), patch.object(self.sync, 'cmd_install_package') as mock_install, patch.object(
+            self.sync, 'cmd_remove_package'
+        ) as mock_remove:
+            self.sync._handle_install_command(install_args)
+            self.sync._handle_purge_command(purge_args)
+
+        mock_install.assert_called_once_with(['vim', 'curl'])
+        mock_remove.assert_called_once_with(['vim', 'curl'])
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -773,7 +773,8 @@ class MigasFreeSync(MigasFreeCommand):
         software_before = self.pms.query_all()
         software_history = self.software_history(software_before)
 
-        self._show_message(_('Installing package: %s') % pkg)
+        pkg_label = ' '.join(pkg) if isinstance(pkg, (list, tuple)) else pkg
+        self._show_message(_('Installing package: %s') % pkg_label)
         with self._sync_execution_context(_('Package installation')):
             ret = self.pms.install(pkg)
             self.upload_software(software_before, software_history)
@@ -788,7 +789,8 @@ class MigasFreeSync(MigasFreeCommand):
         software_before = self.pms.query_all()
         software_history = self.software_history(software_before)
 
-        self._show_message(_('Removing package: %s') % pkg)
+        pkg_label = ' '.join(pkg) if isinstance(pkg, (list, tuple)) else pkg
+        self._show_message(_('Removing package: %s') % pkg_label)
         with self._sync_execution_context(_('Package removal')):
             ret = self.pms.remove(pkg)
             self.upload_software(software_before, software_history)
@@ -989,12 +991,12 @@ class MigasFreeSync(MigasFreeCommand):
     def _handle_install_command(self, args):
         self._check_user_is_root()
         with lock_file_context(self.CMD, self.LOCK_FILE):
-            self.cmd_install_package(' '.join(args.pkg_install))
+            self.cmd_install_package(args.pkg_install)
 
     def _handle_purge_command(self, args):
         self._check_user_is_root()
         with lock_file_context(self.CMD, self.LOCK_FILE):
-            self.cmd_remove_package(' '.join(args.pkg_purge))
+            self.cmd_remove_package(args.pkg_purge)
 
     def run(self, args=None):
         super().run(args)

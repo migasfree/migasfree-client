@@ -75,7 +75,7 @@ class Apt(Pms):
         bool install(string package)
         """
 
-        cmd = [*self._pms, 'install', '-o', 'APT::Get::Purge=true', package.strip()]
+        cmd = [*self._pms, 'install', '-o', 'APT::Get::Purge=true', *self._normalize_packages(package)]
         logger.debug(' '.join(cmd))
 
         return execute(cmd)[0] == ALL_OK
@@ -86,7 +86,7 @@ class Apt(Pms):
         bool remove(string package)
         """
 
-        cmd = [*self._pms, 'purge', package.strip()]
+        cmd = [*self._pms, 'purge', *self._normalize_packages(package)]
         logger.debug(' '.join(cmd))
 
         return execute(cmd)[0] == ALL_OK

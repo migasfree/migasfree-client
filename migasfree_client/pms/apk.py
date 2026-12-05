@@ -48,7 +48,7 @@ class Apk(Pms):
         bool install(string package)
         """
 
-        cmd = [self._pms, 'add', package.strip()]
+        cmd = [self._pms, 'add', *self._normalize_packages(package)]
         logger.debug(' '.join(cmd))
 
         return execute(cmd)[0] == ALL_OK
@@ -59,7 +59,7 @@ class Apk(Pms):
         bool remove(string package)
         """
 
-        cmd = [self._pms, 'del', package.strip()]
+        cmd = [self._pms, 'del', *self._normalize_packages(package)]
         logger.debug(' '.join(cmd))
 
         return execute(cmd)[0] == ALL_OK

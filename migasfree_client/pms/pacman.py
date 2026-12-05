@@ -54,7 +54,7 @@ class Pacman(Pms):
         bool install(string package)
         """
 
-        cmd = [*self._pms, '--sync', '--needed', package.strip()]
+        cmd = [*self._pms, '--sync', '--needed', *self._normalize_packages(package)]
         logger.debug(' '.join(cmd))
 
         return execute(cmd)[0] == ALL_OK
@@ -65,7 +65,7 @@ class Pacman(Pms):
         bool remove(string package)
         """
 
-        cmd = [*self._pms, '--remove', '--recursive', package.strip()]
+        cmd = [*self._pms, '--remove', '--recursive', *self._normalize_packages(package)]
         logger.debug(' '.join(cmd))
 
         return execute(cmd)[0] == ALL_OK

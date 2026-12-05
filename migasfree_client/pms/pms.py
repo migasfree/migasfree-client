@@ -72,6 +72,16 @@ class Pms:
 
         return self._name
 
+    @staticmethod
+    def _normalize_packages(package):
+        """Normalize a package string or sequence into a list of individual package arguments."""
+        if isinstance(package, (list, tuple)):
+            tokens = []
+            for item in package:
+                tokens.extend(str(item).split())
+            return tokens
+        return str(package).split()
+
     def install(self, package):
         """
         bool install(string package)
