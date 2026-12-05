@@ -80,13 +80,13 @@ def sign(claims, priv_key):
 
 def verify(jwt, pub_key):
     """
-    dict verify(string jwt, string pub_key)
+    bytes verify(string jwt, string pub_key)
     """
     pub_jwk = load_jwk(pub_key)
 
     jws_token = jws.JWS()
     jws_token.deserialize(jwt)
-    jws_token.verify(pub_jwk)
+    jws_token.verify(pub_jwk, alg=ALG_SIGN)
 
     return jws_token.payload
 
@@ -114,11 +114,35 @@ def decrypt(jwt, priv_key):
     """
     priv_jwk = load_jwk(priv_key)
 
-    jwe_token = jwe.JWE()
+    jwe_token = jwe.JWE(algs=[ALG_ENC, ENC_CONTENT])
     jwe_token.deserialize(jwt, key=priv_jwk)
     payload = jwe_token.payload
 
     return payload.decode('utf-8') if isinstance(payload, bytes) else str(payload)
+
+
+_NO_JSON = object()
+
+
+def _verify_payload_matches(jws_payload, claimed_data):
+    """Ensure the cryptographically verified JWS payload matches jwt['data']."""
+    if isinstance(jws_payload, bytes):
+        payload_bytes = jws_payload
+        payload_str = jws_payload.decode('utf-8')
+    else:
+        payload_str = str(jws_payload)
+        payload_bytes = payload_str.encode('utf-8')
+
+    try:
+        parsed = json.loads(payload_str)
+    except ValueError:
+        parsed = _NO_JSON
+
+    if parsed is not _NO_JSON and parsed == claimed_data:
+        return True
+
+    # sign() uses str(claims) for non-dict payloads (e.g., list, str)
+    return not isinstance(claimed_data, dict) and payload_bytes == str(claimed_data).encode('utf-8')
 
 
 def wrap(data, sign_key, encrypt_key):
@@ -157,6 +181,14 @@ def unwrap(data, decrypt_key, verify_key):
         raise InvalidSignatureError(gettext('Invalid Signature')) from e
 
     if not jws_token:
+        raise InvalidSignatureError(gettext('Invalid Signature'))
+
+    try:
+        matched = _verify_payload_matches(jws_token, jwt['data'])
+    except ValueError as e:
+        raise InvalidSignatureError(gettext('Invalid Signature')) from e
+
+    if not matched:
         raise InvalidSignatureError(gettext('Invalid Signature'))
 
     return jwt['data']

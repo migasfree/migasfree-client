@@ -231,6 +231,44 @@ class TestWrapAndUnwrap:
 
         assert unwrapped == complex_data
 
+    def test_wrap_unwrap_list_and_string_payloads(self, private_key_path, public_key_path):
+        """Test wrap/unwrap roundtrip for non-dict payloads (list and string)"""
+        list_data = [{'prefix': 'MODEL', 'code': 'echo ThinkPad'}]
+        wrapped_list = secure.wrap(list_data, private_key_path, public_key_path)
+        assert secure.unwrap(wrapped_list, private_key_path, public_key_path) == list_data
+
+        str_data = 'plain status message'
+        wrapped_str = secure.wrap(str_data, private_key_path, public_key_path)
+        assert secure.unwrap(wrapped_str, private_key_path, public_key_path) == str_data
+
+    def test_unwrap_mismatched_dict_payload_raises(self, private_key_path, public_key_path):
+        """Test unwrap rejects valid JWS paired with a different jwt['data'] dict"""
+        benign_sign = secure.sign({'status': 'ok'}, private_key_path)
+        tampered_claims = {'data': {'install': ['malware']}, 'sign': benign_sign}
+        encrypted = secure.encrypt(tampered_claims, public_key_path)
+
+        with pytest.raises(secure.InvalidSignatureError):
+            secure.unwrap(encrypted, private_key_path, public_key_path)
+
+    def test_unwrap_mismatched_list_payload_raises(self, private_key_path, public_key_path):
+        """Test unwrap rejects valid JWS paired with a different jwt['data'] list"""
+        benign_sign = secure.sign([{'prefix': 'BENIGN'}], private_key_path)
+        tampered_claims = {'data': [{'prefix': 'EVIL', 'code': 'rm -rf /'}], 'sign': benign_sign}
+        encrypted = secure.encrypt(tampered_claims, public_key_path)
+
+        with pytest.raises(secure.InvalidSignatureError):
+            secure.unwrap(encrypted, private_key_path, public_key_path)
+
+    def test_verify_rejects_disallowed_algorithm(self, private_key_path, public_key_path):
+        """Test verify rejects JWS tokens signed with non-RS256 algorithms"""
+        priv_jwk = secure.load_jwk(private_key_path)
+        token = jws.JWS(b'{"ok": true}')
+        token.add_signature(priv_jwk, header=json.dumps({'alg': 'RS384', 'kid': priv_jwk.thumbprint()}))
+        serialized = token.serialize()
+
+        with pytest.raises(jws.InvalidJWSSignature):
+            secure.verify(serialized, public_key_path)
+
 
 class TestEdgeCases:
     """Tests for edge cases and error handling"""
