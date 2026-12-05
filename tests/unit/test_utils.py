@@ -418,8 +418,9 @@ class TestExecuteFunction:
         # Simulate stdout returning 2 lines and then EOF
         mock_process.stdout = io.BytesIO(b'Line 1\nLine 2\n')
 
+        mock_process.stderr = None
         with patch('migasfree_client.utils.process.is_windows', return_value=True):
-            result = _stream_output_nonblocking(mock_process)
+            result, _err = _stream_output_nonblocking(mock_process)
 
         assert 'Line 1\n' in result
         assert 'Line 2\n' in result
@@ -1159,3 +1160,12 @@ def test_timeout_execute_large_output_no_deadlock():
     assert ret == 0
     assert len(out.strip()) == 131072
     assert err == ''
+
+
+def test_execute_verbose_large_stderr_no_deadlock():
+    """Test execute(interactive=False, verbose=True) drains >128KB stderr without deadlocking"""
+    cmd = [sys.executable, '-c', 'import sys; sys.stderr.write("e" * 131072); print("ok")']
+    ret, out, err = utils.execute(cmd, verbose=True, interactive=False)
+    assert ret == 0
+    assert 'ok' in out
+    assert len(err) == 131072

@@ -20,6 +20,8 @@ import gettext
 import json
 import logging
 import os
+import re
+import shlex
 import signal
 import sys
 from collections import defaultdict
@@ -716,20 +718,27 @@ class MigasFreeSync(MigasFreeCommand):
 
             return dict(ret)
 
+        valid_env_key = re.compile(r'^[A-Za-z_][A-Za-z0-9_]*$')
+
         def to_env(content, prefix):
             ret = ''
-            for key in content:
-                if len(content[key]) == 1:
-                    value = utils.escape_quotes(content[key][0])
-                    ret += f'{prefix}{key}="{value}"\n'
+            for key, values in content.items():
+                if not valid_env_key.match(str(key)):
+                    logger.warning('Skipping invalid trait env key: %s', key)
+                    continue
+                if len(values) == 1:
+                    ret += f'{prefix}{key}={shlex.quote(str(values[0]))}\n'
                 else:
-                    value = ' '.join([f'"{utils.escape_quotes(item)}"' for item in content[key]])
+                    value = ' '.join(shlex.quote(str(item)) for item in values)
                     ret += f'{prefix}{key}=({value})\n'
 
             return ret
 
         # read traits
-        content = json.loads(utils.read_file(settings.TRAITS_FILE))
+        try:
+            content = json.loads(utils.read_file(settings.TRAITS_FILE))
+        except (OSError, ValueError):
+            return
         before = content.get('before', [])
         after = content.get('after', [])
 
@@ -757,10 +766,11 @@ class MigasFreeSync(MigasFreeCommand):
         )
 
         # calculate diff
+        all_keys = sorted(set(before_prefix_value.keys()) | set(after_prefix_value.keys()))
         diff = [
             (key, {'before': before_prefix_value.get(key), 'after': after_prefix_value.get(key)})
-            for key in before_prefix_value
-            if key not in after_prefix_value or before_prefix_value[key] != after_prefix_value[key]
+            for key in all_keys
+            if before_prefix_value.get(key) != after_prefix_value.get(key)
         ]
         if not diff:
             return

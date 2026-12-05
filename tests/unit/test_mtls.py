@@ -137,13 +137,49 @@ class TestMtls(unittest.TestCase):
         # Mock tar content
         mock_p12 = MagicMock()
         mock_p12.name = 'cert.p12'
-        mock_tar.return_value.__enter__.return_value.getmembers.return_value = [mock_p12]
+        mock_p12.issym.return_value = False
+        mock_p12.islnk.return_value = False
+        mock_p12.isdev.return_value = False
+        mock_p12.isfile.return_value = True
+        mock_tar_obj = mock_tar.return_value.__enter__.return_value
+        mock_tar_obj.getmembers.return_value = [mock_p12]
+        mock_tar_obj.extractfile.return_value.read.return_value = b'fake-p12'
 
-        with patch('os.listdir', return_value=['cert.p12']):
-            result = mtls.import_mtls_certificate('cert.tar', self.server)
+        result = mtls.import_mtls_certificate('cert.tar', self.server)
 
         self.assertTrue(result['success'])
         self.assertIn('imported successfully', result['message'])
+
+    @patch('migasfree_client.mtls.get_mtls_path', return_value='/tmp/mtls')
+    @patch('migasfree_client.mtls.get_mtls_cert_file', return_value='/tmp/mtls/cert.pem')
+    @patch('migasfree_client.mtls.get_mtls_key_file', return_value='/tmp/mtls/key.pem')
+    @patch('os.path.isfile', return_value=True)
+    @patch('os.makedirs')
+    @patch('tarfile.open')
+    def test_import_mtls_certificate_rejects_symlink_and_traversal(
+        self, mock_tar, mock_makedirs, mock_isfile, mock_key_file, mock_cert_file, mock_path
+    ):
+        # Case 1: Symlink member is rejected
+        mock_sym = MagicMock()
+        mock_sym.name = 'evil.p12'
+        mock_sym.issym.return_value = True
+        mock_sym.islnk.return_value = False
+        mock_sym.isdev.return_value = False
+        mock_tar.return_value.__enter__.return_value.getmembers.return_value = [mock_sym]
+
+        res_sym = mtls.import_mtls_certificate('cert.tar', self.server)
+        self.assertFalse(res_sym['success'])
+
+        # Case 2: Path traversal member is rejected
+        mock_trav = MagicMock()
+        mock_trav.name = '../escape/evil.p12'
+        mock_trav.issym.return_value = False
+        mock_trav.islnk.return_value = False
+        mock_trav.isdev.return_value = False
+        mock_tar.return_value.__enter__.return_value.getmembers.return_value = [mock_trav]
+
+        res_trav = mtls.import_mtls_certificate('cert.tar', self.server)
+        self.assertFalse(res_trav['success'])
 
     @patch('os.path.isfile')
     @patch('migasfree_client.mtls.get_mtls_cert_file', return_value='cert.pem')

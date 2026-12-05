@@ -420,6 +420,33 @@ class TestMigasFreeSync(unittest.TestCase):
         mock_install.assert_called_once_with(['vim', 'curl'])
         mock_remove.assert_called_once_with(['vim', 'curl'])
 
+    def test_events_quotes_shell_metacharacters_and_detects_new_traits(self):
+        """Test _events uses shlex.quote for .env and triggers on newly added traits"""
+        traits_payload = json.dumps(
+            {
+                'before': [],
+                'after': [{'prefix': 'SSID', 'value': '$(whoami)`id`'}],
+            }
+        )
+        written = {}
+
+        def fake_write(path, content, **kwargs):
+            written[path] = content
+            return True
+
+        with patch('migasfree_client.utils.read_file', return_value=traits_payload), patch(
+            'os.path.isdir', return_value=True
+        ), patch('migasfree_client.utils.write_file', side_effect=fake_write), patch.object(
+            self.sync, '_run_events'
+        ) as mock_run_events:
+            self.sync._events()
+
+        from migasfree_client import settings
+
+        env_content = written[settings.EVENTS_ENV_FILE]
+        self.assertIn("TRAIT_SSID='$(whoami)`id`'\n", env_content)
+        mock_run_events.assert_called_once_with([('SSID', {'before': None, 'after': ['$(whoami)`id`']})])
+
 
 if __name__ == '__main__':
     unittest.main()

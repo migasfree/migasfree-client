@@ -125,24 +125,31 @@ def import_mtls_certificate(cert_tar_file, server, password=None):
                 def is_within_directory(directory, target):
                     abs_directory = os.path.abspath(directory)
                     abs_target = os.path.abspath(target)
-                    prefix = os.path.commonprefix([abs_directory, abs_target])
-                    return prefix == abs_directory
+                    try:
+                        return os.path.commonpath([abs_directory, abs_target]) == abs_directory
+                    except ValueError:
+                        return False
 
+                p12_member = None
                 for member in tar.getmembers():
+                    if member.issym() or member.islnk() or member.isdev():
+                        return {'success': False, 'message': _('Unsafe link or device entry in tar file')}
                     member_path = os.path.join(temp_dir, member.name)
                     if not is_within_directory(temp_dir, member_path):
                         return {'success': False, 'message': _('Possible path traversal attack in tar file')}
+                    if p12_member is None and member.isfile() and member.name.endswith('.p12'):
+                        p12_member = member
 
-                tar.extractall(path=temp_dir)
-
-                p12_file = None
-                for file in os.listdir(temp_dir):
-                    if file.endswith('.p12'):
-                        p12_file = os.path.join(temp_dir, file)
-                        break
-
-                if not p12_file:
+                if p12_member is None:
                     return {'success': False, 'message': _('No .p12 file found in tar archive')}
+
+                extracted = tar.extractfile(p12_member)
+                if extracted is None:
+                    return {'success': False, 'message': _('No .p12 file found in tar archive')}
+
+                p12_file = os.path.join(temp_dir, os.path.basename(p12_member.name))
+                with open(p12_file, 'wb') as f_out:
+                    f_out.write(extracted.read())
 
                 logger.info('Found p12 file: %s', p12_file)
 

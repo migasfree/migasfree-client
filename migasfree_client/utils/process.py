@@ -78,40 +78,57 @@ def _emit_output_chunk(chunk):
 
 
 def _stream_output_nonblocking(process):
-    """Stream process output in real time.
+    """Stream process stdout in real time while draining stderr to avoid pipe deadlocks.
 
-    On Linux, uses non-blocking I/O with fcntl and select.
-    On Windows, uses a background reader thread with a thread-safe queue to avoid spinloops.
+    On Linux, uses non-blocking I/O with fcntl and select over both stdout and stderr.
+    On Windows, uses background reader threads with thread-safe queues to avoid spinloops.
 
     Returns:
-        Collected output as string
+        Tuple of (stdout_str, stderr_str)
     """
     output_buffer = ''
+    error_buffer = ''
 
     if is_windows():
         import queue
         import threading
 
         line_queue = queue.Queue()
+        stderr_chunks = []
 
-        def _reader():
+        def _reader(stream, is_err=False):
             try:
-                for line in iter(process.stdout.readline, b''):
-                    line_queue.put(line)
+                for line in iter(stream.readline, b''):
+                    if is_err:
+                        stderr_chunks.append(line)
+                    else:
+                        line_queue.put(line)
             except (OSError, ValueError):
                 pass
             finally:
-                line_queue.put(None)
+                if not is_err:
+                    line_queue.put(None)
 
-        reader_thread = threading.Thread(target=_reader)
-        reader_thread.daemon = True
-        reader_thread.start()
+        threads = []
+        if process.stdout is not None:
+            t_out = threading.Thread(target=_reader, args=(process.stdout, False))
+            t_out.daemon = True
+            t_out.start()
+            threads.append(t_out)
+        else:
+            line_queue.put(None)
+
+        if process.stderr is not None:
+            t_err = threading.Thread(target=_reader, args=(process.stderr, True))
+            t_err.daemon = True
+            t_err.start()
+            threads.append(t_err)
 
         while True:
             try:
                 line_bytes = line_queue.get(timeout=0.1)
             except queue.Empty:
-                if process.poll() is not None and not reader_thread.is_alive() and line_queue.empty():
+                if process.poll() is not None and all(not t.is_alive() for t in threads) and line_queue.empty():
                     break
                 continue
 
@@ -123,40 +140,52 @@ def _stream_output_nonblocking(process):
                 _emit_output_chunk(chunk)
                 output_buffer = f'{output_buffer}{chunk}'
 
-        reader_thread.join(timeout=1.0)
+        for t in threads:
+            t.join(timeout=1.0)
+        error_buffer = _bytes_to_str(b''.join(stderr_chunks))
     else:
         import fcntl
 
-        fcntl.fcntl(
-            process.stdout.fileno(),
-            fcntl.F_SETFL,
-            fcntl.fcntl(process.stdout.fileno(), fcntl.F_GETFL) | os.O_NONBLOCK,
-        )
+        stdout_fd = process.stdout.fileno() if process.stdout is not None else None
+        stderr_fd = process.stderr.fileno() if process.stderr is not None else None
+        fds = [fd for fd in (stdout_fd, stderr_fd) if fd is not None]
 
-        while process.poll() is None:
+        for fd in fds:
+            fcntl.fcntl(fd, fcntl.F_SETFL, fcntl.fcntl(fd, fcntl.F_GETFL) | os.O_NONBLOCK)
+
+        while fds:
             try:
-                readx = select.select([process.stdout.fileno()], [], [])[0]
+                readx, _, _ = select.select(fds, [], [], 0.1)
             except OSError:
-                readx = None
+                break
 
-            if readx:
-                chunk = process.stdout.read()
-                chunk = _bytes_to_str(chunk)
-                if chunk:
-                    _emit_output_chunk(chunk)
-                    output_buffer = f'{output_buffer}{chunk}'
+            if not readx:
+                if process.poll() is not None:
+                    break
+                continue
 
-        # Drain any remaining bytes in the buffer
-        try:
-            chunk = process.stdout.read()
-            chunk = _bytes_to_str(chunk)
-            if chunk:
-                _emit_output_chunk(chunk)
-                output_buffer = f'{output_buffer}{chunk}'
-        except OSError:
-            pass
+            for fd in readx:
+                try:
+                    raw = os.read(fd, 4096)
+                except BlockingIOError:
+                    continue
+                except OSError:
+                    fds.remove(fd)
+                    continue
 
-    return output_buffer
+                if not raw:
+                    fds.remove(fd)
+                    continue
+
+                chunk = _bytes_to_str(raw)
+                if fd == stdout_fd:
+                    if chunk:
+                        _emit_output_chunk(chunk)
+                        output_buffer = f'{output_buffer}{chunk}'
+                else:
+                    error_buffer = f'{error_buffer}{chunk}'
+
+    return output_buffer, error_buffer
 
 
 def execute(cmd, verbose=False, interactive=True, input_data=None, **kwargs):
@@ -176,18 +205,23 @@ def execute(cmd, verbose=False, interactive=True, input_data=None, **kwargs):
 
     process = _create_subprocess(cmd, capture_output=not interactive, input_data=input_data, **kwargs)
     output_buffer = ''
-
-    if not interactive and verbose:
-        output_buffer = _stream_output_nonblocking(process)
+    error_buffer = ''
 
     if input_data and isinstance(input_data, str):
         input_data = input_data.encode('utf-8')
 
+    if not interactive and verbose:
+        if input_data is not None and process.stdin is not None:
+            with contextlib.suppress(OSError):
+                process.stdin.write(input_data)
+                process.stdin.close()
+            input_data = None
+        output_buffer, error_buffer = _stream_output_nonblocking(process)
+
     output, error = process.communicate(input=input_data)
 
     output = output_buffer if not interactive and output_buffer else _bytes_to_str(output)
-
-    error = _bytes_to_str(error)
+    error = error_buffer if not interactive and error_buffer else _bytes_to_str(error)
 
     return process.returncode, output, error
 
