@@ -35,6 +35,7 @@ class MigasFreeLabel(MigasFreeCommand):
     def __init__(self):
         super().__init__()
 
+    @require_sign_keys
     @require_computer_id
     def get_label(self):
         logger.debug('Getting label')
@@ -60,7 +61,6 @@ class MigasFreeLabel(MigasFreeCommand):
             )
         )
 
-    @require_sign_keys
     def _show_label(self):
         info = self.get_label()
         self._show_console_label(info)
@@ -70,7 +70,7 @@ class MigasFreeLabel(MigasFreeCommand):
 
         if getattr(args, 'json', False):
             info = self.get_label()
-            self.console.print(json.dumps(info), soft_wrap=True)
+            self.console.print(json.dumps(info), soft_wrap=True, markup=False)
         else:
             self._show_label()
 

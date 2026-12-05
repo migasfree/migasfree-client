@@ -13,6 +13,7 @@
 # You should have received a copy of the GNU General Public License
 # along with this program. If not, see <http://www.gnu.org/licenses/>.
 
+import contextlib
 import gettext
 import json
 import logging
@@ -21,7 +22,6 @@ import select
 import signal
 import subprocess
 import sys
-import time
 
 from .. import settings
 from .data import _bytes_to_str
@@ -193,14 +193,29 @@ def execute(cmd, verbose=False, interactive=True, input_data=None, **kwargs):
 
 
 def _kill_process(process):
-    """Kill a process in a platform-specific way."""
+    """Kill a process tree in a platform-specific way and reap it."""
     if is_linux():
-        os.kill(process.pid, signal.SIGKILL)
-        os.waitpid(-1, os.WNOHANG)
+        try:
+            os.killpg(process.pid, signal.SIGKILL)
+        except (ProcessLookupError, PermissionError, OSError):
+            with contextlib.suppress(ProcessLookupError, OSError):
+                process.kill()
     else:
-        import psutil
+        try:
+            import psutil
 
-        psutil.Process(process.pid).kill()
+            parent = psutil.Process(process.pid)
+            for child in parent.children(recursive=True):
+                with contextlib.suppress(psutil.NoSuchProcess, psutil.AccessDenied):
+                    child.kill()
+            with contextlib.suppress(psutil.NoSuchProcess, psutil.AccessDenied):
+                parent.kill()
+        except Exception:
+            with contextlib.suppress(OSError):
+                process.kill()
+
+    with contextlib.suppress(Exception):
+        process.communicate(timeout=5)
 
 
 def timeout_execute(cmd, timeout=60, **kwargs):
@@ -213,21 +228,16 @@ def timeout_execute(cmd, timeout=60, **kwargs):
     Returns:
         Tuple of (returncode, stdout, stderr)
     """
+    if is_linux() and 'start_new_session' not in kwargs:
+        kwargs['start_new_session'] = True
+
     process = _create_subprocess(cmd, capture_output=True, **kwargs)
 
-    if timeout > 0:
-        interval = 0.2
-        seconds_elapsed = 0
-
-        while process.poll() is None:
-            time.sleep(interval)
-            seconds_elapsed += interval
-
-            if seconds_elapsed > timeout:
-                _kill_process(process)
-                return 1, '', _('"%s" command expired timeout') % cmd
-
-    output, error = process.communicate()
+    try:
+        output, error = process.communicate(timeout=timeout if timeout > 0 else None)
+    except subprocess.TimeoutExpired:
+        _kill_process(process)
+        return 1, '', _('"%s" command expired timeout') % cmd
 
     return process.returncode, _bytes_to_str(output), _bytes_to_str(error)
 

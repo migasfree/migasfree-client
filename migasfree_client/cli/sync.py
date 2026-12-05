@@ -83,7 +83,7 @@ class MigasFreeSync(MigasFreeCommand):
         logger.debug('Graphic process: %s', graphic_process)
 
         if not graphic_pid:
-            self._graphic_user = os.environ.get('USER')
+            self._graphic_user = os.environ.get('USER') or os.environ.get('USERNAME') or ''
             logger.warning('No detected graphic process')
         else:
             self._graphic_user = utils.get_graphic_user(graphic_pid)
@@ -966,6 +966,7 @@ class MigasFreeSync(MigasFreeCommand):
 
         return self._set_default_printer(devices, logical_devices)
 
+    @require_sign_keys
     def _handle_sync_command(self, args):
         self._check_user_is_root()
         if args.force_upgrade:
@@ -988,11 +989,13 @@ class MigasFreeSync(MigasFreeCommand):
         if not self._pms_status_ok:
             sys.exit(errno.EPROTO)
 
+    @require_sign_keys
     def _handle_install_command(self, args):
         self._check_user_is_root()
         with lock_file_context(self.CMD, self.LOCK_FILE):
             self.cmd_install_package(args.pkg_install)
 
+    @require_sign_keys
     def _handle_purge_command(self, args):
         self._check_user_is_root()
         with lock_file_context(self.CMD, self.LOCK_FILE):

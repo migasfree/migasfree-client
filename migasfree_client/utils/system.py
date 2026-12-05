@@ -41,14 +41,17 @@ def get_hostname():
 
 def get_user_info(user):
     """
-    bool/list get_user_info(string user)
+    bool/dict get_user_info(string user)
     """
+    if not user:
+        return False
+
     try:
         _info = pwd.getpwnam(user)
     except (KeyError, TypeError):
         try:
             _info = pwd.getpwuid(int(user))
-        except KeyError:
+        except (KeyError, ValueError, TypeError):
             return False
 
     return {

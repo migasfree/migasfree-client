@@ -637,6 +637,14 @@ class TestGetUserInfo:
             result = utils.get_user_info('999999')  # Use numeric string to trigger getpwuid path
             assert result is False
 
+    def test_get_user_info_none_empty_and_non_numeric_unknown(self):
+        """Test get_user_info handles None, empty string, and unknown non-numeric username"""
+        assert utils.get_user_info(None) is False
+        assert utils.get_user_info('') is False
+        with patch('migasfree_client.utils.system.pwd') as mock_pwd:
+            mock_pwd.getpwnam.side_effect = KeyError('not found')
+            assert utils.get_user_info('ghost_user_xyz') is False
+
 
 class TestProcessIsActive:
     """Tests for process_is_active function"""
@@ -1142,3 +1150,12 @@ def test_init_lang_fallback_when_locale_is_none():
             os.environ['LANG'] = saved_lang
         else:
             os.environ.pop('LANG', None)
+
+
+def test_timeout_execute_large_output_no_deadlock():
+    """Test timeout_execute drains >100KB stdout without pipe-buffer deadlock"""
+    cmd = [sys.executable, '-c', 'print("x" * 131072)']
+    ret, out, err = utils.timeout_execute(cmd, timeout=5)
+    assert ret == 0
+    assert len(out.strip()) == 131072
+    assert err == ''

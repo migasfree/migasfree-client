@@ -1,3 +1,4 @@
+import errno
 import json
 import unittest
 from unittest.mock import MagicMock, patch
@@ -103,6 +104,13 @@ class TestMigasFreeLabel(unittest.TestCase):
         self.assertEqual(parsed['search'], 'TEST-SEARCH')
         self.assertEqual(parsed['uuid'], 'TEST-UUID')
         mock_exit.assert_called_once()
+
+    def test_get_label_requires_sign_keys(self):
+        """Test get_label exits with EPERM if sign keys check fails"""
+        self.label._check_sign_keys = MagicMock(return_value=False)
+        with self.assertRaises(SystemExit) as cm:
+            self.label.get_label()
+        self.assertEqual(cm.exception.code, errno.EPERM)
 
 
 if __name__ == '__main__':
