@@ -124,13 +124,18 @@ def check_lock_file(cmd, lock_file):
 
 def release_lock_file(lock_file):
     """
-    Releases the kernel lock on lock_file, closes the file descriptor,
-    and removes the lock file from disk.
+    Releases the kernel lock on lock_file and closes the file descriptor.
+
+    The lock file is intentionally kept on disk (not unlinked) to avoid a
+    TOCTOU race condition on Unix where unlinking the inode lets a new
+    process create a second inode and acquire a concurrent lock.
     """
     lock_file = os.path.abspath(lock_file)
     fd = _LOCK_HANDLES.pop(lock_file, None)
     if fd is not None:
         try:
+            with contextlib.suppress(OSError):
+                os.ftruncate(fd, 0)
             if is_windows():
                 import msvcrt
 
@@ -145,10 +150,6 @@ def release_lock_file(lock_file):
         finally:
             with contextlib.suppress(OSError):
                 os.close(fd)
-
-    if os.path.isfile(lock_file):
-        with contextlib.suppress(OSError):
-            os.remove(lock_file)
 
 
 def get_mfc_project():

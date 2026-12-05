@@ -999,7 +999,9 @@ class TestLockFile:
             assert os.path.abspath(lock_path) in utils.mfc._LOCK_HANDLES
 
             utils.release_lock_file(lock_path)
-            assert not os.path.exists(lock_path)
+            assert os.path.exists(lock_path)
+            with open(lock_path, encoding='utf-8') as f:
+                assert f.read() == ''
             assert os.path.abspath(lock_path) not in utils.mfc._LOCK_HANDLES
 
     def test_lock_file_context_manager(self):
@@ -1008,9 +1010,18 @@ class TestLockFile:
             lock_path = os.path.join(tmpdir, 'test.pid')
             with lock_file_context('migasfree', lock_path):
                 assert os.path.exists(lock_path)
+                inode_during = os.stat(lock_path).st_ino
                 with open(lock_path, encoding='utf-8') as f:
                     assert f.read().strip() == str(os.getpid())
-            assert not os.path.exists(lock_path)
+            assert os.path.exists(lock_path)
+            assert os.stat(lock_path).st_ino == inode_during
+            with open(lock_path, encoding='utf-8') as f:
+                assert f.read() == ''
+            # Verify lock can be immediately re-acquired on the same inode
+            fd = utils.check_lock_file('migasfree', lock_path)
+            assert fd is not None
+            assert os.stat(lock_path).st_ino == inode_during
+            utils.release_lock_file(lock_path)
 
     def test_reentrancy_same_process(self):
         """Test that calling check_lock_file twice in same process returns existing fd"""
