@@ -47,7 +47,12 @@ else:
     KEYS_PATH = '/var/migasfree-client/keys'
     DEVICES_PATH = '/var/migasfree-client/devices'
     MTLS_PATH = '/var/migasfree-client/mtls'
-    TMP_PATH = '/tmp/migasfree-client' if os.getuid() == 0 else f'/tmp/migasfree-client-{os.getuid()}'
+    if os.getuid() == 0 and os.path.isdir('/run'):
+        TMP_PATH = '/run/migasfree-client'
+    elif os.getuid() == 0:
+        TMP_PATH = '/tmp/migasfree-client'
+    else:
+        TMP_PATH = f'/tmp/migasfree-client-{os.getuid()}'
     ICON_PATH = '/usr/share/icons/hicolor/scalable'
     LOCALE_PATH = '/usr/share/locale'
 

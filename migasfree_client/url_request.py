@@ -20,6 +20,7 @@ import logging
 import os
 import ssl
 import sys
+import tempfile
 
 import requests
 from requests.adapters import HTTPAdapter
@@ -170,7 +171,7 @@ class UrlRequest:
     def _check_tmp_path():
         if not os.path.exists(TMP_PATH):
             try:
-                os.makedirs(TMP_PATH, 0o0777)
+                os.makedirs(TMP_PATH, mode=0o700, exist_ok=True)
             except OSError:
                 return False
 
@@ -342,10 +343,18 @@ class UrlRequest:
 
         for _file in upload_files:
             content = read_file(_file)
-            tmp_file = os.path.join(TMP_PATH, os.path.basename(_file))
-            write_file(tmp_file, content[0:1023])  # only header
-            mime = my_magic.file(tmp_file)
-            os.remove(tmp_file)
+            header = content[0:1023]
+            if isinstance(header, str):
+                header = header.encode('utf-8')
+            tmp_file = None
+            try:
+                with tempfile.NamedTemporaryFile(mode='wb', delete=False) as f_tmp:
+                    tmp_file = f_tmp.name
+                    f_tmp.write(header)  # only header
+                mime = my_magic.file(tmp_file)
+            finally:
+                if tmp_file and os.path.exists(tmp_file):
+                    os.remove(tmp_file)
             files.append(('file', (_file, content, mime)))
 
         logger.debug('URL upload files: %s', files)

@@ -24,6 +24,7 @@ import re
 import shlex
 import signal
 import sys
+import tempfile
 from collections import defaultdict
 from datetime import datetime
 
@@ -358,28 +359,30 @@ class MigasFreeSync(MigasFreeCommand):
         if not key_content:
             return False
 
-        path = settings.TMP_PATH
-        if not self._check_path(path):
-            return False
-
-        path_file = os.path.join(path, utils.sanitize_path(self.migas_server))
-        logger.debug('Trying writing file: %s', path_file)
-
-        ret = utils.write_file(path_file, key_content)
-        if not ret:
+        key_bytes = key_content.encode('utf-8') if isinstance(key_content, str) else key_content
+        tmp_key_file = None
+        try:
+            with tempfile.NamedTemporaryFile(mode='wb', delete=False) as f_key:
+                tmp_key_file = f_key.name
+                f_key.write(key_bytes)
+        except OSError:
             msg = _('Error writing key file')
             self.operation_failed(msg)
             logger.error(msg)
-
             return False
 
-        if self.pms.import_server_key(path_file):
-            self.operation_ok()
-        else:
-            _msg = _('ERROR: not import repositories key: %s!') % path_file
-            self.operation_failed(_msg)
-            logging.error(_msg)
-            return False
+        try:
+            if self.pms.import_server_key(tmp_key_file):
+                self.operation_ok()
+            else:
+                _msg = _('ERROR: not import repositories key: %s!') % tmp_key_file
+                self.operation_failed(_msg)
+                logger.error(_msg)
+                return False
+        finally:
+            if tmp_key_file and os.path.exists(tmp_key_file):
+                with contextlib.suppress(OSError):
+                    os.remove(tmp_key_file)
 
         return True
 

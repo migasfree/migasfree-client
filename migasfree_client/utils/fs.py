@@ -51,7 +51,7 @@ def write_file(filename, content, mode=None):
     _dir = os.path.dirname(filename)
     if _dir and not os.path.exists(_dir):
         try:
-            os.makedirs(_dir, 0o0777)
+            os.makedirs(_dir, mode=0o755, exist_ok=True)
         except OSError:
             return False
 
