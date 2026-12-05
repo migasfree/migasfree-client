@@ -168,9 +168,6 @@ class MigasFreeCommand:
     PUBLIC_KEY = 'server.pub'
     PRIVATE_KEY = ''
 
-    APP_ICON = os.path.join('apps', 'migasfree.svg')
-    SERVER_ICON = os.path.join('apps', 'migasfree-server-network.svg')
-
     _url_base = None
     _url_request = None
     _api = None

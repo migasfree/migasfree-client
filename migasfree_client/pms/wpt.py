@@ -13,14 +13,11 @@
 # You should have received a copy of the GNU General Public License
 # along with this program. If not, see <http://www.gnu.org/licenses/>.
 
-import gettext
 import logging
 import os
 
 from ..utils import ALL_OK, execute, write_file_if_changed
 from .pms import Pms, invalidate_installed_cache
-
-_ = gettext.gettext
 
 __author__ = 'Jose Antonio Chavarría'
 __license__ = 'GPLv3'

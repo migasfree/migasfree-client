@@ -92,6 +92,23 @@ class TestMigasFreePackages(unittest.TestCase):
         self.cmd.console.print.assert_called_once_with(json.dumps(['firefox-esr']), soft_wrap=True)
         mock_exit.assert_called_once()
 
+    @patch('sys.exit')
+    def test_run_check_non_list_json(self, mock_exit):
+        """Test packages --check rejects valid JSON that is not a list"""
+        args = MagicMock()
+        args.available = False
+        args.installed = False
+        args.check = ['{"pkg": "firefox-esr"}']
+        args.quiet = True
+        args.debug = False
+
+        self.cmd.run(args)
+
+        self.cmd.pms.is_installed.assert_not_called()
+        printed = self.cmd.console.print.call_args[0][0]
+        self.assertIn('error', json.loads(printed))
+        self.assertTrue(mock_exit.called)
+
 
 if __name__ == '__main__':
     unittest.main()

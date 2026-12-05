@@ -53,8 +53,6 @@ logger = logging.getLogger('migasfree_client')
 
 
 class MigasFreeSync(MigasFreeCommand):
-    APP_NAME = 'Migasfree'
-
     _graphic_user = None
 
     _pms_status_ok = True  # indicates the status of transactions with PMS
@@ -666,7 +664,7 @@ class MigasFreeSync(MigasFreeCommand):
                         sentinel = False
                         msg = _('Error running event %s: %s') % (_file, error)
                         self.operation_failed(msg)
-                        logging.error(msg)
+                        logger.error(msg)
                         self._write_error(msg)
 
         if sentinel:
@@ -797,7 +795,7 @@ class MigasFreeSync(MigasFreeCommand):
         self._devices_class_selection()
         if not self.devices_class:
             _msg = _('A class was not detected to manage the devices')
-            logging.error(_msg)
+            logger.error(_msg)
             self._write_error(_msg)
             return False
 
@@ -807,14 +805,14 @@ class MigasFreeSync(MigasFreeCommand):
             self.show_stage(_('Synchronizing logical devices...'), stage='hardware')
             _msg = _('Printer service is not running')
             self.operation_failed(_msg)
-            logging.error(_msg)
+            logger.error(_msg)
             self._write_error(_msg)
             return False
         except NameError:
             self.show_stage(_('Synchronizing logical devices...'), stage='hardware')
             _msg = _('Printer service is required. If not, configure Manage_Devices parameter to False.')
             self.operation_failed(_msg)
-            logging.error(_msg)
+            logger.error(_msg)
             self._write_error(_msg)
             return False
 
@@ -849,7 +847,7 @@ class MigasFreeSync(MigasFreeCommand):
             self._show_message(_('Removing device: %s') % printer)
             self.devices_class.delete(printer)
             self.operation_ok()
-            logging.debug('Device removed: %s', printer)
+            logger.debug('Device removed: %s', printer)
         except RuntimeError:
             self._report_error(_('Error removing device: %s') % printer)
 
@@ -882,7 +880,7 @@ class MigasFreeSync(MigasFreeCommand):
         self._show_message(_('Installing device: %s') % device.name)
         if device.install():
             self.operation_ok()
-            logging.debug('Device installed: %s', device.name)
+            logger.debug('Device installed: %s', device.name)
         else:
             self._report_error(_('Error installing device: %s') % device.name)
 
@@ -915,7 +913,7 @@ class MigasFreeSync(MigasFreeCommand):
 
         if not self.migas_manage_devices:
             _msg = _('Assigned device(s) but client does not manage devices')
-            logging.error(_msg)
+            logger.error(_msg)
             self._write_error(_msg)
             return False
 

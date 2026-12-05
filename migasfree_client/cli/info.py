@@ -54,15 +54,15 @@ class MigasFreeInfo(MigasFreeCommand):
             elif key == 'id':
                 self.console.print(json.dumps({'id': self._computer_id}), soft_wrap=True)
             else:
-                self.console.print(json.dumps({key: info[key]}), soft_wrap=True)
+                self.console.print(json.dumps({key: info.get(key)}), soft_wrap=True, markup=False)
             return
 
         table = Table(show_header=True, header_style='bold')
 
         if not key:
             if not self._quiet:
-                table.add_column('KEY')
-                table.add_column('VALUE')
+                table.add_column(_('KEY'))
+                table.add_column(_('VALUE'))
                 table.add_row('id', str(self._computer_id))
                 for k in sorted(info.keys()):
                     val = str(info[k]) if info[k] is not None else ''
@@ -76,13 +76,14 @@ class MigasFreeInfo(MigasFreeCommand):
                 self.console.print('\t'.join(fields))
         elif key == 'id':
             if not self._quiet:
-                table.add_column('ID')
+                table.add_column(_('ID'))
                 table.add_row(str(self._computer_id))
                 self.console.print(table)
             else:
                 self.console.print(str(self._computer_id))
         else:
-            val = str(info[key]) if info[key] is not None else ''
+            raw_val = info.get(key)
+            val = str(raw_val) if raw_val is not None else ''
             if not self._quiet:
                 table.add_column(key.upper())
                 table.add_row(val)

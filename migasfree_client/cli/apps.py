@@ -53,7 +53,7 @@ class MigasFreeCategories(MigasFreeCommand):
             self.console.print(_('No results found.'))
         else:
             table = Table(box=box.SIMPLE, show_edge=False, title=_('Categories'))
-            table.add_column('ID', style='cyan', justify='right')
+            table.add_column(_('ID'), style='cyan', justify='right')
             table.add_column(_('Name'), style='green')
 
             for cat in categories:
@@ -135,10 +135,11 @@ class MigasFreeApps(MigasFreeCommand):
 
                 card_content = f'{category_str}{name_str}{stars_str}{desc_str}{pkgs_str}'
 
+                app_title = _('App ID: {0}').format(app_id)
                 cards.append(
                     Panel(
                         card_content,
-                        title=f'[bold cyan]App ID: {app_id}[/bold cyan]',
+                        title=f'[bold cyan]{app_title}[/bold cyan]',
                         title_align='left',
                         border_style='blue',
                         width=50,

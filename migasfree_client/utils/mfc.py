@@ -25,25 +25,9 @@ from .. import settings
 from .data import get_config, remove_commented_lines
 from .fs import read_file
 from .process import execute
-from .system import get_distro_project, get_hostname, is_linux, is_windows
+from .system import get_distro_project, get_hostname, is_windows
 
 logger = logging.getLogger('migasfree_client')
-
-
-def process_is_active(pid):
-    if is_linux():
-        try:
-            return os.getsid(pid) != -1
-        except ProcessLookupError:
-            return False
-        except PermissionError:
-            return True
-        except OSError:
-            return False
-
-    import psutil
-
-    return any(proc.pid == pid for proc in psutil.process_iter())
 
 
 _LOCK_HANDLES = {}

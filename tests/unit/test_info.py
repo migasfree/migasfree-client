@@ -62,6 +62,17 @@ class TestMigasFreeInfo(unittest.TestCase):
         self.info.console.print.assert_called_with('TEST-SEARCH')
 
     @patch('migasfree_client.cli.info.MigasFreeInfo.get_info')
+    def test_show_info_missing_key(self, mock_get_info):
+        """Test showing a missing key does not raise KeyError"""
+        mock_get_info.return_value = {'search': 'TEST-SEARCH'}
+        self.info._quiet = True
+        self.info._show_info(key='nonexistent')
+        self.info.console.print.assert_called_with('')
+
+        self.info._show_info(key='nonexistent', output_json=True)
+        self.info.console.print.assert_called_with('{"nonexistent": null}', soft_wrap=True, markup=False)
+
+    @patch('migasfree_client.cli.info.MigasFreeInfo.get_info')
     def test_show_info_id_only(self, mock_get_info):
         """Test showing only computer ID"""
         self.info._quiet = True

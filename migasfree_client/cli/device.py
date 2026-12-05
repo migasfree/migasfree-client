@@ -275,7 +275,8 @@ class MigasFreeDevices(MigasFreeCommand):
         for _key, dev_data in sorted(devices_dict.items()):
             logical_lines = []
             for log_dev in sorted(dev_data['logical_devices'], key=lambda x: x['name']):
-                bullet = '[green]✔ DEFAULT[/green]' if log_dev.get('is_default') else '[cyan]•[/cyan]'
+                default_tag = _('DEFAULT')
+                bullet = f'[green]✔ {default_tag}[/green]' if log_dev.get('is_default') else '[cyan]•[/cyan]'
                 logical_lines.append(f'  {bullet} [dim]({log_dev["id"]})[/dim] [magenta]{log_dev["name"]}[/magenta]')
 
             logical_content = '\n'.join(logical_lines)
@@ -283,7 +284,8 @@ class MigasFreeDevices(MigasFreeCommand):
             # Header is device id (or name if no id)
             title_name = str(dev_data.get('id') or '')
             if title_name:
-                title = f'[bold cyan]Device ID: {title_name}[/bold cyan]'
+                dev_title = _('Device ID: {0}').format(title_name)
+                title = f'[bold cyan]{dev_title}[/bold cyan]'
             else:
                 title = f'[bold cyan]{dev_data.get("name")}[/bold cyan]'
 
@@ -292,16 +294,16 @@ class MigasFreeDevices(MigasFreeCommand):
             model_col = dev_data.get('model_col') or ''
             name_model_line = f'{phys_name} ({model_col})' if model_col else phys_name
 
-            # NAME (si existe) o model.manufacturer.name model.name
+            # NAME (if set) or model.manufacturer.name model.name
             custom_name = dev_data.get('custom_name')
             main_bold_val = custom_name or model_col or dev_data.get('name') or _('Unknown')
             main_bold_str = f'\n[bold green]{main_bold_val}[/bold green]'
 
-            # LOCATION (si existe)
+            # LOCATION (if set)
             loc = dev_data.get('location')
             loc_str = f'\n[dim]📍 {loc}[/dim]' if loc else ''
 
-            # connection.name (IP si corresponde)
+            # connection.name (IP if applicable)
             conn_name = dev_data.get('connection_name')
             ip = dev_data.get('ip')
             conn_str = ''
@@ -333,7 +335,7 @@ class MigasFreeDevices(MigasFreeCommand):
 
     def _print_capabilities(self, results):
         table = Table(box=box.SIMPLE, show_edge=False, title=_('Capabilities'))
-        table.add_column('ID', style='cyan', justify='right')
+        table.add_column(_('ID'), style='cyan', justify='right')
         table.add_column(_('Name'), style='green')
 
         for item in results:

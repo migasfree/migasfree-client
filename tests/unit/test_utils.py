@@ -647,18 +647,6 @@ class TestGetUserInfo:
             assert utils.get_user_info('ghost_user_xyz') is False
 
 
-class TestProcessIsActive:
-    """Tests for process_is_active function"""
-
-    @pytest.mark.skipif(sys.platform == 'win32', reason='Unix-only test')
-    def test_process_is_active_current_process(self):
-        """Test process_is_active with current process"""
-        pid = os.getpid()
-        # Should not raise exception
-        result = utils.process_is_active(pid)
-        assert result is not None
-
-
 class TestIsXsession:
     """Tests for is_xsession function"""
 

@@ -43,18 +43,23 @@ class MigasFreeLabel(MigasFreeCommand):
         return self._handle_response(response, success_msg=False)
 
     def _show_console_label(self, info):
+        project_label = _('PROJECT/LABEL:')
+        uuid_label = _('UUID:')
+        server_label = _('SERVER:')
+        helpdesk_label = _('HELPDESK:')
+        panel_title = _('MIGASFREE LABEL')
         card_content = (
-            f'[bold cyan]PROJECT/LABEL:[/bold cyan] {info.get("search")}\n'
-            f'[bold cyan]UUID:[/bold cyan]          {info.get("uuid")}\n'
-            f'[bold cyan]SERVER:[/bold cyan]        {self.migas_protocol}://{self.migas_server}\n'
-            f'[bold cyan]HELPDESK:[/bold cyan]      {info.get("helpdesk")}'
+            f'[bold cyan]{project_label}[/bold cyan] {info.get("search")}\n'
+            f'[bold cyan]{uuid_label}[/bold cyan]          {info.get("uuid")}\n'
+            f'[bold cyan]{server_label}[/bold cyan]        {self.migas_protocol}://{self.migas_server}\n'
+            f'[bold cyan]{helpdesk_label}[/bold cyan]      {info.get("helpdesk")}'
         )
 
         self.console.print()
         self.console.print(
             Panel(
                 card_content,
-                title='[bold green]MIGASFREE LABEL[/bold green]',
+                title=f'[bold green]{panel_title}[/bold green]',
                 title_align='center',
                 border_style='green',
                 width=60,

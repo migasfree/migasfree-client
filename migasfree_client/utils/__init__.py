@@ -44,7 +44,6 @@ from .mfc import (
     get_smbios_version,
     get_trait,
     get_uuid_from_mac,
-    process_is_active,
     release_lock_file,
     trait_value_exists,
 )
@@ -117,7 +116,6 @@ __all__ = [
     'is_xsession',
     'iter_namespace',
     'md5sum',
-    'process_is_active',
     'query_yes_no',
     'read_file',
     'release_lock_file',

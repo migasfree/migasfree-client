@@ -97,13 +97,16 @@ class MigasFreePackages(MigasFreeCommand):
     def _handle_check(self, json_array_str):
         try:
             packages_to_check = json.loads(json_array_str)
-        except Exception:
+            if not isinstance(packages_to_check, list):
+                raise ValueError('JSON value is not a list')
+        except (ValueError, TypeError):
             msg = _('Invalid JSON array provided for packages check.')
             if self._quiet:
                 self.console.print(json.dumps({'error': msg}), soft_wrap=True)
             else:
                 self.console.print(msg, style='red')
             sys.exit(ALL_OK)
+            return
 
         installed_packages = []
         for pkg in packages_to_check:

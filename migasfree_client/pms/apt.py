@@ -302,7 +302,7 @@ class Apt(Pms):
             list_path = os.path.join(tmp_dir, self._repo_list)
 
             if not write_file(list_path, list_content):
-                logging.error('Error writing temp file %s', list_path)
+                logger.error('Error writing temp file %s', list_path)
                 return ''
 
             # apt modernize-sources converts <file>.list to <file>.sources
@@ -326,15 +326,15 @@ class Apt(Pms):
                 'modernize-sources',
                 '--assume-yes',
             ]
-            logging.debug(' '.join(cmd))
+            logger.debug(' '.join(cmd))
             ret, _, err = execute(cmd, interactive=False)
             if ret != ALL_OK:
-                logging.error('apt modernize-sources failed: %s', str(err))
+                logger.error('apt modernize-sources failed: %s', str(err))
                 return ''
 
             sources_path = os.path.join(tmp_dir, self._repo_sources)
             if not os.path.isfile(sources_path):
-                logging.error('Generated .sources file not found: %s', sources_path)
+                logger.error('Generated .sources file not found: %s', sources_path)
                 return ''
 
             with open(sources_path, encoding='utf-8') as f:
@@ -359,7 +359,7 @@ class Apt(Pms):
         if not match:
             return (2, 0)
 
-        logging.debug('Detected APT version: %s', match.group(0))
+        logger.debug('Detected APT version: %s', match.group(0))
 
         return tuple(int(x) for x in match.groups() if x is not None)
 
@@ -436,7 +436,7 @@ class Apt(Pms):
                     content = sources_content
                     self._repo = sources_path
                 else:
-                    logging.warning('Failed to convert repos to .sources format, falling back to .list')
+                    logger.warning('Failed to convert repos to .sources format, falling back to .list')
 
             # Clean up the format not in use to avoid duplicates
             other_repo = sources_path if self._repo == list_path else list_path
@@ -444,9 +444,9 @@ class Apt(Pms):
                 os.remove(other_repo)
 
         except (AttributeError, ValueError, IndexError) as e:
-            logging.debug('Error detecting APT version or converting sources: %s', str(e))
+            logger.debug('Error detecting APT version or converting sources: %s', str(e))
 
-        logging.debug('Creating repos: %s', self._repo)
+        logger.debug('Creating repos: %s', self._repo)
 
         return write_file_if_changed(self._repo, content)
 
