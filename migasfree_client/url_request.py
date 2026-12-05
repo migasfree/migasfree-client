@@ -421,7 +421,14 @@ class UrlRequest:
             return {'error': {'info': str(e), 'code': errno.EIO}}
 
     def _evaluate_response(self, json_response, safe=True):
-        if safe and isinstance(json_response, dict) and 'msg' in json_response:
+        if safe:
+            if not isinstance(json_response, dict) or 'msg' not in json_response:
+                msg = 'Expected encrypted response payload ("msg") for safe endpoint'
+                logger.error('Cryptographic verification failed: %s', msg)
+                if self._exit_on_error:
+                    sys.exit(errno.EBADMSG)
+                return {'error': {'info': msg, 'code': errno.EBADMSG}}
+
             try:
                 response = unwrap(json_response['msg'], decrypt_key=self._private_key, verify_key=self._public_key)
             except CryptographicError as e:
@@ -442,9 +449,17 @@ class UrlRequest:
         if 'html' not in content_type:
             logger.error('url_request server error response info: %s', request.text)
 
-        content_type = request.headers.get('content-type', '')
         is_json = 'json' in content_type
-        info = self._evaluate_response(request.json()) if is_json else request.text
+        if is_json:
+            try:
+                json_err = request.json()
+            except ValueError:
+                info = request.text
+            else:
+                has_msg = isinstance(json_err, dict) and 'msg' in json_err
+                info = self._evaluate_response(json_err, safe=has_msg)
+        else:
+            info = request.text
 
         if self._debug:
             logger.error(_('HTTP error code: %s') % request.status_code)

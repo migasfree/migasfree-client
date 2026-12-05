@@ -446,6 +446,48 @@ class TestResponseProcessing:
 
             assert exc_info.value.code == errno.EBADMSG
 
+    @responses.activate
+    def test_evaluate_response_safe_missing_msg_returns_error(self):
+        """Test safe=True fails closed when response lacks 'msg' key (exit_on_error=False)"""
+        url = 'http://example.com/api/endpoint'
+        responses.add(responses.POST, url + '/', json={'install': ['malicious-pkg']}, status=200)
+
+        keys = {'private': '/path/to/private.pem', 'public': '/path/to/public.pem'}
+        with patch('migasfree_client.url_request.wrap', return_value='encrypted'):
+            url_req = UrlRequest(keys=keys, project='test')
+            result = url_req.run(url, data={}, safe=True, exit_on_error=False)
+
+            assert isinstance(result, dict)
+            assert 'error' in result
+            assert result['error']['code'] == errno.EBADMSG
+
+    @responses.activate
+    def test_evaluate_response_safe_non_dict_exits(self):
+        """Test safe=True fails closed when response is a non-dict JSON list (exit_on_error=True)"""
+        url = 'http://example.com/api/endpoint'
+        responses.add(responses.POST, url + '/', json=[{'prefix': 'P', 'code': 'echo evil'}], status=200)
+
+        keys = {'private': '/path/to/private.pem', 'public': '/path/to/public.pem'}
+        with patch('migasfree_client.url_request.wrap', return_value='encrypted'):
+            url_req = UrlRequest(keys=keys, project='test')
+            with pytest.raises(SystemExit) as exc_info:
+                url_req.run(url, data={}, safe=True, exit_on_error=True)
+
+            assert exc_info.value.code == errno.EBADMSG
+
+    @responses.activate
+    def test_error_response_unsigned_detail_on_safe_endpoint(self):
+        """Test HTTP error with unsigned DRF detail body is still reported cleanly"""
+        url = 'http://example.com/api/endpoint'
+        responses.add(responses.POST, url + '/', json={'detail': 'Not found'}, status=404)
+
+        keys = {'private': '/path/to/private.pem', 'public': '/path/to/public.pem'}
+        with patch('migasfree_client.url_request.wrap', return_value='encrypted'):
+            url_req = UrlRequest(keys=keys, project='test')
+            result = url_req.run(url, data={}, safe=True, exit_on_error=False)
+
+            assert result == {'error': {'info': 'Not found', 'code': 404}}
+
 
 class TestUtilityMethods:
     """Tests for utility methods"""
