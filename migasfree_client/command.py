@@ -174,6 +174,7 @@ class MigasFreeCommand:
 
     _debug = False
     _quiet = False
+    _json = False
 
     pms = None
     devices_class = None
@@ -853,6 +854,9 @@ class MigasFreeCommand:
             self._json = True
             self._quiet = True
             settings.JSON_OUTPUT = True
+        else:
+            self._json = False
+            settings.JSON_OUTPUT = False
 
         if hasattr(args, 'debug') and args.debug:
             self._debug = True

@@ -235,8 +235,8 @@ class TestMigasFreeSync(unittest.TestCase):
         args.cmd = 'sync'
         args.json = True
 
-        # Reset attributes
-        self.sync._json = False
+        # Verify default _json attribute exists on fresh MigasFreeSync instance
+        self.assertFalse(self.sync._json)
         self.sync._quiet = False
         settings.JSON_OUTPUT = False
 
@@ -443,6 +443,40 @@ class TestMigasFreeSync(unittest.TestCase):
         env_content = written[settings.EVENTS_ENV_FILE]
         self.assertIn("TRAIT_SSID='$(whoami)`id`'\n", env_content)
         mock_run_events.assert_called_once_with([('SSID', {'before': None, 'after': ['$(whoami)`id`']})])
+
+    def test_upload_software_with_diff_without_json_flag(self):
+        """Test upload_software does not raise AttributeError when _json was not set via CLI"""
+        self.sync.pms = MagicMock()
+        self.sync.console = MagicMock()
+        self.sync.software_service = MagicMock()
+        self.sync.software_service.compute_diff.return_value = (['vim_1.0_amd64.deb'], '+vim_1.0_amd64.deb', True)
+        self.sync.software_service.upload_software.return_value = {'msg': 'Data received'}
+
+        with patch.object(self.sync, 'show_stage'), patch.object(self.sync, '_show_message') as mock_msg, patch.object(
+            self.sync, '_handle_response', return_value=True
+        ):
+            result = self.sync.upload_software(before=[], history='')
+
+        self.assertTrue(result)
+        mock_msg.assert_called_once()
+        self.sync.console.print.assert_called_once_with('+vim_1.0_amd64.deb')
+
+    def test_upload_software_suppresses_diff_in_quiet_or_json_mode(self):
+        """Test upload_software suppresses diff console output in --quiet or --json mode"""
+        self.sync.pms = MagicMock()
+        self.sync.console = MagicMock()
+        self.sync.software_service = MagicMock()
+        self.sync.software_service.compute_diff.return_value = (['vim_1.0_amd64.deb'], '+vim_1.0_amd64.deb', True)
+        self.sync.software_service.upload_software.return_value = {'msg': 'Data received'}
+        self.sync._quiet = True
+
+        with patch.object(self.sync, 'show_stage'), patch.object(self.sync, '_show_message') as mock_msg, patch.object(
+            self.sync, '_handle_response', return_value=True
+        ):
+            self.sync.upload_software(before=[], history='')
+
+        mock_msg.assert_not_called()
+        self.sync.console.print.assert_not_called()
 
 
 if __name__ == '__main__':

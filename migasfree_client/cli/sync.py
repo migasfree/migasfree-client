@@ -304,7 +304,7 @@ class MigasFreeSync(MigasFreeCommand):
         self._check_pms()
 
         after, history, has_diff = self.software_service.compute_diff(before, history)
-        if has_diff and not self._json:
+        if has_diff and not self._json and not self._quiet:
             self._show_message(_('Software diff'))
             self.console.print(history)
 
