@@ -16,15 +16,12 @@
 import contextlib
 import errno
 import functools
-import getpass
 import gettext
-import json
 import logging
 import logging.config
 import logging.handlers
 import os
 import platform
-import shutil
 import ssl
 import sys
 from urllib.parse import urljoin, urlparse
@@ -805,39 +802,6 @@ class MigasFreeCommand:
 
         return True
 
-    def cmd_register_computer(self, user=None, pwd=None, assume_yes=False):
-        if not assume_yes:
-            carry_on = utils.query_yes_no(_('Have you check config options in this machine (%s)?') % settings.CONF_FILE)
-            if carry_on == 'no':
-                msg = _('Check %s file and register again') % settings.CONF_FILE
-                self.operation_failed(msg)
-                sys.exit(errno.EAGAIN)
-
-        if not self._auto_register():
-            if (not user or not pwd) and utils.is_linux():
-                with contextlib.suppress(Exception):
-                    sys.stdin = open('/dev/tty')  # noqa: SIM115
-
-            if not user:
-                user = input('{}: '.format(_('User to register computer at server')))
-
-            if not user:
-                self.operation_failed(_('Empty user. Exiting %s.') % self.CMD)
-                logger.info('Empty user in register computer option')
-                sys.exit(errno.EAGAIN)
-
-            if not pwd:
-                pwd = getpass.getpass('{}: '.format(_('Password')))
-
-            self._show_message(_('Registering computer...'))
-            self._save_sign_keys(user, pwd)
-            self._save_computer(user, pwd)
-
-        self.operation_ok(_('Computer registered at server'))
-
-        self._show_message(_('Fetching mTLS certificates...'))
-        self._fetch_mtls_certificates()
-
     def _save_computer(self, user, password):
         response = self.api.save_computer(
             uuid=utils.get_hardware_uuid(),
@@ -972,74 +936,6 @@ class MigasFreeCommand:
             self.error_console.log('Response:', response)
 
         return response
-
-    def cmd_version(self, args=None):
-        if hasattr(args, 'quiet') and args.quiet:
-            self.console.print(utils.get_mfc_release())
-        else:
-            self._show_config_options()
-
-        sys.exit(utils.ALL_OK)
-
-    def cmd_network(self, args=None):
-        net_info = get_network_info()
-
-        if getattr(args, 'json', False):
-            ret = {
-                'network': net_info.get('net', ''),
-                'mask': net_info.get('netmask', ''),
-                'ip_address': net_info.get('ip', ''),
-            }
-            self.console.print(json.dumps(ret))
-        else:
-            self.console.print(_('Network Configuration:'))
-            self.console.print(f'  {_("IP Address")}: {net_info.get("ip", "")}')
-            self.console.print(f'  {_("Netmask")}:    {net_info.get("netmask", "")}')
-            self.console.print(f'  {_("Network")}:    {net_info.get("net", "")}')
-
-        sys.exit(utils.ALL_OK)
-
-    def cmd_remove_keys(self, args=None):
-        self._check_user_is_root()
-        is_all = getattr(args, 'all', False)
-        is_debug = getattr(args, 'debug', False)
-        is_quiet = getattr(args, 'quiet', True)
-
-        keys_path = settings.KEYS_PATH if is_all else self._get_keys_path()
-
-        if is_debug:
-            logger.debug(_('Trying to remove %s directory') % keys_path)
-
-        try:
-            shutil.rmtree(keys_path)
-        except shutil.Error:
-            if not is_quiet:
-                self.console.print(_('An error occurred while deleting directory %s') % keys_path)
-            sys.exit(errno.EPERM)
-        except FileNotFoundError:
-            if not is_quiet:
-                self.console.print(_('No such directory %s') % keys_path)
-            sys.exit(errno.EACCES)
-
-        if not is_quiet:
-            self.console.print(_('Directory %s has been removed') % keys_path)
-
-        sys.exit(utils.ALL_OK)
-
-    def cmd_import_mtls(self, cert_file, server=None):
-        """Import mTLS certificate from tar file."""
-        self._check_user_is_root()
-        self._show_message(_('Importing mTLS certificate...'))
-
-        target_server = server or self.migas_server
-        result = mtls.import_mtls_certificate(cert_file, target_server)
-
-        if result['success']:
-            self.operation_ok(result['message'])
-            sys.exit(utils.ALL_OK)
-        else:
-            self.operation_failed(result['message'])
-            sys.exit(errno.EPERM)
 
     def run(self, args=None, init_command=True, show_config=True):
         if getattr(args, 'json', False) is True:

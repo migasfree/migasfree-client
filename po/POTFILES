@@ -5,7 +5,10 @@
 ../migasfree_client/cli/conf.py
 ../migasfree_client/cli/device.py
 ../migasfree_client/cli/info.py
+../migasfree_client/cli/keys.py
 ../migasfree_client/cli/label.py
+../migasfree_client/cli/mtls.py
+../migasfree_client/cli/network.py
 ../migasfree_client/cli/packages.py
 ../migasfree_client/cli/register.py
 ../migasfree_client/cli/search.py
@@ -14,6 +17,7 @@
 ../migasfree_client/cli/traits.py
 ../migasfree_client/cli/upload.py
 ../migasfree_client/cli/usercheck.py
+../migasfree_client/cli/version.py
 ../migasfree_client/command.py
 ../migasfree_client/devices/cupswrapper.py
 ../migasfree_client/devices/printer.py

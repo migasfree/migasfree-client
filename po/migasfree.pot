@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-05 16:46+0100\n"
+"POT-Creation-Date: 2026-12-05 16:58+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -33,7 +33,7 @@ msgstr ""
 msgid "Register computer at server"
 msgstr ""
 
-#: ../migasfree_client/__main__.py:45 ../migasfree_client/command.py:806
+#: ../migasfree_client/__main__.py:45 ../migasfree_client/cli/register.py:51
 msgid "User to register computer at server"
 msgstr ""
 
@@ -370,7 +370,7 @@ msgid "Name"
 msgstr ""
 
 #: ../migasfree_client/cli/attributes.py:49
-#: ../migasfree_client/cli/attributes.py:69 ../migasfree_client/command.py:886
+#: ../migasfree_client/cli/attributes.py:69 ../migasfree_client/command.py:870
 msgid "Review keys or register computer again"
 msgstr ""
 
@@ -405,6 +405,46 @@ msgstr ""
 
 #: ../migasfree_client/cli/device.py:335
 msgid "Capabilities"
+msgstr ""
+
+#: ../migasfree_client/cli/keys.py:45
+#, python-format
+msgid "Trying to remove %s directory"
+msgstr ""
+
+#: ../migasfree_client/cli/keys.py:51
+#, python-format
+msgid "An error occurred while deleting directory %s"
+msgstr ""
+
+#: ../migasfree_client/cli/keys.py:55
+#, python-format
+msgid "No such directory %s"
+msgstr ""
+
+#: ../migasfree_client/cli/keys.py:59
+#, python-format
+msgid "Directory %s has been removed"
+msgstr ""
+
+#: ../migasfree_client/cli/mtls.py:35
+msgid "Importing mTLS certificate..."
+msgstr ""
+
+#: ../migasfree_client/cli/network.py:45
+msgid "Network Configuration:"
+msgstr ""
+
+#: ../migasfree_client/cli/network.py:46
+msgid "IP Address"
+msgstr ""
+
+#: ../migasfree_client/cli/network.py:47
+msgid "Netmask"
+msgstr ""
+
+#: ../migasfree_client/cli/network.py:48
+msgid "Network"
 msgstr ""
 
 #: ../migasfree_client/cli/packages.py:41 ../migasfree_client/cli/search.py:43
@@ -452,6 +492,37 @@ msgstr ""
 
 #: ../migasfree_client/cli/packages.py:122
 msgid "Not Installed"
+msgstr ""
+
+#: ../migasfree_client/cli/register.py:39
+#, python-format
+msgid "Have you check config options in this machine (%s)?"
+msgstr ""
+
+#: ../migasfree_client/cli/register.py:41
+#, python-format
+msgid "Check %s file and register again"
+msgstr ""
+
+#: ../migasfree_client/cli/register.py:54 ../migasfree_client/cli/upload.py:82
+#, python-format
+msgid "Empty user. Exiting %s."
+msgstr ""
+
+#: ../migasfree_client/cli/register.py:59
+msgid "Password"
+msgstr ""
+
+#: ../migasfree_client/cli/register.py:61
+msgid "Registering computer..."
+msgstr ""
+
+#: ../migasfree_client/cli/register.py:65
+msgid "Computer registered at server"
+msgstr ""
+
+#: ../migasfree_client/cli/register.py:67
+msgid "Fetching mTLS certificates..."
 msgstr ""
 
 #: ../migasfree_client/cli/search.py:50
@@ -520,7 +591,7 @@ msgstr ""
 msgid "Getting repositories key..."
 msgstr ""
 
-#: ../migasfree_client/cli/sync.py:310 ../migasfree_client/command.py:761
+#: ../migasfree_client/cli/sync.py:310 ../migasfree_client/command.py:777
 msgid "Error writing key file"
 msgstr ""
 
@@ -799,7 +870,7 @@ msgstr ""
 msgid "Tags setted: %s"
 msgstr ""
 
-#: ../migasfree_client/cli/upload.py:50 ../migasfree_client/command.py:708
+#: ../migasfree_client/cli/upload.py:50 ../migasfree_client/command.py:724
 msgid "Autoregistering computer..."
 msgstr ""
 
@@ -811,7 +882,7 @@ msgstr ""
 msgid "Upload package set:"
 msgstr ""
 
-#: ../migasfree_client/cli/upload.py:68 ../migasfree_client/command.py:355
+#: ../migasfree_client/cli/upload.py:68 ../migasfree_client/command.py:371
 msgid "Project"
 msgstr ""
 
@@ -833,11 +904,6 @@ msgstr ""
 
 #: ../migasfree_client/cli/upload.py:80
 msgid "User to upload at server"
-msgstr ""
-
-#: ../migasfree_client/cli/upload.py:82 ../migasfree_client/command.py:809
-#, python-format
-msgid "Empty user. Exiting %s."
 msgstr ""
 
 #: ../migasfree_client/cli/upload.py:89
@@ -933,182 +999,116 @@ msgstr ""
 msgid "Failed to configure the log file (%s)\n"
 msgstr ""
 
-#: ../migasfree_client/command.py:357
+#: ../migasfree_client/command.py:373
 msgid "Server"
 msgstr ""
 
-#: ../migasfree_client/command.py:365
+#: ../migasfree_client/command.py:381
 msgid "Auto update packages"
 msgstr ""
 
-#: ../migasfree_client/command.py:373
+#: ../migasfree_client/command.py:389
 msgid "Manage devices"
 msgstr ""
 
-#: ../migasfree_client/command.py:381
+#: ../migasfree_client/command.py:397
 msgid "Upload hardware"
 msgstr ""
 
-#: ../migasfree_client/command.py:388
+#: ../migasfree_client/command.py:404
 msgid "Proxy"
 msgstr ""
 
-#: ../migasfree_client/command.py:390
+#: ../migasfree_client/command.py:406
 msgid "Package Proxy Cache"
 msgstr ""
 
-#: ../migasfree_client/command.py:397
+#: ../migasfree_client/command.py:413
 msgid "Debug"
 msgstr ""
 
-#: ../migasfree_client/command.py:399
+#: ../migasfree_client/command.py:415
 msgid "Verify hostname"
 msgstr ""
 
-#: ../migasfree_client/command.py:407
+#: ../migasfree_client/command.py:423
 msgid "Computer name"
 msgstr ""
 
-#: ../migasfree_client/command.py:421
+#: ../migasfree_client/command.py:437
 #: ../migasfree_client/services/renderer.py:120
 msgid "None"
 msgstr ""
 
-#: ../migasfree_client/command.py:456
+#: ../migasfree_client/command.py:472
 #, python-format
 msgid "Error getting server certificate: %s"
 msgstr ""
 
-#: ../migasfree_client/command.py:555
+#: ../migasfree_client/command.py:571
 msgid "CA certificate downloaded"
 msgstr ""
 
-#: ../migasfree_client/command.py:557 ../migasfree_client/mtls.py:282
+#: ../migasfree_client/command.py:573 ../migasfree_client/mtls.py:282
 msgid "CA certificate is up to date"
 msgstr ""
 
-#: ../migasfree_client/command.py:561 ../migasfree_client/mtls.py:265
+#: ../migasfree_client/command.py:577 ../migasfree_client/mtls.py:265
 #, python-format
 msgid "Failed to download CA certificate: %s"
 msgstr ""
 
-#: ../migasfree_client/command.py:581
+#: ../migasfree_client/command.py:597
 msgid "mTLS certificates downloaded"
 msgstr ""
 
-#: ../migasfree_client/command.py:585
+#: ../migasfree_client/command.py:601
 #, python-format
 msgid "Failed to download mTLS certificates: %s"
 msgstr ""
 
-#: ../migasfree_client/command.py:608 ../migasfree_client/url_request.py:453
+#: ../migasfree_client/command.py:624 ../migasfree_client/url_request.py:453
 #, python-format
 msgid "Error creating %s directory"
 msgstr ""
 
-#: ../migasfree_client/command.py:619
+#: ../migasfree_client/command.py:635
 #, python-format
 msgid "Running command %s..."
 msgstr ""
 
-#: ../migasfree_client/command.py:624
+#: ../migasfree_client/command.py:640
 #, python-format
 msgid "Command %s failed: %s"
 msgstr ""
 
-#: ../migasfree_client/command.py:631
+#: ../migasfree_client/command.py:647
 msgid "User has insufficient privileges to execute this command"
 msgstr ""
 
-#: ../migasfree_client/command.py:670
+#: ../migasfree_client/command.py:686
 msgid "Any PMS was not found. Cannot continue."
 msgstr ""
 
-#: ../migasfree_client/command.py:694
+#: ../migasfree_client/command.py:710
 msgid ""
 "Permission denied reading security keys. You must run this command with "
 "administrative privileges (root/sudo)."
 msgstr ""
 
-#: ../migasfree_client/command.py:726 ../migasfree_client/command.py:846
+#: ../migasfree_client/command.py:742 ../migasfree_client/command.py:830
 msgid ""
 "Project \"{}\" not found on server. You must create it or review the "
 "\"Project\" parameter in the configuration file."
 msgstr ""
 
-#: ../migasfree_client/command.py:758
+#: ../migasfree_client/command.py:774
 #, python-format
 msgid "Key %s created!"
 msgstr ""
 
-#: ../migasfree_client/command.py:794
-#, python-format
-msgid "Have you check config options in this machine (%s)?"
-msgstr ""
-
-#: ../migasfree_client/command.py:796
-#, python-format
-msgid "Check %s file and register again"
-msgstr ""
-
-#: ../migasfree_client/command.py:814
-msgid "Password"
-msgstr ""
-
-#: ../migasfree_client/command.py:816
-msgid "Registering computer..."
-msgstr ""
-
-#: ../migasfree_client/command.py:820
-msgid "Computer registered at server"
-msgstr ""
-
-#: ../migasfree_client/command.py:822
-msgid "Fetching mTLS certificates..."
-msgstr ""
-
-#: ../migasfree_client/command.py:839
+#: ../migasfree_client/command.py:823
 msgid "You must register the computer with a valid user"
-msgstr ""
-
-#: ../migasfree_client/command.py:979
-msgid "Network Configuration:"
-msgstr ""
-
-#: ../migasfree_client/command.py:980
-msgid "IP Address"
-msgstr ""
-
-#: ../migasfree_client/command.py:981
-msgid "Netmask"
-msgstr ""
-
-#: ../migasfree_client/command.py:982
-msgid "Network"
-msgstr ""
-
-#: ../migasfree_client/command.py:995
-#, python-format
-msgid "Trying to remove %s directory"
-msgstr ""
-
-#: ../migasfree_client/command.py:1001
-#, python-format
-msgid "An error occurred while deleting directory %s"
-msgstr ""
-
-#: ../migasfree_client/command.py:1005
-#, python-format
-msgid "No such directory %s"
-msgstr ""
-
-#: ../migasfree_client/command.py:1009
-#, python-format
-msgid "Directory %s has been removed"
-msgstr ""
-
-#: ../migasfree_client/command.py:1016
-msgid "Importing mTLS certificate..."
 msgstr ""
 
 #: ../migasfree_client/mtls.py:107

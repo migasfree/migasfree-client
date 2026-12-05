@@ -85,6 +85,6 @@ class TestSubcommands(unittest.TestCase):
         args.quiet = True
         args.debug = False
 
-        with patch.object(self.register_cmd, 'cmd_register_computer') as mock_register:
+        with patch.object(self.register_cmd, 'register_computer') as mock_register:
             self.register_cmd.run(args)
             mock_register.assert_called_once_with('test-user', 'test-pass', True)

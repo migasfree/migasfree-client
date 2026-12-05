@@ -1,0 +1,226 @@
+# Copyright (c) 2026 Jose Antonio Chavarría <jachavar@gmail.com>
+#
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program. If not, see <http://www.gnu.org/licenses/>.
+
+import errno
+from unittest.mock import MagicMock, patch
+
+import pytest
+
+from migasfree_client.cli.keys import MigasFreeRemoveKeys
+from migasfree_client.cli.mtls import MigasFreeImportMtls
+from migasfree_client.cli.network import MigasFreeNetwork
+from migasfree_client.cli.register import MigasFreeRegister
+from migasfree_client.cli.version import MigasFreeVersion
+from migasfree_client.utils import ALL_OK
+
+
+class TestCliSubcommands:
+    @patch('sys.exit', side_effect=SystemExit)
+    def test_version_run_normal(self, mock_exit):
+        cmd = MigasFreeVersion()
+        cmd.console = MagicMock()
+        cmd._show_config_options = MagicMock()
+
+        args = MagicMock()
+        args.quiet = False
+
+        with pytest.raises(SystemExit):
+            cmd.run(args)
+        cmd._show_config_options.assert_called_once()
+        mock_exit.assert_called_once_with(ALL_OK)
+
+    @patch('sys.exit', side_effect=SystemExit)
+    def test_version_run_quiet(self, mock_exit):
+        cmd = MigasFreeVersion()
+        cmd.console = MagicMock()
+
+        args = MagicMock()
+        args.quiet = True
+
+        with pytest.raises(SystemExit):
+            cmd.run(args)
+        cmd.console.print.assert_called_once()
+        mock_exit.assert_called_once_with(ALL_OK)
+
+    @patch('sys.exit', side_effect=SystemExit)
+    @patch('migasfree_client.cli.network.get_network_info')
+    def test_network_run_plain(self, mock_get_net, mock_exit):
+        mock_get_net.return_value = {'net': '192.168.1.0', 'netmask': '255.255.255.0', 'ip': '192.168.1.50'}
+        cmd = MigasFreeNetwork()
+        cmd.console = MagicMock()
+
+        args = MagicMock()
+        args.json = False
+
+        with pytest.raises(SystemExit):
+            cmd.run(args)
+        assert cmd.console.print.call_count >= 3
+        mock_exit.assert_called_once_with(ALL_OK)
+
+    @patch('sys.exit', side_effect=SystemExit)
+    @patch('migasfree_client.cli.network.get_network_info')
+    def test_network_run_json(self, mock_get_net, mock_exit):
+        mock_get_net.return_value = {'net': '192.168.1.0', 'netmask': '255.255.255.0', 'ip': '192.168.1.50'}
+        cmd = MigasFreeNetwork()
+        cmd.console = MagicMock()
+
+        args = MagicMock()
+        args.json = True
+
+        with pytest.raises(SystemExit):
+            cmd.run(args)
+        cmd.console.print.assert_called_once()
+        mock_exit.assert_called_once_with(ALL_OK)
+
+    @patch('sys.exit', side_effect=SystemExit)
+    @patch('shutil.rmtree')
+    def test_remove_keys_run_success(self, mock_rmtree, mock_exit):
+        cmd = MigasFreeRemoveKeys()
+        cmd.console = MagicMock()
+        cmd._check_user_is_root = MagicMock()
+        cmd._get_keys_path = MagicMock(return_value='/tmp/keys')
+
+        args = MagicMock()
+        args.all = False
+        args.debug = False
+        args.quiet = False
+
+        with pytest.raises(SystemExit):
+            cmd.run(args)
+        mock_rmtree.assert_called_once_with('/tmp/keys')
+        mock_exit.assert_called_once_with(ALL_OK)
+
+    @patch('sys.exit', side_effect=SystemExit)
+    @patch('shutil.rmtree')
+    def test_remove_keys_run_not_found(self, mock_rmtree, mock_exit):
+        mock_rmtree.side_effect = FileNotFoundError()
+        cmd = MigasFreeRemoveKeys()
+        cmd.console = MagicMock()
+        cmd._check_user_is_root = MagicMock()
+        cmd._get_keys_path = MagicMock(return_value='/tmp/keys')
+
+        args = MagicMock()
+        args.all = False
+        args.debug = False
+        args.quiet = False
+
+        with pytest.raises(SystemExit):
+            cmd.run(args)
+        mock_exit.assert_called_once_with(errno.EACCES)
+
+    @patch('sys.exit', side_effect=SystemExit)
+    @patch('shutil.rmtree')
+    def test_remove_keys_run_error(self, mock_rmtree, mock_exit):
+        import shutil
+
+        mock_rmtree.side_effect = shutil.Error()
+        cmd = MigasFreeRemoveKeys()
+        cmd.console = MagicMock()
+        cmd._check_user_is_root = MagicMock()
+        cmd._get_keys_path = MagicMock(return_value='/tmp/keys')
+
+        args = MagicMock()
+        args.all = False
+        args.debug = False
+        args.quiet = False
+
+        with pytest.raises(SystemExit):
+            cmd.run(args)
+        mock_exit.assert_called_once_with(errno.EPERM)
+
+    @patch('sys.exit', side_effect=SystemExit)
+    @patch('migasfree_client.cli.mtls.mtls.import_mtls_certificate')
+    def test_import_mtls_success(self, mock_import, mock_exit):
+        mock_import.return_value = {'success': True, 'message': 'Imported successfully'}
+        cmd = MigasFreeImportMtls()
+        cmd._check_user_is_root = MagicMock()
+        cmd._show_message = MagicMock()
+        cmd.operation_ok = MagicMock()
+
+        args = MagicMock()
+        args.cert_file = 'cert.tar'
+        args.server = None
+
+        with pytest.raises(SystemExit):
+            cmd.run(args)
+        mock_import.assert_called_once_with('cert.tar', cmd.migas_server)
+        cmd.operation_ok.assert_called_once_with('Imported successfully')
+        mock_exit.assert_called_once_with(ALL_OK)
+
+    @patch('sys.exit', side_effect=SystemExit)
+    @patch('migasfree_client.cli.mtls.mtls.import_mtls_certificate')
+    def test_import_mtls_with_server(self, mock_import, mock_exit):
+        mock_import.return_value = {'success': True, 'message': 'Imported successfully'}
+        cmd = MigasFreeImportMtls()
+        cmd._check_user_is_root = MagicMock()
+        cmd._show_message = MagicMock()
+        cmd.operation_ok = MagicMock()
+
+        args = MagicMock()
+        args.cert_file = 'cert.tar'
+        args.server = 'custom.migasfree.org'
+
+        with pytest.raises(SystemExit):
+            cmd.run(args)
+        mock_import.assert_called_once_with('cert.tar', 'custom.migasfree.org')
+        mock_exit.assert_called_once_with(ALL_OK)
+
+    @patch('sys.exit', side_effect=SystemExit)
+    @patch('migasfree_client.cli.mtls.mtls.import_mtls_certificate')
+    def test_import_mtls_failure(self, mock_import, mock_exit):
+        mock_import.return_value = {'success': False, 'message': 'Import failed'}
+        cmd = MigasFreeImportMtls()
+        cmd._check_user_is_root = MagicMock()
+        cmd._show_message = MagicMock()
+        cmd.operation_failed = MagicMock()
+
+        args = MagicMock()
+        args.cert_file = 'cert.tar'
+        args.server = None
+
+        with pytest.raises(SystemExit):
+            cmd.run(args)
+        cmd.operation_failed.assert_called_once_with('Import failed')
+        mock_exit.assert_called_once_with(errno.EPERM)
+
+    @patch('migasfree_client.cli.register.lock_file_context')
+    def test_register_run(self, mock_lock):
+        cmd = MigasFreeRegister()
+        cmd._check_user_is_root = MagicMock()
+        cmd._init_command = MagicMock()
+        cmd._show_config_options = MagicMock()
+        cmd.register_computer = MagicMock()
+
+        args = MagicMock()
+        args.user = 'user1'
+        args.password = 'pass1'
+        args.assume_yes = True
+        args.quiet = True
+        args.debug = False
+
+        cmd.run(args)
+        cmd.register_computer.assert_called_once_with('user1', 'pass1', True)
+
+    def test_register_computer_auto_success(self):
+        cmd = MigasFreeRegister()
+        cmd._auto_register = MagicMock(return_value=True)
+        cmd.operation_ok = MagicMock()
+        cmd._show_message = MagicMock()
+        cmd._fetch_mtls_certificates = MagicMock()
+
+        cmd.register_computer(assume_yes=True)
+        cmd._auto_register.assert_called_once()
+        cmd.operation_ok.assert_called_once_with('Computer registered at server')
+        cmd._fetch_mtls_certificates.assert_called_once()

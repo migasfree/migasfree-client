@@ -283,24 +283,22 @@ def main(argv=None):
         from migasfree_client.cli.attributes import MigasFreeAttributes
 
         MigasFreeAttributes().run(args)
-    elif args.cmd in ('version', 'remove-keys', 'network'):
-        from migasfree_client.command import MigasFreeCommand
+    elif args.cmd == 'version':
+        from migasfree_client.cli.version import MigasFreeVersion
 
-        cmd = MigasFreeCommand()
-        if args.cmd == 'version':
-            cmd.cmd_version(args)
-        elif args.cmd == 'remove-keys':
-            cmd.cmd_remove_keys(args)
-        elif args.cmd == 'network':
-            cmd.cmd_network(args)
+        MigasFreeVersion().run(args)
+    elif args.cmd == 'network':
+        from migasfree_client.cli.network import MigasFreeNetwork
+
+        MigasFreeNetwork().run(args)
+    elif args.cmd == 'remove-keys':
+        from migasfree_client.cli.keys import MigasFreeRemoveKeys
+
+        MigasFreeRemoveKeys().run(args)
     elif args.cmd == 'import-mtls':
-        from migasfree_client.command import MigasFreeCommand
+        from migasfree_client.cli.mtls import MigasFreeImportMtls
 
-        cmd = MigasFreeCommand()
-        if getattr(args, 'server', None):
-            cmd.cmd_import_mtls(args.cert_file, args.server)
-        else:
-            cmd.cmd_import_mtls(args.cert_file)
+        MigasFreeImportMtls().run(args)
     elif args.cmd == 'conf':
         from migasfree_client.cli.conf import MigasFreeConf
 

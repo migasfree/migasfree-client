@@ -87,26 +87,26 @@ class TestMainRouting:
         assert result == ALL_OK
         mock_run.assert_called_once()
 
-    @patch('migasfree_client.command.MigasFreeCommand.cmd_version')
-    def test_route_version(self, mock_version):
-        """Test routing to MigasFreeCommand.cmd_version"""
+    @patch('migasfree_client.cli.version.MigasFreeVersion.run')
+    def test_route_version(self, mock_run):
+        """Test routing to MigasFreeVersion"""
         result = main(['version'])
         assert result == ALL_OK
-        mock_version.assert_called_once()
+        mock_run.assert_called_once()
 
-    @patch('migasfree_client.command.MigasFreeCommand.cmd_import_mtls')
-    def test_route_import_mtls(self, mock_import):
-        """Test routing to MigasFreeCommand.cmd_import_mtls"""
+    @patch('migasfree_client.cli.mtls.MigasFreeImportMtls.run')
+    def test_route_import_mtls(self, mock_run):
+        """Test routing to MigasFreeImportMtls"""
         result = main(['import-mtls', '/path/to/cert.tar'])
         assert result == ALL_OK
-        mock_import.assert_called_once_with('/path/to/cert.tar')
+        mock_run.assert_called_once()
 
-    @patch('migasfree_client.command.MigasFreeCommand.cmd_import_mtls')
-    def test_route_import_mtls_with_server(self, mock_import):
-        """Test routing to MigasFreeCommand.cmd_import_mtls with server flag"""
+    @patch('migasfree_client.cli.mtls.MigasFreeImportMtls.run')
+    def test_route_import_mtls_with_server(self, mock_run):
+        """Test routing to MigasFreeImportMtls with server flag"""
         result = main(['import-mtls', '/path/to/cert.tar', '--server', 'migasfree.example.com'])
         assert result == ALL_OK
-        mock_import.assert_called_once_with('/path/to/cert.tar', 'migasfree.example.com')
+        mock_run.assert_called_once()
 
     @patch('migasfree_client.cli.device.MigasFreeDevices.run')
     def test_route_devices(self, mock_run):

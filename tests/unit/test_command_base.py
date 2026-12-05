@@ -169,36 +169,6 @@ class TestMigasFreeCommandBase(unittest.TestCase):
         self.assertTrue(self.cmd._check_path('/new/dir'))
         mock_makedirs.assert_called_once()
 
-    @patch('sys.exit')
-    @patch('migasfree_client.command.mtls.import_mtls_certificate')
-    def test_cmd_import_mtls_success(self, mock_import, mock_exit):
-        """Test cmd_import_mtls successful execution"""
-        mock_import.return_value = {'success': True, 'message': 'Imported successfully'}
-        with patch.object(self.cmd, '_check_user_is_root'), patch.object(self.cmd, 'operation_ok'):
-            self.cmd.cmd_import_mtls('cert.tar')
-            mock_import.assert_called_once_with('cert.tar', self.cmd.migas_server)
-            mock_exit.assert_called_once()
-
-    @patch('sys.exit')
-    @patch('migasfree_client.command.mtls.import_mtls_certificate')
-    def test_cmd_import_mtls_with_server(self, mock_import, mock_exit):
-        """Test cmd_import_mtls with explicit server passed"""
-        mock_import.return_value = {'success': True, 'message': 'Imported successfully'}
-        with patch.object(self.cmd, '_check_user_is_root'), patch.object(self.cmd, 'operation_ok'):
-            self.cmd.cmd_import_mtls('cert.tar', server='custom.migasfree.org')
-            mock_import.assert_called_once_with('cert.tar', 'custom.migasfree.org')
-            mock_exit.assert_called_once()
-
-    @patch('sys.exit')
-    @patch('migasfree_client.command.mtls.import_mtls_certificate')
-    def test_cmd_import_mtls_failure(self, mock_import, mock_exit):
-        """Test cmd_import_mtls failure handling"""
-        mock_import.return_value = {'success': False, 'message': 'Import failed'}
-        with patch.object(self.cmd, '_check_user_is_root'), patch.object(self.cmd, 'operation_failed'):
-            self.cmd.cmd_import_mtls('cert.tar')
-            mock_import.assert_called_once_with('cert.tar', self.cmd.migas_server)
-            mock_exit.assert_called_with(errno.EPERM)
-
     def test_ssl_cert_http_protocol(self):
         """Test _ssl_cert does not fetch certificates over HTTP"""
         self.cmd.migas_protocol = 'http'
