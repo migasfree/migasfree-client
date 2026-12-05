@@ -102,7 +102,6 @@ class MigasFreeTags(MigasFreeCommand):
             self.console.print()
             self.console.log(_('There is not available tags to select'), style='yellow')
             sys.exit(ALL_OK)
-            return []
 
         if not sys.stdin.isatty():
             logger.warning('Interactive tag selection requires a TTY. Retaining current tags.')
@@ -150,12 +149,10 @@ class MigasFreeTags(MigasFreeCommand):
             except (EOFError, KeyboardInterrupt):
                 self.console.print()
                 sys.exit(ALL_OK)
-                return []
 
             if choice.lower() in ('q', 'quit', 'exit', 'abort'):
                 self.console.print(_('Tag selection aborted.'))
                 sys.exit(ALL_OK)
-                return []
 
             if choice == '':
                 selected = [item['tag'] for item in items if item['active']]
@@ -230,7 +227,7 @@ class MigasFreeTags(MigasFreeCommand):
             sys.exit(errno.ENODATA)
 
         self.console.print()
-        self.operation_ok(_('Tags setted: %s') % self._tags)
+        self.operation_ok(_('Tags set: %s') % self._tags)
 
         return response
 

@@ -106,21 +106,22 @@ class TestMigasFreeTags(unittest.TestCase):
             selected = self.tags._select_tags(['LOC-office1'], available)
         self.assertEqual(selected, [])
 
-    @patch('sys.exit')
+    @patch('sys.exit', side_effect=SystemExit)
     @patch('sys.stdin.isatty', return_value=True)
     def test_select_tags_interactive_abort(self, mock_isatty, mock_exit):
         """Test aborting interactive tag selection"""
         available = {'LOC': ['LOC-office1']}
         assigned = ['LOC-office1']
 
-        with patch('builtins.input', return_value='q'):
+        with patch('builtins.input', return_value='q'), self.assertRaises(SystemExit):
             self.tags._select_tags(assigned, available)
-            mock_exit.assert_called_once()
+        mock_exit.assert_called_once()
 
-    @patch('sys.exit')
+    @patch('sys.exit', side_effect=SystemExit)
     def test_select_tags_empty_available(self, mock_exit):
         """Test select tags when no available tags"""
-        self.tags._select_tags([], {})
+        with self.assertRaises(SystemExit):
+            self.tags._select_tags([], {})
         mock_exit.assert_called_once()
 
     def test_get_assigned_tags(self):

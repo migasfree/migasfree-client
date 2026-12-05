@@ -867,7 +867,7 @@ msgstr ""
 
 #: ../migasfree_client/cli/tags.py:233
 #, python-format
-msgid "Tags setted: %s"
+msgid "Tags set: %s"
 msgstr ""
 
 #: ../migasfree_client/cli/upload.py:50 ../migasfree_client/command.py:724
