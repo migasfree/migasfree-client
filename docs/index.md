@@ -70,6 +70,7 @@ This documentation follows the [Diátaxis framework](https://diataxis.fr/):
 
 - [Troubleshooting Common Issues](how-to/troubleshooting.md)
 - [Automate Synchronization](how-to/automation.md)
+- [End-to-End Field Validation](how-to/e2e-validation.md)
 
 ### 📖 [Reference](reference/)
 

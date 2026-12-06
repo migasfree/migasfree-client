@@ -46,6 +46,10 @@ Ensure all tests pass and test coverage remains above the mandatory 60% threshol
 - `tmp_dir`: Per-test temporary directory cleaned up automatically after each test.
 - `private_key_path` & `public_key_path`: Ephemeral RSA keypairs generated on-the-fly with `jwcrypto.jwk` for testing JWS signatures and JWE payloads.
 
+### End-to-End Field Validation
+
+Because OS-level integrations (PAM/Win32 authentication, kernel locks, native PMS operations, CUPS/Windows print spoolers, mTLS/JWS/JWE against a live server, and `migasfree-play` NDJSON streams) cannot be proven by unit mocks alone, validate releases and system-level changes against a staging server using the [End-to-End Field Validation Guide](docs/how-to/e2e-validation.md).
+
 ## Code Style and Quality
 
 We use `ruff` for linting and formatting, and `mypy` for static type checking.
