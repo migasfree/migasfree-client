@@ -21,8 +21,8 @@ import os
 import sys
 
 from ..command import MigasFreeCommand, lock_file_context
-from ..settings import KEYS_PATH
-from ..utils import ALL_OK, build_magic, sanitize_path
+from ..url_request import UrlRequest
+from ..utils import ALL_OK, build_magic
 
 __author__ = 'Jose Antonio Chavarría <jachavar@gmail.com>'
 __license__ = 'GPLv3'
@@ -39,12 +39,45 @@ class MigasFreeUpload(MigasFreeCommand):
     def __init__(self):
         super().__init__()
         self.PRIVATE_KEY = 'packager.pri'
-        self._ssl_cert()
-        self._init_url_request()
+        keys_path = self._get_keys_path()
+        self._private_key = os.path.join(keys_path, self.PRIVATE_KEY)
+        self._public_key = os.path.join(keys_path, self.PUBLIC_KEY)
 
-        self._private_key = os.path.join(KEYS_PATH, sanitize_path(self.migas_server), self.PRIVATE_KEY)
-        self._public_key = os.path.join(KEYS_PATH, sanitize_path(self.migas_server), self.PUBLIC_KEY)
-        self.api.keys = {'private': self._private_key, 'public': self._public_key}
+    def _refresh_packager_binding(self):
+        keys_path = self._get_keys_path()
+        self._private_key = os.path.join(keys_path, self.PRIVATE_KEY)
+        self._public_key = os.path.join(keys_path, self.PUBLIC_KEY)
+        keys = {'private': self._private_key, 'public': self._public_key}
+        target_project = self.packager_project or self.migas_project
+
+        if self._url_request is not None:
+            self._url_request._project = target_project
+            self._url_request._private_key = self._private_key
+            self._url_request._public_key = self._public_key
+
+        self.api.project = target_project
+        self.api.keys = keys
+
+    def _init_url_request(self):
+        keys_path = self._get_keys_path()
+        self._private_key = os.path.join(keys_path, self.PRIVATE_KEY)
+        self._public_key = os.path.join(keys_path, self.PUBLIC_KEY)
+        keys = {'private': self._private_key, 'public': self._public_key}
+        target_project = self.packager_project or self.migas_project
+
+        self._url_request = UrlRequest(
+            debug=self._debug,
+            proxy=self.migas_proxy,
+            project=target_project,
+            keys=keys,
+            cert=self.migas_ssl_cert,
+            mtls_cert=self._mtls_cert,
+            mtls_key=self._mtls_key,
+            ca_cert=self._ca_cert,
+            verify_hostname=getattr(self, 'migas_verify_hostname', True),
+        )
+        self.api.transport = self._url_request
+        self._refresh_packager_binding()
 
     def _fetch_sign_keys(self, user, password, exit_on_error):
         return self.api.get_packager_keys(
@@ -148,6 +181,8 @@ class MigasFreeUpload(MigasFreeCommand):
         if not self._check_sign_keys(get_computer_id=False):
             sys.exit(errno.EPERM)
 
+        packageset_name = os.path.basename(os.path.abspath(self._directory))
+
         for _root, _dirs, _files in os.walk(self._directory):
             for _file in _files:
                 _filename = os.path.join(_root, _file)
@@ -160,7 +195,7 @@ class MigasFreeUpload(MigasFreeCommand):
                             data={
                                 'project': self.packager_project,
                                 'store': self.packager_store,
-                                'packageset': self._directory,
+                                'packageset': packageset_name,
                                 'path': ''
                                 if os.path.relpath(_root, self._directory) == '.'
                                 else os.path.relpath(_root, self._directory),
@@ -184,7 +219,7 @@ class MigasFreeUpload(MigasFreeCommand):
     def _create_repository(self):
         self._show_message(_('Creating repository operation...'))
 
-        packageset = self._file or self._directory
+        packageset = os.path.basename(self._file) if self._file else os.path.basename(os.path.abspath(self._directory))
 
         with self.console.status(''):
             response = self.api.create_repository(
@@ -205,9 +240,18 @@ class MigasFreeUpload(MigasFreeCommand):
         return True
 
     def run(self, args=None):
-        super().run(args)
+        # actions dispatcher
+        if args.file:
+            self._file = args.file
+            self._directory = None
+        elif args.dir:
+            self._directory = os.path.normpath(args.dir)
+            self._file = None
+        else:
+            self._usage_examples()
+            sys.exit(errno.EINVAL)
 
-        # assign config options
+        # assign config options before initializing network transport
         if args.user:
             self.packager_user = args.user
         if args.password:
@@ -217,17 +261,12 @@ class MigasFreeUpload(MigasFreeCommand):
         if args.store:
             self.packager_store = args.store
 
-        # actions dispatcher
-        if args.file:
-            self._file = args.file
-        elif args.dir:
-            self._directory = args.dir
-        else:
-            self._usage_examples()
-
         self._left_parameters()
         self.auto_register_user = self.packager_user
         self.auto_register_password = self.packager_pwd
+
+        super().run(args)
+        self._refresh_packager_binding()
 
         if not self._quiet:
             self._show_running_options()

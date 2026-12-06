@@ -10,17 +10,28 @@ class TestMigasFreeUpload(unittest.TestCase):
     @patch('migasfree_client.utils.get_config', return_value={})
     @patch('migasfree_client.command.logging.config.dictConfig')
     def setUp(self, mock_log_config, mock_config, mock_root):
-        with patch('migasfree_client.cli.upload.MigasFreeUpload._ssl_cert'), patch(
-            'migasfree_client.cli.upload.MigasFreeUpload._init_url_request'
-        ):
-            self.upload = MigasFreeUpload()
-            self.upload.console = MagicMock()
-            self.upload.packager_project = 'test-proj'
-            self.upload.packager_store = 'test-store'
-            self.upload.packager_user = 'test-user'
-            self.upload.packager_pwd = 'test-pass'
-            self.upload._private_key = 'priv'
-            self.upload._public_key = 'pub'
+        self.upload = MigasFreeUpload()
+        self.upload.console = MagicMock()
+        self.upload.packager_project = 'test-proj'
+        self.upload.packager_store = 'test-store'
+        self.upload.packager_user = 'test-user'
+        self.upload.packager_pwd = 'test-pass'
+        self.upload._private_key = 'priv'
+        self.upload._public_key = 'pub'
+
+    @patch('migasfree_client.utils.is_root_user', return_value=True)
+    @patch('migasfree_client.utils.get_config', return_value={})
+    @patch('migasfree_client.command.logging.config.dictConfig')
+    def test_init_has_no_network_side_effects(self, mock_log_config, mock_config, mock_root):
+        """Test MigasFreeUpload.__init__ does not perform network calls or _ssl_cert"""
+        with patch.object(MigasFreeUpload, '_ssl_cert') as mock_ssl, patch.object(
+            MigasFreeUpload, '_init_url_request'
+        ) as mock_init_req:
+            instance = MigasFreeUpload()
+
+        mock_ssl.assert_not_called()
+        mock_init_req.assert_not_called()
+        self.assertEqual(instance.PRIVATE_KEY, 'packager.pri')
 
     @patch('os.path.isfile', return_value=True)
     @patch('migasfree_client.cli.upload.build_magic')
@@ -142,6 +153,61 @@ class TestMigasFreeUpload(unittest.TestCase):
         with self.assertRaises(SystemExit) as cm:
             self.upload._upload_set()
         self.assertEqual(cm.exception.code, errno.EPERM)
+
+    @patch('sys.exit')
+    @patch('migasfree_client.cli.upload.lock_file_context')
+    def test_run_binds_packager_project_to_url_request_and_api(self, mock_lock, mock_exit):
+        """Test run() binds packager_project (not local OS migas_project) onto UrlRequest and API"""
+        self.upload.migas_project = 'Ubuntu-24.04'
+        args = MagicMock(
+            file=None,
+            dir='/tmp/my-pset/',
+            user='u',
+            password='p',
+            project='Windows-11',
+            store='st',
+            quiet=True,
+            debug=False,
+            json=False,
+        )
+
+        with patch.object(self.upload, '_ssl_cert'), patch.object(self.upload, '_init_mtls'), patch.object(
+            self.upload, 'pms_selection'
+        ), patch.object(self.upload, 'get_server_info'), patch.object(self.upload, '_upload_set') as mock_upload_set:
+            self.upload.run(args)
+
+        self.assertEqual(self.upload._directory, '/tmp/my-pset')
+        self.assertEqual(self.upload._url_request._project, 'Windows-11')
+        self.assertEqual(self.upload.api.project, 'Windows-11')
+        mock_upload_set.assert_called_once()
+
+    @patch('os.path.isdir', return_value=True)
+    @patch('os.walk', return_value=[('/tmp/my-pset', [], ['pkg1.deb'])])
+    @patch('os.path.isfile', return_value=True)
+    @patch('migasfree_client.cli.upload.MigasFreeUpload._check_sign_keys', return_value=True)
+    def test_upload_set_sends_basename_to_upload_set_and_create_repository(
+        self, mock_check, mock_isfile, mock_walk, mock_isdir
+    ):
+        """Test _upload_set and _create_repository send clean PackageSet basename instead of raw directory path"""
+        self.upload._file = None
+        self.upload._directory = '/tmp/my-pset'
+        with patch.object(self.upload.api, 'upload_set', return_value={'msg': 'ok'}) as mock_up_set, patch.object(
+            self.upload.api, 'create_repository', return_value={'msg': 'ok'}
+        ) as mock_repo:
+            self.assertTrue(self.upload._upload_set())
+
+        self.assertEqual(mock_up_set.call_args[1]['data']['packageset'], 'my-pset')
+        self.assertEqual(mock_repo.call_args[1]['data']['packageset'], 'my-pset')
+
+    @patch('sys.exit', side_effect=SystemExit(errno.EINVAL))
+    def test_run_without_file_or_dir_exits_with_einval(self, mock_exit):
+        """Test run() prints usage examples and exits with EINVAL when neither -f nor -r is given"""
+        args = MagicMock(file=None, dir=None)
+        with patch.object(self.upload, '_usage_examples') as mock_examples, self.assertRaises(SystemExit) as ctx:
+            self.upload.run(args)
+
+        self.assertEqual(ctx.exception.code, errno.EINVAL)
+        mock_examples.assert_called_once()
 
 
 if __name__ == '__main__':

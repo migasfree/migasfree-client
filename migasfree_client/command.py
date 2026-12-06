@@ -209,6 +209,7 @@ class MigasFreeCommand:
     auto_register_password = ''
 
     _computer_id = None
+    migas_ssl_cert = False
     _mtls_cert = None
     _mtls_key = None
     _ca_cert = None
