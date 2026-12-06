@@ -42,6 +42,7 @@ class Wpt(Pms):
             'application/gzip',
             'application/x-gzip',
         ]
+        self._extensions = ['tar.gz']
 
     @invalidate_installed_cache
     def install(self, package):
@@ -129,23 +130,6 @@ class Wpt(Pms):
 
         return self._execute_silent('remove', package_set)
 
-    def is_installed(self, package):
-        """
-        bool is_installed(string package)
-        """
-
-        return package.strip() in self._get_installed_packages()
-
-    def _get_installed_packages(self):
-        """
-        set _get_installed_packages(void)
-        """
-
-        if self._installed_cache is None:
-            self._installed_cache = {pkg.split('_')[0] for pkg in self.query_all()}
-
-        return self._installed_cache
-
     @invalidate_installed_cache
     def clean_all(self):
         """
@@ -170,7 +154,7 @@ class Wpt(Pms):
         if _ret != ALL_OK or not packages:
             return []
 
-        return [f'{item.strip()}.tar.gz' for item in packages.splitlines()]
+        return sorted(f'{item.strip()}.tar.gz' for item in packages.splitlines() if item.strip())
 
     def create_repos(self, protocol, server, repositories):
         """

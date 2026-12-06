@@ -62,16 +62,18 @@ class TestWpt(unittest.TestCase):
             self.assertIn('package1', mock_execute.call_args[0][0])
 
     @patch('migasfree_client.pms.wpt.execute')
-    def test_query_all(self, mock_execute):
-        # Sample output from 'wpt list --all --summary'
+    def test_query_all_and_is_installed_end_to_end(self, mock_execute):
+        # Real output format from 'wpt --quiet list --all --summary': name_version_arch
         wpt_list_output = """
-vim-8.2.3456-1
-bash-5.1.008-1
+vim_8.2.3456-1_x64
+my_custom_app_1.0.0_x64
         """
         mock_execute.return_value = (0, wpt_list_output.strip(), '')
         result = self.wpt.query_all()
-        self.assertIn('vim-8.2.3456-1.tar.gz', result)
-        self.assertIn('bash-5.1.008-1.tar.gz', result)
+        self.assertEqual(result, ['my_custom_app_1.0.0_x64.tar.gz', 'vim_8.2.3456-1_x64.tar.gz'])
+        self.assertTrue(self.wpt.is_installed('vim'))
+        self.assertTrue(self.wpt.is_installed('my_custom_app'))
+        self.assertFalse(self.wpt.is_installed('7zip'))
 
     def test_get_system_architecture(self):
         self.assertEqual(self.wpt.get_system_architecture(), 'x64')

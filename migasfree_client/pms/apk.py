@@ -15,6 +15,7 @@
 
 import logging
 import os
+import re
 
 from ..utils import ALL_OK, execute, read_file, sanitize_path, write_file
 from .pms import Pms, invalidate_installed_cache
@@ -23,6 +24,9 @@ __author__ = 'Jose Antonio Chavarría'
 __license__ = 'GPLv3'
 
 logger = logging.getLogger('migasfree_client')
+
+_APK_NV_RE = re.compile(r'^(.+)-([0-9][^-]*-r[0-9]+)$')
+_APK_NV_FALLBACK_RE = re.compile(r'^(.+)-([0-9][^-]*)$')
 
 
 @Pms.register('Apk')
@@ -42,6 +46,7 @@ class Apk(Pms):
             'application/vnd.alpine.package',
             'application/vnd.alpine.apk',
         ]
+        self._extensions = ['apk']
 
     @invalidate_installed_cache
     def install(self, package):
@@ -136,22 +141,12 @@ class Apk(Pms):
 
         return self._execute_silent('del', package_set)
 
-    def is_installed(self, package):
-        """
-        bool is_installed(string package)
-        """
-
-        return package.strip() in self._get_installed_packages()
-
-    def _get_installed_packages(self):
-        """
-        set _get_installed_packages(void)
-        """
-
-        if self._installed_cache is None:
-            self._installed_cache = {pkg.split('_')[0] for pkg in self.query_all()}
-
-        return self._installed_cache
+    @staticmethod
+    def _split_apk_name_version(entry):
+        match = _APK_NV_RE.match(entry) or _APK_NV_FALLBACK_RE.match(entry)
+        if match:
+            return match.group(1), match.group(2)
+        return entry, ''
 
     @invalidate_installed_cache
     def clean_all(self):
@@ -180,8 +175,15 @@ class Apk(Pms):
         arch = self.get_system_architecture()
 
         _result = []
-        for line in _packages.strip().splitlines():
-            _result.append(f'{line}_{arch}.apk')
+        for raw_line in _packages.strip().splitlines():
+            line = raw_line.strip()
+            if not line:
+                continue
+            name, version = self._split_apk_name_version(line)
+            if version:
+                _result.append(f'{name}_{version}_{arch}.apk')
+            else:
+                _result.append(f'{name}_{arch}.apk')
 
         return sorted(_result)
 

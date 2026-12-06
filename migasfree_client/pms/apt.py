@@ -50,6 +50,7 @@ class Apt(Pms):
             'application/x-debian-package',
             'application/vnd.debian.binary-package',
         ]
+        self._extensions = ['deb']
 
         self._pms_search = '/usr/bin/apt-cache'
         self._pms_query = '/usr/bin/dpkg-query'
@@ -143,16 +144,6 @@ class Apt(Pms):
 
         return ret == ALL_OK, f'{output}{error}'
 
-    def _get_installed_packages(self):
-        """
-        set _get_installed_packages(void)
-        """
-
-        if self._installed_cache is None:
-            self._installed_cache = {pkg.split('_')[0] for pkg in self.query_all()}
-
-        return self._installed_cache
-
     def install_silent(self, package_set):
         """
         (bool, string) install_silent(list package_set)
@@ -166,13 +157,6 @@ class Apt(Pms):
         """
 
         return self._execute_silent('purge', package_set)
-
-    def is_installed(self, package):
-        """
-        bool is_installed(string package)
-        """
-
-        return package.strip() in self._get_installed_packages()
 
     @invalidate_installed_cache
     def clean_all(self):

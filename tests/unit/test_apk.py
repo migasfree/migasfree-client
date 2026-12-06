@@ -60,18 +60,29 @@ class TestApk(unittest.TestCase):
             self.assertIn('package1', mock_execute.call_args[0][0])
 
     @patch('migasfree_client.pms.apk.execute')
-    def test_query_all(self, mock_execute):
+    def test_query_all_and_is_installed_end_to_end(self, mock_execute):
         # Sample output from 'apk info -v'
         apk_info_output = """
 vim-8.2.3456-r0
 bash-5.1.008-r1
-musl-1.2.2-r0
+musl-1.2.4_git20230717-r4
+wpa_supplicant-2.10-r9
+lua5.4-libs-5.4.6-r1
         """
         mock_execute.return_value = (0, apk_info_output.strip(), '')
         with patch.object(self.apk, 'get_system_architecture', return_value='x86_64'):
             result = self.apk.query_all()
-            self.assertIn('vim-8.2.3456-r0_x86_64.apk', result)
-            self.assertIn('bash-5.1.008-r1_x86_64.apk', result)
+            self.assertIn('vim_8.2.3456-r0_x86_64.apk', result)
+            self.assertIn('bash_5.1.008-r1_x86_64.apk', result)
+            self.assertIn('musl_1.2.4_git20230717-r4_x86_64.apk', result)
+            self.assertIn('wpa_supplicant_2.10-r9_x86_64.apk', result)
+            self.assertIn('lua5.4-libs_5.4.6-r1_x86_64.apk', result)
+
+            self.assertTrue(self.apk.is_installed('vim'))
+            self.assertTrue(self.apk.is_installed('musl'))
+            self.assertTrue(self.apk.is_installed('wpa_supplicant'))
+            self.assertTrue(self.apk.is_installed('lua5.4-libs'))
+            self.assertFalse(self.apk.is_installed('curl'))
 
     @patch('migasfree_client.pms.apk.execute')
     def test_get_system_architecture(self, mock_execute):

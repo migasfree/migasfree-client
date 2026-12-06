@@ -46,6 +46,7 @@ class Yum(Pms):
             self._repo = '/etc/yum/repos.d/migasfree.repo'
 
         self._mimetype = ['application/x-rpm', 'application/x-redhat-package-manager']
+        self._extensions = ['rpm']
 
     @invalidate_installed_cache
     def install(self, package):
@@ -92,16 +93,6 @@ class Yum(Pms):
 
         return _ret == ALL_OK, _error
 
-    def _get_installed_packages(self):
-        """
-        set _get_installed_packages(void)
-        """
-
-        if self._installed_cache is None:
-            self._installed_cache = {pkg.split('_')[0] for pkg in self.query_all()}
-
-        return self._installed_cache
-
     @invalidate_installed_cache
     def _execute_silent(self, action, package_set):
         """
@@ -142,13 +133,6 @@ class Yum(Pms):
         """
 
         return self._execute_silent('remove', package_set)
-
-    def is_installed(self, package):
-        """
-        bool is_installed(string package)
-        """
-
-        return package.strip() in self._get_installed_packages()
 
     def clean_all(self):
         """

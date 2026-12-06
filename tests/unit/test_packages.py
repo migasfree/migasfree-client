@@ -73,6 +73,31 @@ class TestMigasFreePackages(unittest.TestCase):
         self.cmd.console.print.assert_called_once_with(json.dumps(['firefox-esr_115.8_amd64.deb']), soft_wrap=True)
         mock_exit.assert_called_once()
 
+    @patch('migasfree_client.cli.packages.Table')
+    @patch('sys.exit')
+    def test_run_installed_interactive_parses_compound_extensions_and_underscores(self, mock_exit, mock_table_cls):
+        """Test packages --installed table uses self.pms.parse_package for x86_64 and compound extensions"""
+        from migasfree_client.pms.pacman import Pacman
+
+        mock_table = MagicMock()
+        mock_table_cls.return_value = mock_table
+        args = MagicMock(available=False, installed=True, check=False, quiet=False, debug=False)
+        self.cmd.pms = Pacman()
+
+        with patch.object(
+            self.cmd.pms,
+            'query_all',
+            return_value=[
+                'lm_sensors_1:3.6.0-2_x86_64.pkg.tar.zst',
+                'wpa_supplicant_2:2.10-8_x86_64.pkg.tar.xz',
+            ],
+        ):
+            self.cmd.run(args)
+
+        mock_table.add_row.assert_any_call('lm_sensors', '1:3.6.0-2', 'x86_64')
+        mock_table.add_row.assert_any_call('wpa_supplicant', '2:2.10-8', 'x86_64')
+        mock_exit.assert_called_once()
+
     @patch('sys.exit')
     def test_run_check_quiet(self, mock_exit):
         """Test packages --check with quiet/silent mode"""

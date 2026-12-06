@@ -83,11 +83,7 @@ class MigasFreePackages(MigasFreeCommand):
             table.add_column(_('Architecture'))
 
             for pkg in packages:
-                # Format: name_version_architecture.ext
-                parts = pkg.rsplit('.', 1)[0].split('_')
-                name = parts[0]
-                version = parts[1] if len(parts) > 1 else ''
-                arch = parts[2] if len(parts) > 2 else ''
+                name, version, arch = self.pms.parse_package(pkg)
                 table.add_row(name, version, arch)
 
             self.console.print(table)

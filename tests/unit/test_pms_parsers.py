@@ -16,7 +16,10 @@
 import unittest
 from unittest.mock import patch
 
+from migasfree_client.pms.apk import Apk
 from migasfree_client.pms.apt import Apt
+from migasfree_client.pms.pacman import Pacman
+from migasfree_client.pms.pms import Pms
 from migasfree_client.pms.wpt import Wpt
 from migasfree_client.pms.yum import Yum
 
@@ -83,6 +86,38 @@ vscode_1.85.1_x64
         # Test failure/unknown
         with patch('migasfree_client.pms.apt.execute', return_value=(1, '', '')):
             self.assertEqual(apt._get_pms_version(), (2, 0))
+
+    def test_parse_package_uses_pms_extensions_and_supports_plugins(self):
+        """Test pms.parse_package uses each subclass's _extensions (including custom plugins)"""
+
+        class CustomPluginPms(Pms):
+            def __init__(self):
+                super().__init__()
+                self._extensions = ['custom.bundle']
+
+        cases = [
+            (Pacman(), 'lm_sensors_1:3.6.0.r41-2_x86_64.pkg.tar.zst', ('lm_sensors', '1:3.6.0.r41-2', 'x86_64')),
+            (Yum(), 'wpa_supplicant_2.10-8.fc39_x86_64.rpm', ('wpa_supplicant', '2.10-8.fc39', 'x86_64')),
+            (Apk(), 'musl_1.2.4_git20230717-r4_x86_64.apk', ('musl', '1.2.4_git20230717-r4', 'x86_64')),
+            (Apt(), 'foo_2_1.0.0-1_amd64.deb', ('foo_2', '1.0.0-1', 'amd64')),
+            (Apt(), 'libc6:amd64_2.39-0ubuntu8.3_amd64.deb', ('libc6:amd64', '2.39-0ubuntu8.3', 'amd64')),
+            (Wpt(), 'migasfree-client_5.0.0_x64.tar.gz', ('migasfree-client', '5.0.0', 'x64')),
+            (CustomPluginPms(), 'corp_agent_2.4.1_x64.custom.bundle', ('corp_agent', '2.4.1', 'x64')),
+        ]
+        for pms_instance, fullname, expected in cases:
+            self.assertEqual(pms_instance.parse_package(fullname), expected)
+
+    def test_apt_multiarch_is_installed_matches_base_and_qualified_names(self):
+        """Test Apt.is_installed recognizes both 'libc6' and 'libc6:amd64' from dpkg --list"""
+        apt = Apt()
+        dpkg_output = """ii  libc6:amd64    2.39-0ubuntu8.3 amd64        GNU C Library
+ii  zlib1g:i386    1:1.3.dfsg-3    i386         compression library
+"""
+        with patch('migasfree_client.pms.apt.execute', return_value=(0, dpkg_output, '')):
+            self.assertTrue(apt.is_installed('libc6'))
+            self.assertTrue(apt.is_installed('libc6:amd64'))
+            self.assertTrue(apt.is_installed('zlib1g:i386'))
+            self.assertFalse(apt.is_installed('openssl'))
 
 
 if __name__ == '__main__':

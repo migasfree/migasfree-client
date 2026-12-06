@@ -45,6 +45,7 @@ class Pacman(Pms):
             'application/x-zstd-compressed-alpm-package',
             'application/x-gtar',
         ]
+        self._extensions = ['pkg', 'pkg.tar.zst', 'pkg.tar.gz', 'pkg.tar.xz', 'pkg.tar.bz2']
 
         self._pms_key = '/usr/bin/pacman-key'
 
@@ -137,23 +138,6 @@ class Pacman(Pms):
         """
 
         return self._execute_silent('remove', package_set)
-
-    def is_installed(self, package):
-        """
-        bool is_installed(string package)
-        """
-
-        return package.strip() in self._get_installed_packages()
-
-    def _get_installed_packages(self):
-        """
-        set _get_installed_packages(void)
-        """
-
-        if self._installed_cache is None:
-            self._installed_cache = {pkg.split('_')[0] for pkg in self.query_all()}
-
-        return self._installed_cache
 
     @invalidate_installed_cache
     def clean_all(self):

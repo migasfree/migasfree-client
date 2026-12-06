@@ -13,8 +13,13 @@
 # You should have received a copy of the GNU General Public License
 # along with this program. If not, see <http://www.gnu.org/licenses/>.
 
+import re
+
 __author__ = 'Jose Antonio Chavarría'
 __license__ = 'GPLv3'
+
+_VERSION_SEP_RE = re.compile(r'^\d+[.:+-]')
+_DIGIT_START_RE = re.compile(r'^\d')
 
 
 def invalidate_installed_cache(func):
@@ -64,6 +69,7 @@ class Pms:
         self._pms = ''  # Package Management System command
         self._repo = ''  # Repositories file
         self._mimetype = []  # Allowed mimetypes for packages
+        self._extensions = []  # Allowed package filename extensions
 
     def __str__(self):
         """
@@ -124,12 +130,76 @@ class Pms:
 
         raise NotImplementedError
 
+    def parse_package(self, fullname):
+        """Parse canonical 'name_version_architecture.extension' into (name, version, arch)."""
+        if not fullname:
+            return '', '', ''
+
+        base = fullname.strip()
+        for ext in sorted(self._extensions, key=len, reverse=True):
+            suffix = ext if ext.startswith('.') else f'.{ext}'
+            if base.endswith(suffix):
+                base = base[: -len(suffix)]
+                break
+        else:
+            if '.' in base:
+                base = base.rsplit('.', 1)[0]
+
+        if base.endswith('_x86_64'):
+            arch = 'x86_64'
+            name_version = base[:-7]
+        elif '_' in base:
+            name_version, arch = base.rsplit('_', 1)
+        else:
+            return base, '', ''
+
+        if '_' not in name_version:
+            return name_version, '', arch
+
+        if name_version.count('_') == 1:
+            name, version = name_version.split('_', 1)
+            return name, version, arch
+
+        parts = name_version.split('_')
+        split_idx = None
+        for idx in range(1, len(parts)):
+            if _VERSION_SEP_RE.match(parts[idx]):
+                split_idx = idx
+                break
+
+        if split_idx is None:
+            for idx in range(1, len(parts)):
+                if _DIGIT_START_RE.match(parts[idx]):
+                    split_idx = idx
+                    break
+
+        if split_idx is not None:
+            return '_'.join(parts[:split_idx]), '_'.join(parts[split_idx:]), arch
+
+        name, version = name_version.rsplit('_', 1)
+        return name, version, arch
+
+    def _get_installed_packages(self):
+        """
+        set _get_installed_packages(void)
+        """
+        if self._installed_cache is None:
+            installed = set()
+            for pkg in self.query_all():
+                name, _, _ = self.parse_package(pkg)
+                if name:
+                    installed.add(name)
+                    if ':' in name:
+                        installed.add(name.split(':', 1)[0])
+            self._installed_cache = installed
+
+        return self._installed_cache
+
     def is_installed(self, package):
         """
         bool is_installed(string package)
         """
-
-        raise NotImplementedError
+        return package.strip() in self._get_installed_packages()
 
     def clean_all(self):
         """
