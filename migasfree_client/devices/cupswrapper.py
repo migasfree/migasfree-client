@@ -32,11 +32,15 @@ logger = logging.getLogger('migasfree_client')
 @Printer.register('Cupswrapper')
 class Cupswrapper(Printer):
     def __init__(self, server='', device=None):
-        super().__init__(server, device)
         self.platform = 'linux'  # sys.platform value
+        super().__init__(server, device)
 
+    def load_device(self, device):
+        super().load_device(device)
         if self.conn and self.conn.get('CUPSWRAPPER'):
             self.uri = f'{self.conn["CUPSWRAPPER"]}:{self.uri}'
+
+        return self
 
     def get_connection(self):
         try:
@@ -48,6 +52,10 @@ class Cupswrapper(Printer):
 
     def install(self):
         self.remove()
+
+        if self.driver and not os.path.isfile(self.driver):
+            logger.error('PPD driver file not found: %s', self.driver)
+            return False
 
         try:
             conn = cups.Connection()
@@ -61,15 +69,18 @@ class Cupswrapper(Printer):
                 )
             else:
                 conn.addPrinter(name=self.name, info=self.info, location=self.location, device=self.uri)
+            conn.acceptJobs(self.name)
+            conn.enablePrinter(self.name)
         except cups.IPPError as e:
             (status, description) = e.args
             logger.error('CUPS Error: %s (%s)', status, description)
             return False
+        except (OSError, RuntimeError) as e:
+            logger.error('CUPS Error installing %s: %s', self.name, e)
+            return False
 
-        conn.acceptJobs(self.name)
-        conn.enablePrinter(self.name)
-
-        write_file(self.md5_file(), md5sum(self.driver))
+        driver_md5 = md5sum(self.driver) if self.driver else ''
+        write_file(self.md5_file(), driver_md5)
 
         return True
 
@@ -80,8 +91,10 @@ class Cupswrapper(Printer):
             except RuntimeError:
                 return False
 
-            if os.path.exists(self.md5_file()):
-                os.remove(self.md5_file())
+            _md5file = self.md5_file()
+            if os.path.exists(_md5file):
+                with contextlib.suppress(OSError):
+                    os.remove(_md5file)
             return True
 
         return False
@@ -106,21 +119,34 @@ class Cupswrapper(Printer):
         if not os.path.exists(_md5file):
             return True
 
-        with open(_md5file, encoding='utf_8') as handle:
-            _md5 = handle.read()
+        if self.driver and not os.path.isfile(self.driver):
+            return True
 
-        return md5sum(self.driver) != _md5
+        try:
+            with open(_md5file, encoding='utf_8') as handle:
+                _md5 = handle.read().strip()
+        except OSError:
+            return True
+
+        current_md5 = md5sum(self.driver) if self.driver else ''
+        return current_md5 != _md5
 
     @staticmethod
     def get_printer_id(name):
+        if not name:
+            return 0
+
         try:
             conn = cups.Connection()
         except (RuntimeError, NameError):
             return 0
 
         printers = conn.getPrinters()
-        if name in printers and len(printers[name]['printer-info'].split('__')) == 5:
-            return int(printers[name]['printer-info'].split('__')[4])
+        if name in printers:
+            parts = printers[name].get('printer-info', '').split('__')
+            if len(parts) == 5:
+                with contextlib.suppress(ValueError):
+                    return int(parts[4])
 
         return 0
 
@@ -156,4 +182,5 @@ class Cupswrapper(Printer):
             raise RuntimeError from e
 
     def md5_file(self):
-        return os.path.join(DEVICES_PATH, sanitize_path(self.server), f'{self.logical_id}.md5')
+        safe_server = sanitize_path(self.server) or 'localhost'
+        return os.path.join(DEVICES_PATH, safe_server, f'{self.logical_id}.md5')

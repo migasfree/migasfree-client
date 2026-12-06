@@ -5,8 +5,12 @@ These tests ensure the Printer.load_device method works correctly
 before refactoring to reduce cyclomatic complexity.
 """
 
+from unittest.mock import MagicMock, patch
+
 import pytest
 
+from migasfree_client.devices import cupswrapper as cups_module
+from migasfree_client.devices.cupswrapper import Cupswrapper
 from migasfree_client.devices.printer import Printer
 
 
@@ -600,3 +604,185 @@ class TestPrinterFactory:
         """Test factory raises KeyError for unknown entity"""
         with pytest.raises(KeyError):
             Printer.factory('unknown_printer')
+
+
+class TestPrinterStateReset:
+    """Tests ensuring load_device resets mutable state on reused instances"""
+
+    def test_load_device_resets_previous_device_fields(self):
+        printer = Printer(server='migas.example.org')
+        first_device = {
+            'TCP': {
+                'IP': '192.168.1.10',
+                'PORT': '9100',
+                'LOCATION': 'Floor 1',
+                'NAME': 'FirstName',
+            },
+            'manufacturer': 'HP',
+            'model': 'M404',
+            'capability': 'print',
+            'name': 'p1',
+            'id': 11,
+            'driver': '/usr/share/ppd/hp.ppd',
+        }
+        printer.load_device(first_device)
+        printer.printer_name = 'FirstName__print__p1'
+        printer.printer_data = {'printer-info': printer.info}
+
+        second_device = {
+            'LPD': {
+                'PORT': 'raw',
+            },
+            'manufacturer': 'Brother',
+            'model': 'HL5450',
+            'capability': 'print',
+            'name': 'p2',
+            'id': 22,
+        }
+        printer.load_device(second_device)
+
+        assert printer.location == ''
+        assert printer.uri == ''
+        assert printer.port == ''
+        assert printer.driver is None
+        assert printer.printer_name == ''
+        assert printer.printer_data == {}
+        assert printer.name == 'Brother__HL5450__print__p2'
+        assert printer.logical_id == 22
+
+    def test_is_changed_handles_partial_printer_data_without_key_error(self):
+        printer = Printer()
+        printer.info = 'HP__LaserJet__print__p1__1'
+        printer.location = 'Office'
+        printer.uri = 'socket://192.168.1.10:9100'
+        printer.printer_data = {'printer-info': 'HP__LaserJet__print__p1__1'}
+
+        assert printer.is_changed() is True
+
+
+class _FakeIPPError(Exception):
+    pass
+
+
+class TestCupswrapper:
+    """Unit tests for Cupswrapper URI handling, driver MD5 tracking, and CUPS calls"""
+
+    def _sample_device(self, cupswrapper_prefix=None, driver='/tmp/sample.ppd', dev_id=7):
+        tcp = {
+            'IP': '10.10.0.25',
+            'PORT': '9100',
+            'LOCATION': 'Lab',
+        }
+        if cupswrapper_prefix is not None:
+            tcp['CUPSWRAPPER'] = cupswrapper_prefix
+        return {
+            'TCP': tcp,
+            'manufacturer': 'Ricoh',
+            'model': 'MP301',
+            'capability': 'print',
+            'name': f'ricoh_{dev_id}',
+            'id': dev_id,
+            'driver': driver,
+        }
+
+    def test_load_device_applies_cupswrapper_prefix_on_reused_instance(self):
+        wrapper = Cupswrapper(server='migas.example.org')
+
+        wrapper.load_device(self._sample_device(cupswrapper_prefix='tea4cups'))
+        assert wrapper.uri == 'tea4cups:socket://10.10.0.25:9100'
+
+        # Loading a subsequent printer without CUPSWRAPPER must not leak the prefix
+        wrapper.load_device(self._sample_device(cupswrapper_prefix=None, dev_id=8))
+        assert wrapper.uri == 'socket://10.10.0.25:9100'
+
+    def test_init_with_device_applies_cupswrapper_prefix_once(self):
+        wrapper = Cupswrapper(
+            server='migas.example.org',
+            device=self._sample_device(cupswrapper_prefix='beh'),
+        )
+        assert wrapper.uri == 'beh:socket://10.10.0.25:9100'
+
+    def test_install_with_ppd_writes_md5_and_tracks_changes(self, tmp_path):
+        ppd_file = tmp_path / 'driver.ppd'
+        ppd_file.write_text('*PPD-Adobe: "4.3"\n', encoding='utf-8')
+
+        fake_cups = MagicMock()
+        fake_cups.IPPError = _FakeIPPError
+        fake_conn = MagicMock()
+        fake_cups.Connection.return_value = fake_conn
+
+        with patch.object(cups_module, 'DEVICES_PATH', str(tmp_path)), patch.object(
+            cups_module, 'cups', fake_cups, create=True
+        ):
+            wrapper = Cupswrapper(
+                server='migas.example.org:8443',
+                device=self._sample_device(driver=str(ppd_file), dev_id=15),
+            )
+            assert wrapper.is_driver_changed() is True
+            assert wrapper.install() is True
+
+            fake_conn.addPrinter.assert_called_once_with(
+                name=wrapper.name,
+                filename=str(ppd_file),
+                info=wrapper.info,
+                location=wrapper.location,
+                device=wrapper.uri,
+            )
+            fake_conn.acceptJobs.assert_called_once_with(wrapper.name)
+            fake_conn.enablePrinter.assert_called_once_with(wrapper.name)
+
+            assert wrapper.is_driver_changed() is False
+
+            # Modifying PPD content triggers driver change detection
+            ppd_file.write_text('*PPD-Adobe: "4.3"\n*ModelName: "Updated"\n', encoding='utf-8')
+            assert wrapper.is_driver_changed() is True
+
+            # Removing PPD file must return True cleanly instead of raising FileNotFoundError
+            ppd_file.unlink()
+            assert wrapper.is_driver_changed() is True
+            assert wrapper.install() is False
+
+    def test_install_driverless_printer_succeeds_without_ppd(self, tmp_path):
+        fake_cups = MagicMock()
+        fake_cups.IPPError = _FakeIPPError
+        fake_conn = MagicMock()
+        fake_cups.Connection.return_value = fake_conn
+
+        with patch.object(cups_module, 'DEVICES_PATH', str(tmp_path)), patch.object(
+            cups_module, 'cups', fake_cups, create=True
+        ):
+            wrapper = Cupswrapper(
+                server='',
+                device=self._sample_device(driver='', dev_id=21),
+            )
+            assert wrapper.install() is True
+            fake_conn.addPrinter.assert_called_once_with(
+                name=wrapper.name,
+                info=wrapper.info,
+                location=wrapper.location,
+                device=wrapper.uri,
+            )
+            assert wrapper.is_driver_changed() is False
+
+            # Removing existing printer cleans up md5 state file
+            wrapper.printer_name = wrapper.name
+            assert wrapper.remove() is True
+            assert wrapper.is_driver_changed() is True
+
+    def test_get_printer_id_handles_none_and_valid_entries(self):
+        fake_cups = MagicMock()
+        fake_conn = MagicMock()
+        fake_conn.getPrinters.return_value = {
+            'managed': {'printer-info': 'Ricoh__MP301__print__ricoh_7__77'},
+            'malformed': {'printer-info': 'Ricoh__MP301__print__ricoh_7__notanint'},
+            'unmanaged': {'printer-location': 'Room 1'},
+        }
+        fake_cups.Connection.return_value = fake_conn
+
+        with patch.object(cups_module, 'cups', fake_cups, create=True):
+            assert Cupswrapper.get_printer_id(None) == 0
+            assert Cupswrapper.get_printer_id('') == 0
+            assert Cupswrapper.get_printer_id('managed') == 77
+            assert Cupswrapper.get_printer_id('malformed') == 0
+            assert Cupswrapper.get_printer_id('unmanaged') == 0
+            assert Cupswrapper.get_printer_id('missing') == 0

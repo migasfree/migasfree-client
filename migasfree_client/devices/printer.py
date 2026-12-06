@@ -1,4 +1,4 @@
-# Copyright (c) 2014-2025 Jose Antonio Chavarría <jachavar@gmail.com>
+# Copyright (c) 2014-2026 Jose Antonio Chavarría <jachavar@gmail.com>
 #
 # This program is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
@@ -128,6 +128,17 @@ class Printer:
 
     def load_device(self, device):
         """Load device configuration from device dictionary."""
+        self.conn = {}
+        self.port = ''
+        self.location = ''
+        self.uri = ''
+        self.info = ''
+        self.name = ''
+        self.logical_id = 0
+        self.driver = None
+        self.printer_name = ''
+        self.printer_data = {}
+
         self._load_connection(device)
 
         if self.conn and self.conn.get('LOCATION'):
@@ -160,9 +171,9 @@ class Printer:
     def is_changed(self):
         return not (
             len(self.printer_data) > 0
-            and self.printer_data['printer-info'] == self.info
-            and self.printer_data['printer-location'] == self.location
-            and self.printer_data['device-uri'] == self.uri
+            and self.printer_data.get('printer-info') == self.info
+            and self.printer_data.get('printer-location') == self.location
+            and self.printer_data.get('device-uri') == self.uri
         )
 
     @staticmethod

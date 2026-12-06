@@ -4,4 +4,8 @@ include AUTHORS INSTALL LICENSE README.md MANIFEST.in migasfree-client.doap requ
 include conf/migasfree.conf
 recursive-include icons *.svg
 recursive-include migasfree_client *.py
+exclude migasfree_client/devices/plugins/*.py
+include migasfree_client/devices/plugins/__init__.py
+exclude migasfree_client/pms/plugins/*.py
+include migasfree_client/pms/plugins/__init__.py
 include po/*
