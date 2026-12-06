@@ -37,7 +37,7 @@ Located at `/etc/migasfree.conf` on Linux and `%PROGRAMDATA%\migasfree-client\mi
 | `Manage_Devices` | `Boolean` | `True` | If `True`, enables automatic CUPS/Windows printer installation and matching. |
 | `Upload_Hardware` | `Boolean` | `True` | Controls whether local hardware profiles are uploaded to the server inventory. |
 | `Computer_Name` | `String` | Hostname | Override name used to identify this computer on the server. |
-| `Debug` | `Boolean` | `False` | Toggles detailed debug logs in `/var/tmp/migasfree.log` or `%WINDIR%\temp\migasfree.log`. |
+| `Debug` | `Boolean` | `False` | Toggles detailed debug logs in `/var/log/migasfree.log` or `%PROGRAMDATA%\migasfree-client\migasfree.log`. |
 | `Verify_Hostname` | `Boolean` | `True` | Controls TLS server hostname verification. |
 | `Proxy` | `String` | `None` | Network HTTP/HTTPS proxy to route API requests. |
 | `Package_Proxy_Cache` | `String` | `None` | Proxy caching server address for package file downloads. |

@@ -1,5 +1,6 @@
 import os
 import shutil
+import subprocess
 import sys
 
 # Windows HKLM App Paths key location
@@ -43,21 +44,111 @@ def register_in_app_paths(exe_path: str, install_dir: str) -> bool:
     return True
 
 
-def get_wpt_bin_dir() -> str:
-    """Finds the directory where wpt is installed."""
-    # Try finding it in the PATH environment variable
-    path_dirs = os.environ.get('PATH', '').split(os.pathsep)
-    for d in path_dirs:
-        if os.path.exists(os.path.join(d, 'wpt.exe')):
-            return d
+def _trusted_system_roots():
+    roots = []
+    for env_key in ('PROGRAMFILES', 'PROGRAMFILES(X86)', 'SYSTEMROOT', 'WINDIR'):
+        val = os.environ.get(env_key)
+        if val:
+            roots.append(os.path.abspath(val))
+    return roots
 
-    # Fallback to standard Program Files location
+
+def _is_under_trusted_root(candidate_dir: str) -> bool:
+    abs_candidate = os.path.abspath(candidate_dir)
+    for root in _trusted_system_roots():
+        try:
+            if os.path.commonpath([os.path.normcase(root), os.path.normcase(abs_candidate)]) == os.path.normcase(root):
+                return True
+        except ValueError:
+            continue
+    return False
+
+
+def get_wpt_bin_dir() -> str:
+    """Finds the trusted directory where wpt is installed."""
     program_files = os.environ.get('PROGRAMFILES', 'C:\\Program Files')
     wpt_default = os.path.join(program_files, 'wpt')
-    if os.path.isdir(wpt_default):
+    if os.path.isfile(os.path.join(wpt_default, 'wpt.exe')) or os.path.isdir(wpt_default):
         return wpt_default
 
+    path_dirs = os.environ.get('PATH', '').split(os.pathsep)
+    for d in path_dirs:
+        if d and _is_under_trusted_root(d) and os.path.isfile(os.path.join(d, 'wpt.exe')):
+            return d
+
     return ''
+
+
+def _apply_windows_dir_acl(path: str, allow_users_read: bool = False) -> bool:
+    """Lock down directory DACL to SYSTEM and Administrators (optionally Users RX)."""
+    if sys.platform != 'win32':
+        return True
+
+    try:
+        import ntsecuritycon
+        import win32security
+
+        system_sid = win32security.CreateWellKnownSid(win32security.WinLocalSystemSid, None)
+        admins_sid = win32security.CreateWellKnownSid(win32security.WinBuiltinAdministratorsSid, None)
+        inherit_flags = ntsecuritycon.OBJECT_INHERIT_ACE | ntsecuritycon.CONTAINER_INHERIT_ACE
+
+        dacl = win32security.ACL()
+        dacl.AddAccessAllowedAceEx(win32security.ACL_REVISION, inherit_flags, ntsecuritycon.GENERIC_ALL, system_sid)
+        dacl.AddAccessAllowedAceEx(win32security.ACL_REVISION, inherit_flags, ntsecuritycon.GENERIC_ALL, admins_sid)
+        if allow_users_read:
+            users_sid = win32security.CreateWellKnownSid(win32security.WinBuiltinUsersSid, None)
+            dacl.AddAccessAllowedAceEx(
+                win32security.ACL_REVISION,
+                inherit_flags,
+                ntsecuritycon.GENERIC_READ | ntsecuritycon.GENERIC_EXECUTE,
+                users_sid,
+            )
+
+        win32security.SetNamedSecurityInfo(
+            path,
+            win32security.SE_FILE_OBJECT,
+            win32security.DACL_SECURITY_INFORMATION | win32security.PROTECTED_DACL_SECURITY_INFORMATION,
+            None,
+            None,
+            dacl,
+            None,
+        )
+        return True
+    except ImportError:
+        system_root = os.environ.get('SYSTEMROOT', 'C:\\Windows')
+        icacls = os.path.join(system_root, 'System32', 'icacls.exe')
+        cmd = [
+            icacls,
+            path,
+            '/inheritance:r',
+            '/grant:r',
+            '*S-1-5-18:(OI)(CI)F',
+            '*S-1-5-32-544:(OI)(CI)F',
+        ]
+        if allow_users_read:
+            cmd.append('*S-1-5-32-545:(OI)(CI)RX')
+        res = subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, check=False)
+        return res.returncode == 0
+    except Exception as e:
+        print(f'Warning: Failed to apply ACL on {path}: {e}', file=sys.stderr)
+        return False
+
+
+def initialize_program_data() -> bool:
+    """Pre-create ProgramData directories with restricted DACLs to prevent user hijacking."""
+    program_data = os.environ.get('PROGRAMDATA', 'C:\\ProgramData')
+    app_data_dir = os.path.join(program_data, 'migasfree-client')
+    os.makedirs(app_data_dir, exist_ok=True)
+    if not _apply_windows_dir_acl(app_data_dir, allow_users_read=True):
+        return False
+
+    for subdir in ('keys', 'mtls', 'devices', 'pre-sync.d', 'post-sync.d', 'events.d', 'tmp'):
+        sub_path = os.path.join(app_data_dir, subdir)
+        os.makedirs(sub_path, exist_ok=True)
+        if not _apply_windows_dir_acl(sub_path, allow_users_read=False):
+            return False
+
+    return True
 
 
 def create_shim(exe_path: str) -> bool:
@@ -132,12 +223,17 @@ def main():
     # Update the WPT .list manifest with the actual installed paths
     update_pkg_list(target_install_dir)
 
-    # 2. Register in App Paths
+    # 2. Initialize and harden ProgramData directories
+    if not initialize_program_data():
+        print('Error: Failed to initialize secure ProgramData directories.', file=sys.stderr)
+        sys.exit(1)
+
+    # 3. Register in App Paths
     success = register_in_app_paths(target_exe_path, target_install_dir)
     if not success:
         sys.exit(1)
 
-    # 3. Create CLI shim
+    # 4. Create CLI shim
     create_shim(target_exe_path)
 
     print('migasfree-client installation completed successfully.')

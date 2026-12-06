@@ -60,14 +60,19 @@ class MigasFreeTraits(MigasFreeCommand):
             self.console.print(json.dumps(traits, indent=settings.JSON_INDENT, ensure_ascii=False), soft_wrap=True)
 
         content = {}
-        if os.path.isfile(settings.TRAITS_FILE):
-            content = json.loads(utils.read_file(settings.TRAITS_FILE))
+        if not os.path.islink(settings.TRAITS_FILE) and os.path.isfile(settings.TRAITS_FILE):
+            try:
+                loaded = json.loads(utils.read_file(settings.TRAITS_FILE))
+                if isinstance(loaded, dict):
+                    content = loaded
+            except (OSError, ValueError):
+                content = {}
 
         before = content.get('after', [])
 
         content = {'before': before, 'after': traits}
 
-        utils.write_file(settings.TRAITS_FILE, json.dumps(content, indent=settings.JSON_INDENT))
+        utils.write_file(settings.TRAITS_FILE, json.dumps(content, indent=settings.JSON_INDENT), mode=0o600)
 
         return traits
 

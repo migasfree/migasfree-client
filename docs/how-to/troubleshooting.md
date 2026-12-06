@@ -11,7 +11,7 @@ Before troubleshooting, gather diagnostic information:
 sudo migasfree sync -d
 
 # Check the log file
-cat /var/tmp/migasfree.log | tail -100
+sudo tail -100 /var/log/migasfree.log
 
 # Verify configuration
 cat /etc/migasfree.conf
@@ -416,8 +416,8 @@ Debug = True
 
 Debug logs are written to:
 
-- **Linux**: `/var/tmp/migasfree.log`
-- **Windows**: `%WINDIR%\temp\migasfree.log`
+- **Linux**: `/var/log/migasfree.log`
+- **Windows**: `%PROGRAMDATA%\migasfree-client\migasfree.log`
 
 ## Log Analysis
 
@@ -434,7 +434,7 @@ Debug logs are written to:
 
 ```bash
 # Show last sync attempt
-grep -A 50 "synchronize" /var/tmp/migasfree.log | tail -60
+sudo grep -A 50 "synchronize" /var/log/migasfree.log | tail -60
 ```
 
 ## Getting Help
@@ -446,7 +446,7 @@ If you can't resolve the issue:
    ```bash
    migasfree version > diagnostics.txt
    cat /etc/migasfree.conf >> diagnostics.txt
-   tail -200 /var/tmp/migasfree.log >> diagnostics.txt
+   sudo tail -200 /var/log/migasfree.log >> diagnostics.txt
    ```
 
 2. **Open an issue**: [GitHub Issues](https://github.com/migasfree/migasfree-client/issues)

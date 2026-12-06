@@ -215,6 +215,6 @@ Now that you have migasfree-client running, you can:
 If you encounter issues:
 
 1. **Enable debug mode**: `sudo migasfree sync -d`
-2. **Check logs**: `/var/tmp/migasfree.log` (Linux) or `%WINDIR%\temp\migasfree.log` (Windows)
+2. **Check logs**: `/var/log/migasfree.log` (Linux) or `%PROGRAMDATA%\migasfree-client\migasfree.log` (Windows)
 3. **See troubleshooting**: [Troubleshooting Guide](how-to/troubleshooting.md)
 4. **Report issues**: [GitHub Issues](https://github.com/migasfree/migasfree-client/issues)

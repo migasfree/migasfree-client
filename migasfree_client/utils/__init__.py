@@ -32,6 +32,7 @@ from .fs import (
     md5sum,
     read_file,
     remove_file,
+    restrict_windows_acl,
     write_file,
     write_file_if_changed,
 )
@@ -121,6 +122,7 @@ __all__ = [
     'release_lock_file',
     'remove_commented_lines',
     'remove_file',
+    'restrict_windows_acl',
     'sanitize_path',
     'slugify',
     'timeout_execute',

@@ -43,17 +43,37 @@ def remove_from_registry(exe_name: str) -> bool:
     return True
 
 
-def get_wpt_bin_dir() -> str:
-    """Finds the directory where wpt is installed."""
-    path_dirs = os.environ.get('PATH', '').split(os.pathsep)
-    for d in path_dirs:
-        if os.path.exists(os.path.join(d, 'wpt.exe')):
-            return d
+def _trusted_system_roots():
+    roots = []
+    for env_key in ('PROGRAMFILES', 'PROGRAMFILES(X86)', 'SYSTEMROOT', 'WINDIR'):
+        val = os.environ.get(env_key)
+        if val:
+            roots.append(os.path.abspath(val))
+    return roots
 
+
+def _is_under_trusted_root(candidate_dir: str) -> bool:
+    abs_candidate = os.path.abspath(candidate_dir)
+    for root in _trusted_system_roots():
+        try:
+            if os.path.commonpath([os.path.normcase(root), os.path.normcase(abs_candidate)]) == os.path.normcase(root):
+                return True
+        except ValueError:
+            continue
+    return False
+
+
+def get_wpt_bin_dir() -> str:
+    """Finds the trusted directory where wpt is installed."""
     program_files = os.environ.get('PROGRAMFILES', 'C:\\Program Files')
     wpt_default = os.path.join(program_files, 'wpt')
-    if os.path.isdir(wpt_default):
+    if os.path.isfile(os.path.join(wpt_default, 'wpt.exe')) or os.path.isdir(wpt_default):
         return wpt_default
+
+    path_dirs = os.environ.get('PATH', '').split(os.pathsep)
+    for d in path_dirs:
+        if d and _is_under_trusted_root(d) and os.path.isfile(os.path.join(d, 'wpt.exe')):
+            return d
 
     return ''
 

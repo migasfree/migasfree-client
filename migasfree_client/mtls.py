@@ -26,7 +26,7 @@ from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.serialization import pkcs12
 
 from .settings import MTLS_DEFAULT_VALIDITY_DAYS, MTLS_PATH
-from .utils import read_file, sanitize_path, write_file
+from .utils import is_linux, read_file, sanitize_path, write_file
 
 __author__ = 'Jose Antonio Chavarría'
 __license__ = 'GPLv3'
@@ -218,7 +218,8 @@ def _extract_from_p12(p12_file, cert_file, key_file, password=None):
         logger.info('Wrote certificate to: %s', cert_file)
 
         write_file(key_file, key_pem.decode('utf-8'), mode=0o600)
-        os.chmod(key_file, 0o600)  # Secure permissions for private key
+        if is_linux():
+            os.chmod(key_file, 0o600)  # Secure permissions for private key
         logger.info('Wrote private key to: %s', key_file)
 
         return {'success': True, 'message': _('Certificate and key extracted successfully')}

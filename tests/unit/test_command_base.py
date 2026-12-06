@@ -219,6 +219,35 @@ class TestMigasFreeCommandBase(unittest.TestCase):
             mock_failed.assert_called_once()
             mock_exit.assert_called_once_with(errno.ECONNREFUSED)
 
+    @unittest.skipIf(os.name == 'nt', 'POSIX hook permission test')
+    def test_execute_path_uses_list_and_skips_unsafe_entries(self):
+        """Test _execute_path passes [file_path] without shell and skips unsafe entries"""
+        with tempfile.TemporaryDirectory() as hook_dir:
+            valid_hook = os.path.join(hook_dir, '10-valid.sh')
+            hidden_hook = os.path.join(hook_dir, '.hidden.sh')
+            non_exec = os.path.join(hook_dir, '20-nonexec.txt')
+            world_writable = os.path.join(hook_dir, '30-worldwritable.sh')
+            sub_dir = os.path.join(hook_dir, '40-subdir')
+            symlink_hook = os.path.join(hook_dir, '50-symlink.sh')
+
+            for p in (valid_hook, hidden_hook, non_exec, world_writable):
+                with open(p, 'w') as f:
+                    f.write('#!/bin/sh\nexit 0\n')
+
+            os.chmod(valid_hook, 0o755)
+            os.chmod(hidden_hook, 0o755)
+            os.chmod(non_exec, 0o644)
+            os.chmod(world_writable, 0o777)
+            os.makedirs(sub_dir)
+            os.symlink(valid_hook, symlink_hook)
+
+            with patch('migasfree_client.command.utils.execute', return_value=(0, '', '')) as mock_exec, patch.object(
+                self.cmd, '_show_message'
+            ), patch.object(self.cmd, 'operation_ok'):
+                self.cmd._execute_path(hook_dir)
+
+            mock_exec.assert_called_once_with([valid_hook], verbose=True, interactive=False)
+
 
 if __name__ == '__main__':
     unittest.main()

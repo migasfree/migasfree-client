@@ -200,21 +200,27 @@ class TestMigasFreeSync(unittest.TestCase):
             self.assertEqual(result, mock_traits)
             self.assertTrue(mock_write.called)
 
-    @patch('os.path.isdir', return_value=True)
-    @patch('migasfree_client.utils.read_file', return_value='{"after": []}')
     @patch('migasfree_client.utils.write_file')
     @patch('migasfree_client.utils.execute', return_value=(0, '', ''))
-    @patch('os.path.exists', return_value=True)
-    @patch('os.listdir', return_value=['event.sh'])
-    def test_events_execution(self, mock_ls, mock_exists, mock_exe, mock_write, mock_read, mock_isdir):
+    def test_events_execution(self, mock_exe, mock_write):
         """Test event execution when traits change"""
-        # Simulate traits transition
         traits_json = json.dumps(
             {'before': [{'prefix': 'p1', 'value': 'v1'}], 'after': [{'prefix': 'p1', 'value': 'v2'}]}
         )
-        with patch('migasfree_client.utils.read_file', return_value=traits_json):
-            self.sync._events()
-            self.assertTrue(mock_exe.called)
+        with tempfile.TemporaryDirectory() as events_dir:
+            p1_dir = os.path.join(events_dir, 'p1')
+            os.makedirs(p1_dir)
+            script_path = os.path.join(p1_dir, 'event.sh')
+            with open(script_path, 'w') as f:
+                f.write('#!/bin/sh\nexit 0\n')
+            os.chmod(script_path, 0o755)
+
+            with patch('migasfree_client.settings.EVENTS_SYNC_PATH', events_dir), patch(
+                'migasfree_client.utils.read_file', return_value=traits_json
+            ):
+                self.sync._events()
+
+        mock_exe.assert_called_once_with([script_path], interactive=False)
 
     @patch('sys.exit')
     @patch('migasfree_client.cli.sync.MigasFreeSync._init_command')
@@ -479,6 +485,45 @@ class TestMigasFreeSync(unittest.TestCase):
 
         mock_msg.assert_not_called()
         self.sync.console.print.assert_not_called()
+
+    @unittest.skipIf(os.name == 'nt', 'POSIX hook permission and symlink test')
+    def test_run_events_blocks_path_traversal_and_unsafe_scripts(self):
+        """Test _run_events blocks path traversal keys, symlinks, and world-writable scripts"""
+        with tempfile.TemporaryDirectory() as base_dir:
+            events_dir = os.path.join(base_dir, 'events.d')
+            outside_dir = os.path.join(base_dir, 'pwn')
+            os.makedirs(events_dir)
+            os.makedirs(outside_dir)
+
+            outside_script = os.path.join(outside_dir, 'exploit.sh')
+            with open(outside_script, 'w') as f:
+                f.write('#!/bin/sh\nid\n')
+            os.chmod(outside_script, 0o755)
+
+            os.symlink(outside_dir, os.path.join(events_dir, 'SYMLINK'))
+
+            unsafe_dir = os.path.join(events_dir, 'SSID')
+            os.makedirs(unsafe_dir)
+            unsafe_script = os.path.join(unsafe_dir, 'world_writable.sh')
+            with open(unsafe_script, 'w') as f:
+                f.write('#!/bin/sh\nexit 0\n')
+            os.chmod(unsafe_script, 0o777)
+
+            diff = [
+                ('../pwn', {'before': None, 'after': ['1']}),
+                ('../../../../tmp/pwn', {'before': None, 'after': ['1']}),
+                ('SYMLINK', {'before': None, 'after': ['1']}),
+                ('SSID', {'before': None, 'after': ['corp']}),
+            ]
+
+            with patch('migasfree_client.settings.EVENTS_SYNC_PATH', events_dir), patch.object(
+                self.sync, 'show_stage'
+            ), patch.object(self.sync, 'operation_ok'), patch(
+                'migasfree_client.utils.execute', return_value=(0, '', '')
+            ) as mock_exec:
+                self.sync._run_events(diff)
+
+            mock_exec.assert_not_called()
 
 
 if __name__ == '__main__':

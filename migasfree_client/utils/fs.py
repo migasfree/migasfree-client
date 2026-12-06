@@ -25,7 +25,7 @@ import sys
 import magic
 
 from .data import compare_lists
-from .system import is_linux
+from .system import is_linux, is_windows
 
 logger = logging.getLogger('migasfree_client')
 
@@ -44,10 +44,60 @@ def read_file(filename, mode='rb', encoding=None):
         return _file.read()
 
 
+def restrict_windows_acl(path, is_dir=False, allow_users_read=False):
+    """Apply a protected Windows DACL granting Full Control to SYSTEM and Administrators."""
+    if not is_windows():
+        return True
+
+    try:
+        import ntsecuritycon
+        import win32security
+    except ImportError:
+        logger.warning('win32security is unavailable; could not harden ACL on %s', path)
+        return False
+
+    try:
+        system_sid = win32security.CreateWellKnownSid(win32security.WinLocalSystemSid, None)
+        admins_sid = win32security.CreateWellKnownSid(win32security.WinBuiltinAdministratorsSid, None)
+
+        dacl = win32security.ACL()
+        inherit_flags = ntsecuritycon.OBJECT_INHERIT_ACE | ntsecuritycon.CONTAINER_INHERIT_ACE if is_dir else 0
+
+        dacl.AddAccessAllowedAceEx(win32security.ACL_REVISION, inherit_flags, ntsecuritycon.GENERIC_ALL, system_sid)
+        dacl.AddAccessAllowedAceEx(win32security.ACL_REVISION, inherit_flags, ntsecuritycon.GENERIC_ALL, admins_sid)
+
+        if allow_users_read:
+            users_sid = win32security.CreateWellKnownSid(win32security.WinBuiltinUsersSid, None)
+            dacl.AddAccessAllowedAceEx(
+                win32security.ACL_REVISION,
+                inherit_flags,
+                ntsecuritycon.GENERIC_READ | ntsecuritycon.GENERIC_EXECUTE,
+                users_sid,
+            )
+
+        win32security.SetNamedSecurityInfo(
+            path,
+            win32security.SE_FILE_OBJECT,
+            win32security.DACL_SECURITY_INFORMATION | win32security.PROTECTED_DACL_SECURITY_INFORMATION,
+            None,
+            None,
+            dacl,
+            None,
+        )
+        return True
+    except Exception as exc:
+        logger.warning('Failed to apply Windows ACL on %s: %s', path, exc)
+        return False
+
+
 def write_file(filename, content, mode=None):
     """
     bool write_file(string filename, string content, int mode=None)
     """
+    if os.path.islink(filename):
+        logger.error('Refusing to write through symlink: %s', filename)
+        return False
+
     _dir = os.path.dirname(filename)
     if _dir and not os.path.exists(_dir):
         try:
@@ -56,8 +106,9 @@ def write_file(filename, content, mode=None):
             return False
 
     try:
+        nofollow = getattr(os, 'O_NOFOLLOW', 0)
         if mode is not None:
-            fd = os.open(filename, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, mode)
+            fd = os.open(filename, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | nofollow, mode)
             with open(fd, 'wb') as _file:
                 try:
                     _file.write(content.encode('utf-8'))
@@ -70,8 +121,11 @@ def write_file(filename, content, mode=None):
             if is_linux():
                 with contextlib.suppress(OSError):
                     os.chmod(filename, mode)
+            elif is_windows() and (mode & 0o077) == 0:
+                restrict_windows_acl(filename, is_dir=False, allow_users_read=False)
         else:
-            with open(filename, 'wb') as _file:
+            fd = os.open(filename, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | nofollow, 0o666)
+            with open(fd, 'wb') as _file:
                 try:
                     _file.write(content.encode('utf-8'))
                 except AttributeError:

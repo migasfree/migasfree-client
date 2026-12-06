@@ -48,6 +48,8 @@ __author__ = 'Jose Antonio Chavarría <jachavar@gmail.com>'
 __license__ = 'GPLv3'
 __all__ = ['MigasFreeSync']
 
+_VALID_EVENT_KEY_RE = re.compile(r'^[A-Za-z0-9_]+$')
+
 _ = gettext.gettext
 logger = logging.getLogger('migasfree_client')
 
@@ -644,26 +646,48 @@ class MigasFreeSync(MigasFreeCommand):
                 self.console.print(json.dumps(traits, indent=settings.JSON_INDENT, ensure_ascii=False), soft_wrap=True)
 
         content = {}
-        if os.path.isfile(settings.TRAITS_FILE):
-            content = json.loads(utils.read_file(settings.TRAITS_FILE))
+        if not os.path.islink(settings.TRAITS_FILE) and os.path.isfile(settings.TRAITS_FILE):
+            try:
+                loaded = json.loads(utils.read_file(settings.TRAITS_FILE))
+                if isinstance(loaded, dict):
+                    content = loaded
+            except (OSError, ValueError):
+                content = {}
 
         before = content.get('after', [])
 
         content = {'before': before, 'after': traits}
 
-        utils.write_file(settings.TRAITS_FILE, json.dumps(content, indent=settings.JSON_INDENT))
+        utils.write_file(settings.TRAITS_FILE, json.dumps(content, indent=settings.JSON_INDENT), mode=0o600)
 
         return traits
 
     def _run_events(self, diff):
         self.show_stage(_('Running events...'), stage='software')
 
+        events_root = os.path.abspath(settings.EVENTS_SYNC_PATH)
         sentinel = True
         for key, _value in diff:
-            event = os.path.join(settings.EVENTS_SYNC_PATH, key)
-            if os.path.exists(event):
-                for filename in os.listdir(event):
+            if not isinstance(key, str) or not _VALID_EVENT_KEY_RE.match(key):
+                logger.error('Refusing to run event for invalid trait key: %s', key)
+                continue
+
+            event = os.path.abspath(os.path.join(events_root, key))
+            try:
+                common = os.path.commonpath([events_root, event])
+            except ValueError:
+                common = ''
+
+            if common != events_root or event == events_root or os.path.islink(event):
+                logger.error('Refusing to run event outside events directory: %s', event)
+                continue
+
+            if os.path.isdir(event):
+                for filename in sorted(os.listdir(event)):
                     _file = os.path.join(event, filename)
+                    if not self._is_safe_hook_script(_file):
+                        continue
+
                     ret, _output, error = utils.execute([_file], interactive=False)
                     if ret != 0:
                         sentinel = False
@@ -677,19 +701,21 @@ class MigasFreeSync(MigasFreeCommand):
 
     def _events(self):
         def to_prefix_dict(traits_list):
+            if not isinstance(traits_list, list):
+                return {}
+
             ret = defaultdict(list)
 
             for item in traits_list:
-                ret[item['prefix']].append(item['value'])
+                if isinstance(item, dict) and 'prefix' in item and 'value' in item:
+                    ret[str(item['prefix'])].append(item['value'])
 
             return dict(ret)
-
-        valid_env_key = re.compile(r'^[A-Za-z_][A-Za-z0-9_]*$')
 
         def to_env(content, prefix):
             ret = ''
             for key, values in content.items():
-                if not valid_env_key.match(str(key)):
+                if not _VALID_EVENT_KEY_RE.match(str(key)):
                     logger.warning('Skipping invalid trait env key: %s', key)
                     continue
                 if len(values) == 1:
@@ -701,9 +727,15 @@ class MigasFreeSync(MigasFreeCommand):
             return ret
 
         # read traits
+        if os.path.islink(settings.TRAITS_FILE):
+            logger.error('Refusing to read symlinked traits file: %s', settings.TRAITS_FILE)
+            return
+
         try:
             content = json.loads(utils.read_file(settings.TRAITS_FILE))
         except (OSError, ValueError):
+            return
+        if not isinstance(content, dict):
             return
         before = content.get('before', [])
         after = content.get('after', [])
@@ -712,8 +744,8 @@ class MigasFreeSync(MigasFreeCommand):
         after_prefix_value = to_prefix_dict(after)
 
         # create events environment
-        if not os.path.isdir(settings.EVENTS_SYNC_PATH):
-            os.makedirs(settings.EVENTS_SYNC_PATH)
+        if not self._check_path(settings.EVENTS_SYNC_PATH):
+            return
 
         utils.write_file(
             settings.EVENTS_JSON_FILE,
@@ -724,20 +756,24 @@ class MigasFreeSync(MigasFreeCommand):
                 },
                 indent=settings.JSON_INDENT,
             ),
+            mode=0o600,
         )
 
         utils.write_file(
             settings.EVENTS_ENV_FILE,
             f'{to_env(before_prefix_value, "BEFORE_TRAIT_")}{to_env(after_prefix_value, "TRAIT_")}',
+            mode=0o600,
         )
 
         # calculate diff
         all_keys = sorted(set(before_prefix_value.keys()) | set(after_prefix_value.keys()))
-        diff = [
-            (key, {'before': before_prefix_value.get(key), 'after': after_prefix_value.get(key)})
-            for key in all_keys
-            if before_prefix_value.get(key) != after_prefix_value.get(key)
-        ]
+        diff = []
+        for key in all_keys:
+            if not _VALID_EVENT_KEY_RE.match(str(key)):
+                logger.warning('Skipping invalid trait diff key: %s', key)
+                continue
+            if before_prefix_value.get(key) != after_prefix_value.get(key):
+                diff.append((key, {'before': before_prefix_value.get(key), 'after': after_prefix_value.get(key)}))
         if not diff:
             return
 

@@ -37,7 +37,11 @@ class SoftwareService:
         """Calculate historical diff of locally managed packages."""
         history = {}
 
-        if os.path.isfile(settings.SOFTWARE_FILE) and os.stat(settings.SOFTWARE_FILE).st_size:
+        if (
+            not os.path.islink(settings.SOFTWARE_FILE)
+            and os.path.isfile(settings.SOFTWARE_FILE)
+            and os.stat(settings.SOFTWARE_FILE).st_size
+        ):
             content = utils.read_file(settings.SOFTWARE_FILE, 'r')
             if isinstance(content, bytes):
                 content = content.decode('utf-8', errors='replace')
@@ -94,6 +98,6 @@ class SoftwareService:
             content = '\n'.join(
                 sorted(x.decode('utf-8', errors='replace') if isinstance(x, bytes) else str(x) for x in inventory)
             )
-            utils.write_file(settings.SOFTWARE_FILE, content)
+            utils.write_file(settings.SOFTWARE_FILE, content, mode=0o600)
 
         return response

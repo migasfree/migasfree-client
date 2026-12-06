@@ -759,14 +759,17 @@ Commands read settings from the configuration file. See [Configuration Reference
 | `/etc/migasfree.conf`                    | Main configuration file |
 | `/var/migasfree-client/keys/`            | Signing keys            |
 | `/var/migasfree-client/mtls/`            | mTLS certificates       |
-| `/var/tmp/migasfree.log`                 | Log file                |
-| `/run/migasfree-client/migasfree.pid`    | Advisory lock file (root on Linux; `/tmp/migasfree-client-<uid>/` for non-root) |
+| `/var/migasfree-client/computer_traits.json` | Cached computer traits |
+| `/var/migasfree-client/installed_software.txt` | Cached software inventory |
+| `/var/log/migasfree.log`                 | Log file (root; `$XDG_RUNTIME_DIR/migasfree-client/` or `/tmp/migasfree-client-<uid>/` for non-root) |
+| `/run/migasfree-client/migasfree.pid`    | Advisory lock file (root on Linux; `$XDG_RUNTIME_DIR/migasfree-client/` or `/tmp/migasfree-client-<uid>/` for non-root) |
 
 | Path (Windows)                                   | Description       |
 | ------------------------------------------------ | ----------------- |
 | `%PROGRAMDATA%\migasfree-client\migasfree.conf`  | Configuration     |
 | `%PROGRAMDATA%\migasfree-client\keys\`           | Signing keys      |
 | `%PROGRAMDATA%\migasfree-client\mtls\`           | mTLS certificates |
+| `%PROGRAMDATA%\migasfree-client\migasfree.log`   | Log file (Administrator/SYSTEM) |
 
 ## See Also
 

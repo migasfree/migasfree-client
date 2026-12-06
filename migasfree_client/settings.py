@@ -15,15 +15,15 @@
 
 import os
 
-from .utils.system import is_windows
+from .utils.system import is_root_user, is_windows
 
 __author__ = 'Jose Antonio Chavarría'
 __license__ = 'GPLv3'
 
 if is_windows():
     import sysconfig
+    import tempfile
 
-    windir_path = os.environ.get('WINDIR', '')
     program_data_path = os.environ.get('PROGRAMDATA', 'C:\\ProgramData')
     data_path = os.path.join(sysconfig.get_paths()['data'], 'share')
 
@@ -32,13 +32,17 @@ if is_windows():
     KEYS_PATH = os.path.join(APP_DATA_PATH, 'keys')
     DEVICES_PATH = os.path.join(APP_DATA_PATH, 'devices')
     MTLS_PATH = os.path.join(APP_DATA_PATH, 'mtls')
-    TMP_PATH = os.path.join(windir_path, 'temp')
+    if is_root_user():
+        TMP_PATH = os.path.join(APP_DATA_PATH, 'tmp')
+        LOG_FILE = os.path.join(APP_DATA_PATH, 'migasfree.log')
+    else:
+        TMP_PATH = os.path.join(tempfile.gettempdir(), 'migasfree-client')
+        LOG_FILE = os.path.join(TMP_PATH, 'migasfree.log')
     ICON_PATH = os.path.join(data_path, 'icons', 'hicolor', 'scalable')
     LOCALE_PATH = os.path.join(data_path, 'locale')
 
     CONF_FILE = os.environ.get('MIGASFREE_CONF', os.path.join(APP_DATA_PATH, 'migasfree.conf'))
 
-    LOG_FILE = os.path.join(TMP_PATH, 'migasfree.log')
     SOFTWARE_FILE = os.path.join(APP_DATA_PATH, 'installed_software.txt')
     TRAITS_FILE = os.path.join(APP_DATA_PATH, 'computer_traits.json')
 else:
@@ -47,20 +51,28 @@ else:
     KEYS_PATH = '/var/migasfree-client/keys'
     DEVICES_PATH = '/var/migasfree-client/devices'
     MTLS_PATH = '/var/migasfree-client/mtls'
-    if os.getuid() == 0 and os.path.isdir('/run'):
-        TMP_PATH = '/run/migasfree-client'
-    elif os.getuid() == 0:
-        TMP_PATH = '/tmp/migasfree-client'
+    if is_root_user():
+        TMP_PATH = '/run/migasfree-client' if os.path.isdir('/run') else '/var/migasfree-client/tmp'
+        LOG_FILE = '/var/log/migasfree.log'
     else:
-        TMP_PATH = f'/tmp/migasfree-client-{os.getuid()}'
+        _xdg_runtime = os.environ.get('XDG_RUNTIME_DIR', '')
+        if (
+            _xdg_runtime
+            and os.path.isdir(_xdg_runtime)
+            and not os.path.islink(_xdg_runtime)
+            and os.stat(_xdg_runtime).st_uid == os.getuid()
+        ):
+            TMP_PATH = os.path.join(_xdg_runtime, 'migasfree-client')
+        else:
+            TMP_PATH = f'/tmp/migasfree-client-{os.getuid()}'
+        LOG_FILE = os.path.join(TMP_PATH, 'migasfree.log')
     ICON_PATH = '/usr/share/icons/hicolor/scalable'
     LOCALE_PATH = '/usr/share/locale'
 
     CONF_FILE = os.environ.get('MIGASFREE_CONF', '/etc/migasfree.conf')
 
-    LOG_FILE = '/var/tmp/migasfree.log'
-    SOFTWARE_FILE = '/var/tmp/installed_software.txt'
-    TRAITS_FILE = '/var/tmp/computer_traits.json'
+    SOFTWARE_FILE = '/var/migasfree-client/installed_software.txt'
+    TRAITS_FILE = '/var/migasfree-client/computer_traits.json'
 
 PRE_SYNC_PATH = os.path.join(APP_DATA_PATH, 'pre-sync.d')
 POST_SYNC_PATH = os.path.join(APP_DATA_PATH, 'post-sync.d')

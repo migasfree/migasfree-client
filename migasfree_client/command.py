@@ -88,8 +88,32 @@ def configure_logging():
     if _LOGGING_CONFIGURED:
         return
 
+    log_file = settings.LOG_FILE
+    if 'file' in LOGGING_CONF['handlers']:
+        LOGGING_CONF['handlers']['file']['filename'] = log_file
+
     try:
+        log_dir = os.path.dirname(log_file)
+        if log_dir and not os.path.exists(log_dir):
+            os.makedirs(log_dir, mode=0o700, exist_ok=True)
+
+        if utils.is_linux():
+            if log_dir and log_dir.startswith('/tmp/'):
+                if os.path.islink(log_dir) or os.lstat(log_dir).st_uid != os.geteuid():
+                    raise OSError('Insecure temporary log directory')
+                with contextlib.suppress(OSError):
+                    os.chmod(log_dir, 0o700)
+
+            if os.path.lexists(log_file) and (os.path.islink(log_file) or os.lstat(log_file).st_uid != os.geteuid()):
+                raise OSError('Insecure log file')
+
         logging.config.dictConfig(LOGGING_CONF)
+
+        if utils.is_linux() and os.path.isfile(log_file):
+            with contextlib.suppress(OSError):
+                os.chmod(log_file, 0o600)
+        elif utils.is_windows() and utils.is_root_user() and os.path.isfile(log_file):
+            utils.restrict_windows_acl(log_file, is_dir=False, allow_users_read=False)
     except (OSError, ValueError):
         if 'file' in LOGGING_CONF['handlers']:
             del LOGGING_CONF['handlers']['file']
@@ -98,11 +122,10 @@ def configure_logging():
         try:
             logging.config.dictConfig(LOGGING_CONF)
             sys.stderr.write(
-                _('Warning: Failed to configure the log file (%s). Falling back to console logging.\n')
-                % settings.LOG_FILE
+                _('Warning: Failed to configure the log file (%s). Falling back to console logging.\n') % log_file
             )
         except (OSError, ValueError):
-            sys.stderr.write(_('Failed to configure the log file (%s)\n') % settings.LOG_FILE)
+            sys.stderr.write(_('Failed to configure the log file (%s)\n') % log_file)
 
     _LOGGING_CONFIGURED = True
 
@@ -561,21 +584,62 @@ class MigasFreeCommand:
     def _check_path(self, path):
         if not os.path.isdir(path):
             try:
-                os.makedirs(path)
+                os.makedirs(path, mode=0o755, exist_ok=True)
             except OSError:
                 _msg = _('Error creating %s directory') % path
                 self.operation_failed(_msg)
                 logger.error(_msg)
                 return False
 
+        if utils.is_windows() and utils.is_root_user():
+            utils.restrict_windows_acl(path, is_dir=True, allow_users_read=False)
+
+        return True
+
+    @staticmethod
+    def _is_safe_hook_script(file_path):
+        filename = os.path.basename(file_path)
+        if filename.startswith('.'):
+            return False
+
+        if os.path.islink(file_path) or not os.path.isfile(file_path):
+            return False
+
+        if utils.is_linux():
+            if not os.access(file_path, os.X_OK):
+                logger.warning('Skipping non-executable hook script: %s', file_path)
+                return False
+
+            try:
+                st = os.lstat(file_path)
+            except OSError:
+                return False
+
+            if st.st_mode & 0o002:
+                logger.error('Refusing to run world-writable hook script: %s', file_path)
+                return False
+
+            if os.geteuid() == 0 and st.st_uid != 0:
+                logger.error('Refusing to run non-root-owned hook script: %s (uid=%s)', file_path, st.st_uid)
+                return False
+        elif utils.is_windows() and os.path.splitext(filename)[1].lower() not in ('.exe', '.bat', '.cmd'):
+            logger.warning('Skipping unsupported hook file on Windows: %s', file_path)
+            return False
+
         return True
 
     def _execute_path(self, path):
-        self._check_path(path)
+        if not self._check_path(path) or os.path.islink(path):
+            return
+
         files = os.listdir(path)
         for file_ in sorted(files):
+            file_path = os.path.join(path, file_)
+            if not self._is_safe_hook_script(file_path):
+                continue
+
             self._show_message(_('Running command %s...') % file_)
-            _ret, _output, _error = utils.execute(os.path.join(path, file_), verbose=True, interactive=False)
+            _ret, _output, _error = utils.execute([file_path], verbose=True, interactive=False)
             if _ret == 0:
                 self.operation_ok()
             else:

@@ -156,6 +156,51 @@ class TestFileOperations:
         file_mode = stat.S_IMODE(os.stat(file_path).st_mode)
         assert file_mode == 0o600
 
+    @pytest.mark.skipif(sys.platform == 'win32', reason='Unix symlink test')
+    def test_write_file_refuses_symlink(self, tmp_dir):
+        """Test write_file refuses to overwrite target through a symlink"""
+        victim = os.path.join(tmp_dir, 'victim.txt')
+        with open(victim, 'w') as f:
+            f.write('original')
+
+        symlink_path = os.path.join(tmp_dir, 'link.txt')
+        os.symlink(victim, symlink_path)
+
+        result = utils.write_file(symlink_path, 'overwritten', mode=0o600)
+        assert result is False
+        with open(victim) as f:
+            assert f.read() == 'original'
+
+    def test_write_file_windows_mode_applies_restricted_acl(self, tmp_dir):
+        """Test write_file with 0o600 on Windows invokes restrict_windows_acl"""
+        file_path = os.path.join(tmp_dir, 'win_secret.pri')
+        with patch('migasfree_client.utils.fs.is_linux', return_value=False), patch(
+            'migasfree_client.utils.fs.is_windows', return_value=True
+        ), patch('migasfree_client.utils.fs.restrict_windows_acl', return_value=True) as mock_acl:
+            result = utils.write_file(file_path, 'secret', mode=0o600)
+
+        assert result is True
+        mock_acl.assert_called_once_with(file_path, is_dir=False, allow_users_read=False)
+
+    def test_restrict_windows_acl_sets_protected_dacl(self):
+        """Test restrict_windows_acl sets a protected DACL for SYSTEM and Administrators"""
+        mock_win32 = MagicMock()
+        mock_ntsec = MagicMock()
+        mock_win32.DACL_SECURITY_INFORMATION = 4
+        mock_win32.PROTECTED_DACL_SECURITY_INFORMATION = 0x80000000
+        mock_ntsec.OBJECT_INHERIT_ACE = 1
+        mock_ntsec.CONTAINER_INHERIT_ACE = 2
+        mock_ntsec.GENERIC_ALL = 0x10000000
+
+        with patch('migasfree_client.utils.fs.is_windows', return_value=True), patch.dict(
+            sys.modules, {'win32security': mock_win32, 'ntsecuritycon': mock_ntsec}
+        ):
+            assert utils.restrict_windows_acl('C:\\ProgramData\\migasfree-client\\keys', is_dir=True) is True
+
+        mock_win32.SetNamedSecurityInfo.assert_called_once()
+        sec_flags = mock_win32.SetNamedSecurityInfo.call_args[0][2]
+        assert sec_flags == (mock_win32.DACL_SECURITY_INFORMATION | mock_win32.PROTECTED_DACL_SECURITY_INFORMATION)
+
     def test_remove_file_existing(self, tmp_dir):
         """Test removing existing file"""
         file_path = os.path.join(tmp_dir, 'to_remove.txt')
