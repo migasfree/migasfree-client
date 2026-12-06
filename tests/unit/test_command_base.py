@@ -248,6 +248,46 @@ class TestMigasFreeCommandBase(unittest.TestCase):
 
             mock_exec.assert_called_once_with([valid_hook], verbose=True, interactive=False)
 
+    def test_save_sign_keys_ignores_arbitrary_server_filenames(self):
+        """Test _save_sign_keys strictly allowlists server key names and ignores traversal keys"""
+        self.cmd.auto_register_user = 'auto'
+        malicious_response = {
+            '../../../../etc/cron.d/pwn': '* * * * * root id\n',
+            'migasfree-server.pub': 'PUBLIC_KEY_DATA',
+            'migasfree-client.pri': 'PRIVATE_KEY_DATA',
+        }
+        self.assertIsNone(self.cmd._get_key_filename('../../../../etc/cron.d/pwn'))
+
+        with patch.object(self.cmd, '_fetch_sign_keys', return_value=malicious_response), patch.object(
+            self.cmd, '_check_path', return_value=True
+        ), patch.object(self.cmd, '_write_key_file') as mock_write_key:
+            result = self.cmd._save_sign_keys('auto', 'pass')
+
+        self.assertTrue(result)
+        written_names = {call.args[0] for call in mock_write_key.call_args_list}
+        self.assertEqual(written_names, {self.cmd.PUBLIC_KEY, self.cmd.PRIVATE_KEY})
+
+    def test_save_sign_keys_fails_when_expected_keys_missing(self):
+        """Test _save_sign_keys returns False if server response omits required keys"""
+        self.cmd.auto_register_user = 'auto'
+        with patch.object(self.cmd, '_fetch_sign_keys', return_value={'unexpected.key': 'DATA'}), patch.object(
+            self.cmd, '_check_path', return_value=True
+        ), patch.object(self.cmd, '_write_key_file') as mock_write_key, patch.object(self.cmd, 'operation_failed'):
+            result = self.cmd._save_sign_keys('auto', 'pass')
+
+        self.assertFalse(result)
+        mock_write_key.assert_not_called()
+
+    @patch('migasfree_client.command.utils.write_file')
+    @patch('sys.exit', side_effect=SystemExit(errno.EINVAL))
+    def test_write_key_file_rejects_traversal_filename(self, mock_exit, mock_write):
+        """Test _write_key_file rejects path separators or '..' in filename"""
+        with patch.object(self.cmd, 'operation_failed'), self.assertRaises(SystemExit) as ctx:
+            self.cmd._write_key_file('../evil.pri', 'content')
+
+        self.assertEqual(ctx.exception.code, errno.EINVAL)
+        mock_write.assert_not_called()
+
 
 if __name__ == '__main__':
     unittest.main()

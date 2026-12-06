@@ -20,7 +20,9 @@ import inspect
 import logging
 import os
 import pkgutil
+import stat
 import sys
+import tempfile
 
 import magic
 
@@ -90,12 +92,25 @@ def restrict_windows_acl(path, is_dir=False, allow_users_read=False):
         return False
 
 
+def _get_process_umask():
+    if is_linux():
+        with contextlib.suppress(OSError, ValueError), open('/proc/self/status', encoding='utf-8') as status_file:
+            for line in status_file:
+                if line.startswith('Umask:'):
+                    return int(line.split()[1], 8)
+
+    current = os.umask(0o077)
+    os.umask(current)
+    return current
+
+
 def write_file(filename, content, mode=None):
     """
     bool write_file(string filename, string content, int mode=None)
+    Atomically writes content to filename via a sibling temporary file + fsync + os.replace.
     """
-    if os.path.islink(filename):
-        logger.error('Refusing to write through symlink: %s', filename)
+    if not filename or os.path.islink(filename):
+        logger.error('Refusing to write through invalid or symlinked path: %s', filename)
         return False
 
     _dir = os.path.dirname(filename)
@@ -105,37 +120,66 @@ def write_file(filename, content, mode=None):
         except OSError:
             return False
 
-    try:
-        nofollow = getattr(os, 'O_NOFOLLOW', 0)
-        if mode is not None:
-            fd = os.open(filename, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | nofollow, mode)
-            with open(fd, 'wb') as _file:
-                try:
-                    _file.write(content.encode('utf-8'))
-                except AttributeError:
-                    _file.write(content)
-
-                _file.flush()
-                os.fsync(_file.fileno())
-
-            if is_linux():
-                with contextlib.suppress(OSError):
-                    os.chmod(filename, mode)
-            elif is_windows() and (mode & 0o077) == 0:
-                restrict_windows_acl(filename, is_dir=False, allow_users_read=False)
+    target_dir = _dir or '.'
+    effective_mode = mode
+    if is_linux() and effective_mode is None:
+        if os.path.isfile(filename):
+            try:
+                effective_mode = stat.S_IMODE(os.lstat(filename).st_mode)
+            except OSError:
+                effective_mode = 0o666 & ~_get_process_umask()
         else:
-            fd = os.open(filename, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | nofollow, 0o666)
-            with open(fd, 'wb') as _file:
-                try:
-                    _file.write(content.encode('utf-8'))
-                except AttributeError:
-                    _file.write(content)
+            effective_mode = 0o666 & ~_get_process_umask()
 
-                _file.flush()
-                os.fsync(_file.fileno())
+    tmp_fd = None
+    tmp_path = None
+    try:
+        try:
+            data = content.encode('utf-8')
+        except AttributeError:
+            data = content
+
+        tmp_fd, tmp_path = tempfile.mkstemp(prefix='.tmp_', dir=target_dir)
+        with open(tmp_fd, 'wb') as _file:
+            tmp_fd = None
+            _file.write(data)
+            _file.flush()
+            os.fsync(_file.fileno())
+
+        if is_linux() and effective_mode is not None:
+            with contextlib.suppress(OSError):
+                os.chmod(tmp_path, effective_mode)
+        elif is_windows() and mode is not None and (mode & 0o077) == 0:
+            restrict_windows_acl(tmp_path, is_dir=False, allow_users_read=False)
+
+        if os.path.islink(filename):
+            logger.error('Refusing to overwrite symlink: %s', filename)
+            with contextlib.suppress(OSError):
+                os.unlink(tmp_path)
+            return False
+
+        os.replace(tmp_path, filename)
+        tmp_path = None
+
+        if is_windows() and mode is not None and (mode & 0o077) == 0:
+            restrict_windows_acl(filename, is_dir=False, allow_users_read=False)
+
+        if is_linux():
+            with contextlib.suppress(OSError):
+                dir_fd = os.open(target_dir, os.O_RDONLY)
+                try:
+                    os.fsync(dir_fd)
+                finally:
+                    os.close(dir_fd)
 
         return True
     except OSError:
+        if tmp_fd is not None:
+            with contextlib.suppress(OSError):
+                os.close(tmp_fd)
+        if tmp_path is not None and os.path.lexists(tmp_path):
+            with contextlib.suppress(OSError):
+                os.unlink(tmp_path)
         return False
 
 

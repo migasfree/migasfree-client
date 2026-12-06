@@ -180,7 +180,8 @@ class TestFileOperations:
             result = utils.write_file(file_path, 'secret', mode=0o600)
 
         assert result is True
-        mock_acl.assert_called_once_with(file_path, is_dir=False, allow_users_read=False)
+        assert mock_acl.call_count == 2
+        mock_acl.assert_any_call(file_path, is_dir=False, allow_users_read=False)
 
     def test_restrict_windows_acl_sets_protected_dacl(self):
         """Test restrict_windows_acl sets a protected DACL for SYSTEM and Administrators"""
@@ -200,6 +201,20 @@ class TestFileOperations:
         mock_win32.SetNamedSecurityInfo.assert_called_once()
         sec_flags = mock_win32.SetNamedSecurityInfo.call_args[0][2]
         assert sec_flags == (mock_win32.DACL_SECURITY_INFORMATION | mock_win32.PROTECTED_DACL_SECURITY_INFORMATION)
+
+    def test_write_file_atomic_preserves_existing_file_on_replace_failure(self, tmp_dir):
+        """Test write_file preserves existing file intact and cleans up temp file on error"""
+        file_path = os.path.join(tmp_dir, 'project.pri')
+        assert utils.write_file(file_path, 'intact-private-key', mode=0o600) is True
+
+        with patch('os.replace', side_effect=OSError('Simulated disk/rename failure')):
+            assert utils.write_file(file_path, 'corrupted-partial-write', mode=0o600) is False
+
+        with open(file_path) as f:
+            assert f.read() == 'intact-private-key'
+
+        leftovers = [name for name in os.listdir(tmp_dir) if name.startswith('.tmp_')]
+        assert leftovers == []
 
     def test_remove_file_existing(self, tmp_dir):
         """Test removing existing file"""
@@ -872,6 +887,17 @@ class TestPathSanitization:
         path = '..\\..\\windows\\system32'
         result = utils.sanitize_path(path)
         assert '..' not in result
+
+    @patch('migasfree_client.utils.data.is_windows', return_value=False)
+    def test_sanitize_path_nested_dot_bypass_and_empty(self, mock_is_windows):
+        """Test sanitize_path defeats nested '..././' bypass and returns '' for empty/dot inputs"""
+        assert utils.sanitize_path('..././..././etc/passwd') == 'etc/passwd'
+        assert utils.sanitize_path('..\\..\\etc\\passwd') == 'etc/passwd'
+        assert utils.sanitize_path('') == ''
+        assert utils.sanitize_path('.') == ''
+        assert utils.sanitize_path('..') == ''
+        assert utils.sanitize_path('///') == ''
+        assert utils.sanitize_path('migasfree.example.com:8443') == 'migasfree.example.com_8443'
 
 
 class TestIdempotency:

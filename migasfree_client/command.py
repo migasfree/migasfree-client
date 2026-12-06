@@ -297,7 +297,8 @@ class MigasFreeCommand:
 
         self.migas_project = os.environ.get('MIGASFREE_CLIENT_PROJECT', utils.get_mfc_project())
 
-        self.PRIVATE_KEY = f'{self.migas_project}.pri'
+        safe_project = utils.sanitize_path(self.migas_project).replace('/', '_') or 'default'
+        self.PRIVATE_KEY = f'{safe_project}.pri'
 
         self.migas_computer_name = os.environ.get('MIGASFREE_CLIENT_COMPUTER_NAME', utils.get_mfc_computer_name())
 
@@ -467,7 +468,8 @@ class MigasFreeCommand:
                 sys.exit(errno.ECONNREFUSED)
 
     def _get_keys_path(self):
-        return os.path.join(settings.KEYS_PATH, utils.sanitize_path(self.migas_server))
+        safe_server = utils.sanitize_path(self.migas_server) or 'localhost'
+        return os.path.join(settings.KEYS_PATH, safe_server)
 
     def _init_url_base(self):
         self._url_base = '{}://{}{}'.format(
@@ -702,13 +704,19 @@ class MigasFreeCommand:
             'public': os.path.join(keys_path, self.PUBLIC_KEY),
         }
 
-        all_keys_exist = all(os.path.isfile(path) for path in paths.values())
+        def _is_valid_key_file(path):
+            try:
+                return not os.path.islink(path) and os.path.isfile(path) and os.path.getsize(path) > 0
+            except OSError:
+                return False
+
+        all_keys_exist = all(_is_valid_key_file(path) for path in paths.values())
 
         if not all_keys_exist:
-            missing_keys = [key for key, path in paths.items() if not os.path.isfile(path)]
+            missing_keys = [key for key, path in paths.items() if not _is_valid_key_file(path)]
             logger.info('Security keys are not present: %s', ', '.join(missing_keys))
             self._auto_register()
-            all_keys_exist = all(os.path.isfile(path) for path in paths.values())
+            all_keys_exist = all(_is_valid_key_file(path) for path in paths.values())
 
         if all_keys_exist:
             if not all(os.access(path, os.R_OK) for path in paths.values()):
@@ -762,17 +770,42 @@ class MigasFreeCommand:
         return True
 
     def _get_key_filename(self, original_name):
-        """Map server key filename to local key filename."""
+        """Map server key filename to local key filename using a strict allowlist."""
         key_mapping = {
             'migasfree-server.pub': self.PUBLIC_KEY,
             'migasfree-client.pri': self.PRIVATE_KEY,
             'migasfree-packager.pri': self.PRIVATE_KEY,
         }
-        return key_mapping.get(original_name, original_name)
+        return key_mapping.get(original_name)
 
     def _write_key_file(self, filename, content):
-        """Write a key file and handle errors."""
-        path_file = os.path.join(self._get_keys_path(), filename)
+        """Write a key file inside the server keys directory and handle errors."""
+        if (
+            not filename
+            or filename.startswith('.')
+            or os.path.basename(filename) != filename
+            or '/' in filename
+            or '\\' in filename
+            or '..' in filename
+        ):
+            msg = _('Error writing key file')
+            self.operation_failed(msg)
+            logger.error('Refusing to write invalid key filename: %s', filename)
+            sys.exit(errno.EINVAL)
+
+        keys_dir = os.path.abspath(self._get_keys_path())
+        path_file = os.path.abspath(os.path.join(keys_dir, filename))
+        try:
+            common = os.path.commonpath([keys_dir, path_file])
+        except ValueError:
+            common = ''
+
+        if common != keys_dir or path_file == keys_dir:
+            msg = _('Error writing key file')
+            self.operation_failed(msg)
+            logger.error('Refusing to write key outside keys directory: %s', path_file)
+            sys.exit(errno.EINVAL)
+
         logger.debug('Trying writing file: %s', path_file)
 
         mode = 0o600 if filename.endswith('.pri') else None
@@ -801,7 +834,15 @@ class MigasFreeCommand:
         exit_on_error = user != self.auto_register_user
 
         response = self._fetch_sign_keys(user, password, exit_on_error)
-        logger.debug('Response _save_sign_keys: %s', response)
+        if not isinstance(response, dict):
+            msg = _('Error writing key file')
+            self.operation_failed(msg)
+            logger.error('Unexpected key response type: %s', type(response).__name__)
+            if exit_on_error:
+                sys.exit(errno.EBADMSG)
+            return False
+
+        logger.debug('Response _save_sign_keys keys: %s', list(response.keys()))
 
         if self._handle_keys_error(response, exit_on_error):
             return False
@@ -809,9 +850,27 @@ class MigasFreeCommand:
         if not self._check_path(self._get_keys_path()):
             sys.exit(errno.ENOTDIR)
 
+        wrote_keys = set()
         for original_name, content in list(response.items()):
             filename = self._get_key_filename(original_name)
+            if not filename:
+                logger.warning('Ignoring unexpected key entry from server: %s', original_name)
+                continue
+            if not isinstance(content, str) or not content.strip():
+                logger.warning('Ignoring empty or invalid key content for: %s', original_name)
+                continue
             self._write_key_file(filename, content)
+            wrote_keys.add(filename)
+
+        expected_keys = {self.PUBLIC_KEY, self.PRIVATE_KEY}
+        if not expected_keys.issubset(wrote_keys):
+            missing = sorted(expected_keys - wrote_keys)
+            msg = _('Error writing key file')
+            self.operation_failed(msg)
+            logger.error('Missing expected keys in server response: %s', ', '.join(missing))
+            if exit_on_error:
+                sys.exit(errno.EBADMSG)
+            return False
 
         return True
 

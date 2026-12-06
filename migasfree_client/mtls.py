@@ -45,7 +45,8 @@ def get_mtls_path(server):
     Returns:
         str: Path to the mTLS directory for this server (MTLS_PATH/server/)
     """
-    return os.path.join(MTLS_PATH, sanitize_path(server))
+    safe_server = sanitize_path(server) or 'localhost'
+    return os.path.join(MTLS_PATH, safe_server)
 
 
 def get_mtls_cert_file(server):

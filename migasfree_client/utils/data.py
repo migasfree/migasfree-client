@@ -26,27 +26,31 @@ def sanitize_path(value):
     """
     Sanitize a path to prevent directory traversal and remove invalid characters.
     """
-    # Remove directory traversal sequences
-    value = value.replace('..', '')
+    if value is None:
+        return ''
 
-    # Normalize slashes to current OS
-    value = os.path.normpath(value)
+    cleaned = re.sub(r'[\x00-\x1f\x7f]', '', str(value)).strip()
+    if not cleaned:
+        return ''
 
-    # Remove leading separators to prevent absolute paths
-    while value.startswith(os.sep):
-        value = value[1:]
+    # Strip Windows drive prefixes (e.g. C:)
+    cleaned = re.sub(r'^[A-Za-z]:', '', cleaned)
+
+    safe_parts = []
+    for part in re.split(r'[/\\]+', cleaned):
+        while '..' in part:
+            part = part.replace('..', '')
+        if not part or part in ('.', '..'):
+            continue
+        safe_parts.append(part)
+
+    if not safe_parts:
+        return ''
 
     if is_windows():
-        return (
-            value.replace('\\', '_')
-            .replace('/', '_')
-            .replace(':', '_')
-            .replace('?', '_')
-            .replace('"', '_')
-            .replace('|', '_')
-        )
+        return re.sub(r'[\\/:*?"<>|]', '_', '_'.join(safe_parts))
 
-    return value
+    return '/'.join(safe_parts).replace(':', '_')
 
 
 def get_config(ini_file, section):
