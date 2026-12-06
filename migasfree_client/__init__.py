@@ -33,14 +33,27 @@ __homepage__ = 'https://github.com/migasfree/migasfree-client/'
 DOMAIN = 'migasfree'
 gettext.install(DOMAIN, LOCALE_PATH)
 
-if not os.environ.get('LANG'):
-    if is_windows():
-        import ctypes
 
-        windll = ctypes.windll.kernel32
-        os.environ['LANG'] = locale.windows_locale.get(windll.GetUserDefaultUILanguage(), 'C.UTF-8')
-    else:
-        os.environ['LANG'] = locale.getlocale()[0] or 'C.UTF-8'
+def _detect_default_lang():
+    if is_windows():
+        try:
+            import ctypes
+
+            windll = ctypes.windll.kernel32
+            return locale.windows_locale.get(windll.GetUserDefaultUILanguage(), 'C.UTF-8')
+        except Exception:
+            return 'C.UTF-8'
+
+    try:
+        detected = locale.getlocale()[0]
+    except (ValueError, locale.Error):
+        detected = None
+
+    return detected or 'C.UTF-8'
+
+
+if not os.environ.get('LANG'):
+    os.environ['LANG'] = _detect_default_lang()
 
 gettext.bindtextdomain(DOMAIN, LOCALE_PATH)
 if hasattr(gettext, 'bind_textdomain_codeset'):

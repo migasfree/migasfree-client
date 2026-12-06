@@ -202,3 +202,49 @@ class TestMainRouting:
         """Test that normal invocation prints program version header."""
         main(['sync'])
         mock_rprint.assert_called_once()
+
+    def test_detect_default_lang_handles_python36_utf8_value_error(self):
+        """Test _detect_default_lang falls back to C.UTF-8 when locale.getlocale() raises ValueError."""
+        import migasfree_client
+
+        with patch('migasfree_client.is_windows', return_value=False), patch(
+            'migasfree_client.locale.getlocale', side_effect=ValueError('unknown locale: UTF-8')
+        ):
+            assert migasfree_client._detect_default_lang() == 'C.UTF-8'
+
+    def test_setup_py_legacy_and_pep621_modes(self):
+        """Test setup.py supplies install_requires on setuptools < 61 and defers to pyproject.toml on >= 61."""
+        import runpy
+        import types
+
+        repo_root = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
+        setup_path = os.path.join(repo_root, 'setup.py')
+
+        captured = []
+        fake_setuptools = types.ModuleType('setuptools')
+        fake_setuptools.setup = lambda **kwargs: captured.append(kwargs)
+        fake_cmd = types.ModuleType('setuptools.command')
+        fake_build_py = types.ModuleType('setuptools.command.build_py')
+        fake_build_py.build_py = object
+        fake_install_data = types.ModuleType('setuptools.command.install_data')
+        fake_install_data.install_data = object
+
+        mock_modules = {
+            'setuptools': fake_setuptools,
+            'setuptools.command': fake_cmd,
+            'setuptools.command.build_py': fake_build_py,
+            'setuptools.command.install_data': fake_install_data,
+        }
+
+        with patch.dict('sys.modules', mock_modules):
+            fake_setuptools.__version__ = '59.6.0'
+            ns_legacy = runpy.run_path(setup_path)
+            assert len(captured) == 1
+            legacy_kwargs = captured[0]
+            assert legacy_kwargs['python_requires'] == '>=3.6'
+            assert "jwcrypto>=0.5.0,<1.4; python_version < '3.7'" in legacy_kwargs['install_requires']
+            assert "rich>=9.5,<13; python_version < '3.7'" in legacy_kwargs['install_requires']
+            assert 'migasfree = migasfree_client.__main__:main' in legacy_kwargs['entry_points']['console_scripts']
+
+            pep621_kwargs = ns_legacy['_build_setup_kwargs']('78.1.1')
+            assert list(pep621_kwargs.keys()) == ['cmdclass']

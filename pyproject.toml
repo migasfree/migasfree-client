@@ -5,8 +5,8 @@ requires = ["setuptools"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "migasfree_client"
-dynamic = ["version", "entry-points"]
+name = "migasfree-client"
+dynamic = ["version"]
 authors = [
   {name = "Jose Antonio Chavarría", email = "jachavar@gmail.com"},
 ]
@@ -20,11 +20,14 @@ keywords = ["migasfree", "systems management", "devops"]
 requires-python = ">=3.6"
 dependencies = [
     "netifaces>=0.8",
-    "jwcrypto>=0.5.0",
+    "jwcrypto>=0.5.0,<1.4; python_version < '3.7'",
+    "jwcrypto>=1.4.2; python_version >= '3.7'",
     "requests>=2.4.3",
     "requests-toolbelt>=0.5.0",
-    "rich>=9.5",
-    "cryptography>=2.5",
+    "rich>=9.5,<13; python_version < '3.7'",
+    "rich>=13.0; python_version >= '3.7'",
+    "cryptography>=2.5,<37; python_version < '3.7'",
+    "cryptography>=37.0; python_version >= '3.7'",
     "distro; sys_platform != 'win32'",
     "python-magic; sys_platform != 'win32'",
     "python-magic-bin; sys_platform == 'win32'",
