@@ -26,41 +26,30 @@ class TestMigasFreeUserCheck(unittest.TestCase):
 
     @patch('sys.exit')
     @patch('migasfree_client.cli.usercheck.is_linux', return_value=True)
-    @patch('getpass.getuser', return_value='tux')
+    @patch('migasfree_client.cli.usercheck.is_windows', return_value=False)
+    @patch('os.getgrouplist', return_value=[1000, 27], create=True)
+    @patch('grp.getgrnam')
     @patch('pwd.getpwnam')
     @patch('grp.getgrgid')
     @patch('grp.getgrall', return_value=[])
-    @patch('subprocess.run')
-    def test_run_auth_sudo_success_quiet(
-        self, mock_sub_run, mock_grall, mock_grgid, mock_pwnam, mock_getuser, mock_sys, mock_exit
+    @patch.object(MigasFreeUserCheck, '_pam_auth', return_value=True)
+    def test_run_auth_pam_admin_quiet(
+        self, mock_pam, mock_grall, mock_grgid, mock_pwnam, mock_grnam, mock_grouplist, mock_win, mock_lin, mock_exit
     ):
-        """Test user-check success via sudo_auth in quiet mode"""
-        args = MagicMock()
-        args.user = 'tux'
-        args.password = 'secret'
-        args.quiet = True
-        args.debug = False
+        """Test user-check success via PAM + sudo group membership in quiet mode"""
+        args = MagicMock(user='tux', password='secret', quiet=True, debug=False)
 
-        # Mock pwd info
-        mock_pw = MagicMock()
-        mock_pw.pw_gid = 1000
+        mock_pw = MagicMock(pw_uid=1000, pw_gid=1000)
         mock_pwnam.return_value = mock_pw
-
-        mock_gr = MagicMock()
-        mock_gr.gr_name = 'tux'
-        mock_grgid.return_value = mock_gr
-
-        # Mock subprocess successful authentication (sudo -S)
-        mock_res = MagicMock()
-        mock_res.returncode = 0
-        mock_sub_run.return_value = mock_res
+        mock_grgid.return_value = MagicMock(gr_name='tux')
+        mock_grnam.side_effect = (
+            lambda name: MagicMock(gr_gid=27) if name == 'sudo' else (_ for _ in ()).throw(KeyError)
+        )
 
         self.cmd.run(args)
 
-        mock_sub_run.assert_called_once()
-        # Verify JSON output structure
-        args_called = self.cmd.console.print.call_args[0][0]
-        res_json = json.loads(args_called)
+        mock_pam.assert_called_once_with('tux', 'secret')
+        res_json = json.loads(self.cmd.console.print.call_args[0][0])
         self.assertTrue(res_json['authenticated'])
         self.assertTrue(res_json['is_privileged'])
         self.assertEqual(res_json['username'], 'tux')
@@ -70,34 +59,24 @@ class TestMigasFreeUserCheck(unittest.TestCase):
 
     @patch('sys.exit')
     @patch('migasfree_client.cli.usercheck.is_linux', return_value=True)
-    @patch('getpass.getuser', return_value='tux')
+    @patch('migasfree_client.cli.usercheck.is_windows', return_value=False)
+    @patch('os.getgrouplist', return_value=[1000, 27], create=True)
+    @patch('grp.getgrnam')
     @patch('pwd.getpwnam')
     @patch('grp.getgrgid')
     @patch('grp.getgrall', return_value=[])
-    @patch('subprocess.run')
-    def test_run_auth_sudo_success_interactive(
-        self, mock_sub_run, mock_grall, mock_grgid, mock_pwnam, mock_getuser, mock_sys, mock_exit
+    @patch.object(MigasFreeUserCheck, '_pam_auth', return_value=True)
+    def test_run_auth_pam_admin_interactive(
+        self, mock_pam, mock_grall, mock_grgid, mock_pwnam, mock_grnam, mock_grouplist, mock_win, mock_lin, mock_exit
     ):
-        """Test user-check success via sudo_auth in interactive mode (verbose)"""
-        args = MagicMock()
-        args.user = 'tux'
-        args.password = 'secret'
-        args.quiet = False
-        args.debug = False
+        """Test user-check success via PAM in interactive mode (verbose)"""
+        args = MagicMock(user='tux', password='secret', quiet=False, debug=False)
 
-        # Mock pwd info
-        mock_pw = MagicMock()
-        mock_pw.pw_gid = 1000
-        mock_pwnam.return_value = mock_pw
-
-        mock_gr = MagicMock()
-        mock_gr.gr_name = 'tux'
-        mock_grgid.return_value = mock_gr
-
-        # Mock subprocess successful authentication (sudo -S)
-        mock_res = MagicMock()
-        mock_res.returncode = 0
-        mock_sub_run.return_value = mock_res
+        mock_pwnam.return_value = MagicMock(pw_uid=1000, pw_gid=1000)
+        mock_grgid.return_value = MagicMock(gr_name='tux')
+        mock_grnam.side_effect = (
+            lambda name: MagicMock(gr_gid=27) if name == 'sudo' else (_ for _ in ()).throw(KeyError)
+        )
 
         self.cmd.run(args)
 
@@ -161,29 +140,125 @@ class TestMigasFreeUserCheck(unittest.TestCase):
     @patch('sys.exit')
     @patch('migasfree_client.cli.usercheck.is_linux', return_value=True)
     @patch('migasfree_client.cli.usercheck.is_windows', return_value=False)
-    @patch('getpass.getuser', return_value='other')
+    @patch('os.geteuid', return_value=0, create=True)
+    @patch('os.getuid', return_value=0, create=True)
     @patch('pwd.getpwnam', side_effect=KeyError('not found'))
     @patch('ctypes.util.find_library', side_effect=['libpam.so.0', 'libc.so.6'])
     @patch('ctypes.CDLL')
-    def test_run_linux_pam_fallback(
-        self, mock_cdll, mock_find_lib, mock_pwnam, mock_getuser, mock_win, mock_lin, mock_exit
+    def test_run_linux_pam_authenticates_and_checks_acct_mgmt(
+        self, mock_cdll, mock_find_lib, mock_pwnam, mock_uid, mock_euid, mock_win, mock_lin, mock_exit
     ):
-        """Test Linux PAM fallback loads both libpam and libc and authenticates"""
+        """Test Linux PAM loads libpam/libc, calls pam_authenticate + pam_acct_mgmt, and closes session"""
         mock_libpam = MagicMock()
         mock_libpam.pam_start.return_value = 0
         mock_libpam.pam_authenticate.return_value = 0
+        mock_libpam.pam_acct_mgmt.return_value = 0
         mock_libc = MagicMock()
         mock_cdll.side_effect = [mock_libpam, mock_libc]
 
         args = MagicMock(user='bob', password='pw', quiet=True, debug=False)
-        self.cmd.run(args)
+        with patch('os.path.isfile', return_value=False):
+            self.cmd.run(args)
 
         mock_libpam.pam_start.assert_called_once()
         mock_libpam.pam_authenticate.assert_called_once()
+        mock_libpam.pam_acct_mgmt.assert_called_once()
         mock_libpam.pam_end.assert_called_once()
         res_json = json.loads(self.cmd.console.print.call_args[0][0])
         self.assertTrue(res_json['authenticated'])
         self.assertFalse(res_json['is_privileged'])
+
+    @patch('sys.exit')
+    @patch('migasfree_client.cli.usercheck.is_linux', return_value=True)
+    @patch('migasfree_client.cli.usercheck.is_windows', return_value=False)
+    @patch('os.geteuid', return_value=0, create=True)
+    @patch('os.getuid', return_value=0, create=True)
+    @patch('subprocess.run')
+    @patch('pwd.getpwnam')
+    @patch('grp.getgrgid')
+    @patch('grp.getgrall', return_value=[])
+    @patch.object(MigasFreeUserCheck, '_pam_auth', return_value=False)
+    def test_root_caller_rejects_wrong_root_password(
+        self,
+        mock_pam,
+        mock_grall,
+        mock_grgid,
+        mock_pwnam,
+        mock_sub_run,
+        mock_uid,
+        mock_euid,
+        mock_win,
+        mock_lin,
+        mock_exit,
+    ):
+        """Regression V4 2.4(1): running as root with wrong root password must NOT bypass auth via sudo -v"""
+        mock_pwnam.return_value = MagicMock(pw_uid=0, pw_gid=0)
+        mock_grgid.return_value = MagicMock(gr_name='root')
+
+        args = MagicMock(user='root', password='wrong', quiet=True, debug=False)
+        self.cmd.run(args)
+
+        mock_sub_run.assert_not_called()
+        res_json = json.loads(self.cmd.console.print.call_args[0][0])
+        self.assertFalse(res_json['authenticated'])
+        self.assertFalse(res_json['is_privileged'])
+
+    @patch('os.geteuid', return_value=1000, create=True)
+    @patch('os.getuid', return_value=1000, create=True)
+    @patch('pwd.getpwuid')
+    @patch('subprocess.run')
+    @patch.object(MigasFreeUserCheck, '_pam_auth', return_value=False)
+    def test_non_root_caller_uses_su_for_other_user_not_sudo(
+        self, mock_pam, mock_sub_run, mock_pwuid, mock_uid, mock_euid
+    ):
+        """Regression V4 2.4(2): non-root user checking root must verify root via `su -- root`, not caller via `sudo -v`"""
+        mock_pwuid.return_value = MagicMock(pw_name='alice')
+        mock_sub_run.return_value = MagicMock(returncode=1)
+
+        self.assertFalse(MigasFreeUserCheck._authenticate_linux('root', 'alice_password'))
+        cmd_called = mock_sub_run.call_args[0][0]
+        self.assertEqual(cmd_called, ['su', '-c', 'true', '--', 'root'])
+
+    @patch('ctypes.util.find_library', side_effect=['libpam.so.0', 'libc.so.6'])
+    @patch('ctypes.CDLL')
+    def test_pam_acct_mgmt_rejects_locked_account(self, mock_cdll, mock_find_lib):
+        """Regression V4 2.4(3): locked/expired account failing pam_acct_mgmt must return False"""
+        mock_libpam = MagicMock()
+        mock_libpam.pam_start.return_value = 0
+        mock_libpam.pam_authenticate.return_value = 0
+        mock_libpam.pam_acct_mgmt.return_value = 13  # PAM_ACCT_EXPIRED
+        mock_cdll.side_effect = [mock_libpam, MagicMock()]
+
+        self.assertFalse(MigasFreeUserCheck._pam_auth('lockeduser', 'validpass'))
+        mock_libpam.pam_end.assert_called_once_with(unittest.mock.ANY, 13)
+
+    @patch('os.geteuid', return_value=0, create=True)
+    @patch('os.path.isfile', return_value=True)
+    @patch('pwd.getpwnam', side_effect=KeyError)
+    @patch('grp.getgrnam', side_effect=KeyError)
+    @patch('subprocess.run')
+    def test_sudoers_nopasswd_single_command_does_not_grant_full_admin(
+        self, mock_sub_run, mock_grnam, mock_pwnam, mock_isfile, mock_euid
+    ):
+        """Regression V4 2.4(3): NOPASSWD on a single command must not mark user as full admin, while (ALL) ALL does"""
+        mock_sub_run.return_value = MagicMock(
+            returncode=0,
+            stdout=b'User operator may run the following commands:\n    (ALL) NOPASSWD: /usr/bin/migasfree sync\n',
+        )
+        self.assertFalse(MigasFreeUserCheck._is_linux_privileged('operator'))
+
+        mock_sub_run.return_value = MagicMock(
+            returncode=0,
+            stdout=b'User domainadmin may run the following commands:\n    (ALL : ALL) ALL\n',
+        )
+        self.assertTrue(MigasFreeUserCheck._is_linux_privileged('domainadmin'))
+
+    @patch('subprocess.run')
+    def test_invalid_hyphen_username_rejected(self, mock_sub_run):
+        """Regression V4 2.4(4): usernames starting with '-' or empty passwords must be rejected immediately"""
+        self.assertFalse(MigasFreeUserCheck._authenticate_linux('-oProxyCommand', 'secret'))
+        self.assertFalse(MigasFreeUserCheck._authenticate_linux('root', ''))
+        mock_sub_run.assert_not_called()
 
 
 if __name__ == '__main__':

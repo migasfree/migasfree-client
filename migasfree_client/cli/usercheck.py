@@ -17,6 +17,7 @@ import contextlib
 import gettext
 import json
 import os
+import re
 import subprocess
 import sys
 from typing import ClassVar
@@ -30,10 +31,240 @@ __all__ = ['MigasFreeUserCheck']
 
 _ = gettext.gettext
 
+PAM_PROMPT_ECHO_OFF = 1
+PAM_SUCCESS = 0
+PAM_CONV_ERR = 19
+PAM_DISALLOW_NULL_AUTHTOK = 0x0001
+_SUDOERS_ALL_RE = re.compile(r'\(ALL(?:\s*:\s*ALL)?\)\s+(?:(?:NO)?PASSWD:\s+)?ALL\b')
+
 
 class MigasFreeUserCheck(MigasFreeCommand):
     def __init__(self):
         super().__init__()
+
+    @staticmethod
+    def _is_valid_username(username):
+        return bool(username) and isinstance(username, str) and not username.startswith('-') and '\x00' not in username
+
+    @staticmethod
+    def _pam_auth(username, password):
+        """Authenticate username/password via PAM (pam_authenticate + pam_acct_mgmt)."""
+        import ctypes
+        import ctypes.util
+
+        if not MigasFreeUserCheck._is_valid_username(username) or not password:
+            return False
+        if isinstance(password, str) and '\x00' in password:
+            return False
+
+        pam_path = ctypes.util.find_library('pam')
+        libc_path = ctypes.util.find_library('c')
+        if not pam_path or not libc_path:
+            return False
+        try:
+            libpam = ctypes.CDLL(pam_path)
+            libc = ctypes.CDLL(libc_path)
+        except OSError:
+            return False
+
+        libc.calloc.restype = ctypes.c_void_p
+        libc.calloc.argtypes = [ctypes.c_size_t, ctypes.c_size_t]
+        libc.strdup.restype = ctypes.c_void_p
+        libc.strdup.argtypes = [ctypes.c_char_p]
+        libc.free.restype = None
+        libc.free.argtypes = [ctypes.c_void_p]
+
+        class PamHandle(ctypes.Structure):
+            pass
+
+        class PamMessage(ctypes.Structure):
+            _fields_: ClassVar = [('msg_style', ctypes.c_int), ('msg', ctypes.c_char_p)]
+
+        class PamResponse(ctypes.Structure):
+            _fields_: ClassVar = [('resp', ctypes.c_void_p), ('resp_retcode', ctypes.c_int)]
+
+        conv_func_type = ctypes.CFUNCTYPE(
+            ctypes.c_int,
+            ctypes.c_int,
+            ctypes.POINTER(ctypes.POINTER(PamMessage)),
+            ctypes.POINTER(ctypes.POINTER(PamResponse)),
+            ctypes.c_void_p,
+        )
+
+        class PamConv(ctypes.Structure):
+            _fields_: ClassVar = [
+                ('conv', conv_func_type),
+                ('appdata_ptr', ctypes.c_void_p),
+            ]
+
+        def conversation(num_msg, msg, resp, appdata_ptr):
+            resp_buf = None
+            allocated = []
+            try:
+                if num_msg <= 0:
+                    return PAM_CONV_ERR
+                resp_buf = libc.calloc(num_msg, ctypes.sizeof(PamResponse))
+                if not resp_buf:
+                    return PAM_CONV_ERR
+                response = ctypes.cast(resp_buf, ctypes.POINTER(PamResponse))
+                for i in range(num_msg):
+                    pm = msg[i].contents
+                    response[i].resp_retcode = 0
+                    response[i].resp = None
+                    if pm.msg_style == PAM_PROMPT_ECHO_OFF:
+                        pwd_bytes = password.encode('utf-8') if isinstance(password, str) else password
+                        dup_ptr = libc.strdup(pwd_bytes)
+                        if not dup_ptr:
+                            for ptr in allocated:
+                                libc.free(ptr)
+                            libc.free(resp_buf)
+                            return PAM_CONV_ERR
+                        allocated.append(dup_ptr)
+                        response[i].resp = dup_ptr
+                resp[0] = response
+                return PAM_SUCCESS
+            except Exception:
+                for ptr in allocated:
+                    with contextlib.suppress(Exception):
+                        libc.free(ptr)
+                if resp_buf:
+                    with contextlib.suppress(Exception):
+                        libc.free(resp_buf)
+                return PAM_CONV_ERR
+
+        pam_start = libpam.pam_start
+        pam_start.restype = ctypes.c_int
+        pam_start.argtypes = [
+            ctypes.c_char_p,
+            ctypes.c_char_p,
+            ctypes.POINTER(PamConv),
+            ctypes.POINTER(ctypes.POINTER(PamHandle)),
+        ]
+
+        pam_authenticate = libpam.pam_authenticate
+        pam_authenticate.restype = ctypes.c_int
+        pam_authenticate.argtypes = [ctypes.POINTER(PamHandle), ctypes.c_int]
+
+        pam_acct_mgmt = getattr(libpam, 'pam_acct_mgmt', None)
+        if pam_acct_mgmt is not None:
+            pam_acct_mgmt.restype = ctypes.c_int
+            pam_acct_mgmt.argtypes = [ctypes.POINTER(PamHandle), ctypes.c_int]
+
+        pam_end = libpam.pam_end
+        pam_end.restype = ctypes.c_int
+        pam_end.argtypes = [ctypes.POINTER(PamHandle), ctypes.c_int]
+
+        handle = ctypes.POINTER(PamHandle)()
+        conv = PamConv(conv_func_type(conversation), 0)
+        u_enc = username.encode('utf-8')
+
+        retval = pam_start(b'sudo', u_enc, ctypes.byref(conv), ctypes.byref(handle))
+        if retval == PAM_SUCCESS:
+            retval = pam_authenticate(handle, PAM_DISALLOW_NULL_AUTHTOK)
+            if retval == PAM_SUCCESS and pam_acct_mgmt is not None:
+                retval = pam_acct_mgmt(handle, PAM_DISALLOW_NULL_AUTHTOK)
+            pam_end(handle, retval)
+
+        return retval == PAM_SUCCESS
+
+    @classmethod
+    def _authenticate_linux(cls, username, password):
+        """
+        Verify Linux user credentials without relying on `sudo -v` (which can be
+        bypassed by root UID or NOPASSWD rules and can authenticate the caller instead
+        of the target user).
+        """
+        import pwd
+
+        if not cls._is_valid_username(username) or not password:
+            return False
+
+        if cls._pam_auth(username, password):
+            return True
+
+        # When invoked as an unprivileged user checking *another* local user,
+        # unix_chkpwd denies reading /etc/shadow via libpam directly; setuid `su`
+        # verifies the target user's password via PAM (never triggered when uid/euid == 0,
+        # where pam_rootok.so would skip password checks).
+        euid = os.geteuid()
+        ruid = os.getuid()
+        if euid != 0 and ruid != 0:
+            cur_user = None
+            with contextlib.suppress(KeyError):
+                cur_user = pwd.getpwuid(euid).pw_name
+            if username != cur_user:
+                try:
+                    env = os.environ.copy()
+                    env['LC_ALL'] = 'C'
+                    input_bytes = password.encode('utf-8') + b'\n' if isinstance(password, str) else password + b'\n'
+                    proc = subprocess.run(
+                        ['su', '-c', 'true', '--', username],
+                        input=input_bytes,
+                        stdout=subprocess.PIPE,
+                        stderr=subprocess.PIPE,
+                        env=env,
+                        timeout=15,
+                    )
+                    return proc.returncode == 0
+                except Exception:
+                    return False
+
+        return False
+
+    @classmethod
+    def _is_linux_privileged(cls, username):
+        """Determine whether an already-authenticated Linux user has admin privileges."""
+        import grp
+        import pwd
+
+        if not cls._is_valid_username(username):
+            return False
+
+        try:
+            user_pw = pwd.getpwnam(username)
+        except KeyError:
+            user_pw = None
+
+        if user_pw is not None and user_pw.pw_uid == 0:
+            return True
+
+        admin_groups = ('sudo', 'wheel', 'root')
+        target_gids = set()
+        for gname in admin_groups:
+            with contextlib.suppress(KeyError):
+                target_gids.add(grp.getgrnam(gname).gr_gid)
+
+        if user_pw is not None and target_gids:
+            user_gids = {user_pw.pw_gid}
+            if hasattr(os, 'getgrouplist'):
+                with contextlib.suppress(OSError):
+                    user_gids.update(os.getgrouplist(username, user_pw.pw_gid))
+            for g in grp.getgrall():
+                if username in g.gr_mem:
+                    user_gids.add(g.gr_gid)
+            if target_gids & user_gids:
+                return True
+
+        # Check direct full-sudoers rules (e.g. AD/LDAP users) when running as root
+        if os.geteuid() == 0 and os.path.isfile('/usr/bin/sudo'):
+            try:
+                env = os.environ.copy()
+                env['LC_ALL'] = 'C'
+                proc = subprocess.run(
+                    ['/usr/bin/sudo', '-n', '-l', '-U', username],
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.PIPE,
+                    env=env,
+                    timeout=10,
+                )
+                if proc.returncode == 0:
+                    output = proc.stdout.decode('utf-8', errors='replace')
+                    if _SUDOERS_ALL_RE.search(output):
+                        return True
+            except Exception:
+                pass
+
+        return False
 
     def run(self, args=None):
         super().run(args, init_command=False, show_config=False)
@@ -49,228 +280,76 @@ class MigasFreeUserCheck(MigasFreeCommand):
 
         if is_windows():
             os_platform = 'Windows'
-            try:
-                import win32net
-                import win32security
-
-                domain = os.environ.get('USERDOMAIN', '')
-                token = None
+            if self._is_valid_username(username) and password:
                 try:
-                    token = win32security.LogonUser(
-                        username,
-                        domain,
-                        password,
-                        win32security.LOGON32_LOGON_NETWORK,
-                        win32security.LOGON32_PROVIDER_DEFAULT,
-                    )
-                    authenticated = True
-                except win32security.error as e:
-                    authenticated = False
-                    error_msg = str(e)
+                    import win32net
+                    import win32security
 
-                if authenticated and token is not None:
-                    imp_token = None
+                    domain = os.environ.get('USERDOMAIN', '')
+                    token = None
                     try:
-                        admin_sid = win32security.CreateWellKnownSid(
-                            win32security.WinBuiltinAdministratorsSid,
-                            None,
+                        token = win32security.LogonUser(
+                            username,
+                            domain,
+                            password,
+                            win32security.LOGON32_LOGON_NETWORK,
+                            win32security.LOGON32_PROVIDER_DEFAULT,
                         )
-                        imp_token = win32security.DuplicateToken(token, win32security.SecurityImpersonation)
-                        is_privileged = bool(win32security.CheckTokenMembership(imp_token, admin_sid))
-                    except Exception:
-                        is_privileged = False
-                    finally:
-                        if imp_token is not None:
-                            with contextlib.suppress(Exception):
-                                imp_token.Close()
-                        with contextlib.suppress(Exception):
-                            token.Close()
+                        authenticated = True
+                    except win32security.error as e:
+                        authenticated = False
+                        error_msg = str(e)
 
-                    # Try to retrieve local groups
-                    try:
-                        local_groups = win32net.NetUserGetLocalGroups(None, username)
-                        groups.extend(local_groups)
-                        global_groups = win32net.NetUserGetGroups(None, username)
-                        groups.extend([g[0] for g in global_groups])
-                    except Exception:
-                        pass
-            except Exception as e:
-                authenticated = False
-                is_privileged = False
-                error_msg = str(e)
+                    if authenticated and token is not None:
+                        imp_token = None
+                        try:
+                            admin_sid = win32security.CreateWellKnownSid(
+                                win32security.WinBuiltinAdministratorsSid,
+                                None,
+                            )
+                            imp_token = win32security.DuplicateToken(token, win32security.SecurityImpersonation)
+                            is_privileged = bool(win32security.CheckTokenMembership(imp_token, admin_sid))
+                        except Exception:
+                            is_privileged = False
+                        finally:
+                            if imp_token is not None:
+                                with contextlib.suppress(Exception):
+                                    imp_token.Close()
+                            with contextlib.suppress(Exception):
+                                token.Close()
+
+                        # Try to retrieve local groups
+                        try:
+                            local_groups = win32net.NetUserGetLocalGroups(None, username)
+                            groups.extend(local_groups)
+                            global_groups = win32net.NetUserGetGroups(None, username)
+                            groups.extend([g[0] for g in global_groups])
+                        except Exception:
+                            pass
+                except Exception as e:
+                    authenticated = False
+                    is_privileged = False
+                    error_msg = str(e)
 
         elif is_linux():
             os_platform = 'Linux'
-            import ctypes
-            import ctypes.util
             import grp
             import pwd
 
-            # Get user groups
-            try:
-                user_pw = pwd.getpwnam(username)
-                with contextlib.suppress(KeyError):
-                    groups.append(grp.getgrgid(user_pw.pw_gid).gr_name)
-                for g in grp.getgrall():
-                    if username in g.gr_mem:
-                        groups.append(g.gr_name)
-            except KeyError:
-                pass
-
-            # 1. Helper to run PAM authentication using ctypes (C-heap allocated per pam_conv(3))
-            def pam_auth(user_, pwd_):
-                pam_path = ctypes.util.find_library('pam')
-                libc_path = ctypes.util.find_library('c')
-                if not pam_path or not libc_path:
-                    return False
+            if self._is_valid_username(username):
                 try:
-                    libpam = ctypes.CDLL(pam_path)
-                    libc = ctypes.CDLL(libc_path)
-                except OSError:
-                    return False
-
-                libc.calloc.restype = ctypes.c_void_p
-                libc.calloc.argtypes = [ctypes.c_size_t, ctypes.c_size_t]
-                libc.strdup.restype = ctypes.c_void_p
-                libc.strdup.argtypes = [ctypes.c_char_p]
-
-                class PamHandle(ctypes.Structure):
-                    pass
-
-                class PamMessage(ctypes.Structure):
-                    _fields_: ClassVar = [('msg_style', ctypes.c_int), ('msg', ctypes.c_char_p)]
-
-                class PamResponse(ctypes.Structure):
-                    _fields_: ClassVar = [('resp', ctypes.c_void_p), ('resp_retcode', ctypes.c_int)]
-
-                class PamConv(ctypes.Structure):
-                    _fields_: ClassVar = [
-                        (
-                            'conv',
-                            ctypes.CFUNCTYPE(
-                                ctypes.c_int,
-                                ctypes.c_int,
-                                ctypes.POINTER(ctypes.POINTER(PamMessage)),
-                                ctypes.POINTER(ctypes.POINTER(PamResponse)),
-                                ctypes.c_void_p,
-                            ),
-                        ),
-                        ('appdata_ptr', ctypes.c_void_p),
-                    ]
-
-                def conversation(num_msg, msg, resp, appdata_ptr):
-                    try:
-                        resp_buf = libc.calloc(num_msg, ctypes.sizeof(PamResponse))
-                        if not resp_buf:
-                            return 19  # PAM_CONV_ERR
-                        response = ctypes.cast(resp_buf, ctypes.POINTER(PamResponse))
-                        for i in range(num_msg):
-                            pm = msg[i].contents
-                            style = pm.msg_style
-                            response[i].resp_retcode = 0
-                            response[i].resp = None
-                            if style == 1:  # PAM_PROMPT_ECHO_OFF
-                                pwd_bytes = pwd_.encode('utf-8') if isinstance(pwd_, str) else pwd_
-                                dup_ptr = libc.strdup(pwd_bytes)
-                                if not dup_ptr:
-                                    return 19  # PAM_CONV_ERR
-                                response[i].resp = dup_ptr
-                        resp[0] = response
-                        return 0  # PAM_SUCCESS
-                    except Exception:
-                        return 19  # PAM_CONV_ERR
-
-                conv_func_type = ctypes.CFUNCTYPE(
-                    ctypes.c_int,
-                    ctypes.c_int,
-                    ctypes.POINTER(ctypes.POINTER(PamMessage)),
-                    ctypes.POINTER(ctypes.POINTER(PamResponse)),
-                    ctypes.c_void_p,
-                )
-
-                pam_start = libpam.pam_start
-                pam_start.restype = ctypes.c_int
-                pam_start.argtypes = [
-                    ctypes.c_char_p,
-                    ctypes.c_char_p,
-                    ctypes.POINTER(PamConv),
-                    ctypes.POINTER(ctypes.POINTER(PamHandle)),
-                ]
-
-                pam_authenticate = libpam.pam_authenticate
-                pam_authenticate.restype = ctypes.c_int
-                pam_authenticate.argtypes = [ctypes.POINTER(PamHandle), ctypes.c_int]
-
-                pam_end = libpam.pam_end
-                pam_end.restype = ctypes.c_int
-                pam_end.argtypes = [ctypes.POINTER(PamHandle), ctypes.c_int]
-
-                handle = ctypes.POINTER(PamHandle)()
-                conv = PamConv(conv_func_type(conversation), 0)
-
-                u_enc = user_.encode('utf-8') if isinstance(user_, str) else str(user_).encode('utf-8')
-
-                retval = pam_start(b'sudo', u_enc, ctypes.byref(conv), ctypes.byref(handle))
-                if retval == 0:
-                    retval = pam_authenticate(handle, 0)
-                    pam_end(handle, retval)
-                return retval == 0
-
-            # 2. Check Sudo privileges/groups
-            def is_admin_group(user_):
-                admin_groups = ['sudo', 'wheel', 'root']
-                target_gids = []
-                for gname in admin_groups:
+                    user_pw = pwd.getpwnam(username)
                     with contextlib.suppress(KeyError):
-                        target_gids.append(grp.getgrnam(gname).gr_gid)
-                if not target_gids:
-                    return False
-                try:
-                    user_pw = pwd.getpwnam(user_)
-                    user_groups_ids = [user_pw.pw_gid]
+                        groups.append(grp.getgrgid(user_pw.pw_gid).gr_name)
                     for g in grp.getgrall():
-                        if user_ in g.gr_mem:
-                            user_groups_ids.append(g.gr_gid)
-                    return bool(set(target_gids) & set(user_groups_ids))
-                except KeyError:
-                    return False
-
-            def is_root(user_):
-                try:
-                    return pwd.getpwnam(user_).pw_uid == 0
+                        if username in g.gr_mem and g.gr_name not in groups:
+                            groups.append(g.gr_name)
                 except KeyError:
                     pass
-                return False
 
-            def check_sudo_auth(user_, password_):
-                try:
-                    import getpass
-
-                    cur_user = getpass.getuser()
-                    cmd = []
-                    if cur_user == 'root' and user_ != 'root':
-                        cmd = ['su', user_, '-c', 'sudo -S -v -k']
-                    elif user_ == cur_user or user_ == 'root' or cur_user == 'root':
-                        cmd = ['sudo', '-S', '-v', '-k']
-                    else:
-                        return False
-
-                    input_bytes = password_.encode('utf-8') + b'\n' if isinstance(password_, str) else password_ + b'\n'
-                    p = subprocess.run(
-                        cmd, input=input_bytes, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=15
-                    )
-                    return p.returncode == 0
-                except Exception:
-                    return False
-
-            # Run Auth check
-            if check_sudo_auth(username, password):
-                authenticated = True
-                is_privileged = True
-            else:
-                authenticated = pam_auth(username, password)
-                if authenticated and (is_admin_group(username) or is_root(username)):
-                    is_privileged = True
+                authenticated = self._authenticate_linux(username, password)
+                if authenticated:
+                    is_privileged = self._is_linux_privileged(username)
 
         if self._quiet:
             response = {
