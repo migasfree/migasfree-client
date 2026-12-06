@@ -17,9 +17,12 @@
 Unit tests for CodeEvaluatorService.
 """
 
+import os
+import sys
 import unittest
 from unittest.mock import patch
 
+from migasfree_client import settings
 from migasfree_client.services.evaluator import CodeEvaluatorService
 
 
@@ -33,7 +36,7 @@ class TestCodeEvaluatorService(unittest.TestCase):
         )
 
     @patch('migasfree_client.utils.timeout_execute', return_value=(0, '42', ''))
-    @patch('migasfree_client.utils.write_file')
+    @patch('migasfree_client.utils.write_file', return_value=True)
     @patch('os.remove')
     def test_eval_code_python_success(self, mock_remove, mock_write, mock_exe):
         ret, out, err = self.service.eval_code('test_py', 'python', 'print(42)')
@@ -42,10 +45,52 @@ class TestCodeEvaluatorService(unittest.TestCase):
         self.assertEqual(err, '')
         mock_exe.assert_called_once()
         cmd = mock_exe.call_args[0][0]
-        self.assertEqual(cmd[0], 'python3')
+        self.assertEqual(cmd[0], sys.executable)
+        self.assertTrue(cmd[1].endswith('.py'))
+        self.assertEqual(os.path.dirname(cmd[1]), settings.TMP_PATH)
+
+    @patch('migasfree_client.utils.timeout_execute', return_value=(0, 'win-ok', ''))
+    @patch('migasfree_client.utils.write_file', return_value=True)
+    @patch('os.remove')
+    def test_eval_code_windows_cmd_and_powershell_suffixes(self, mock_remove, mock_write, mock_exe):
+        win_service = CodeEvaluatorService(
+            is_windows_fn=lambda: True,
+            is_linux_fn=lambda: False,
+        )
+
+        ret, out, _ = win_service.eval_code('test_cmd', 'cmd', '@echo off\necho win-ok')
+        self.assertEqual(ret, 0)
+        self.assertEqual(out, 'win-ok')
+        cmd_args = mock_exe.call_args[0][0]
+        self.assertEqual(cmd_args[:2], ['cmd', '/c'])
+        self.assertTrue(cmd_args[2].endswith('.cmd'))
+        self.assertEqual(mock_write.call_args[0][1], '@echo off\r\necho win-ok\r\n')
+
+        mock_exe.reset_mock()
+        ret, _, _ = win_service.eval_code('test_ps1', 'powershell', 'Write-Output "win-ok"')
+        self.assertEqual(ret, 0)
+        ps_args = mock_exe.call_args[0][0]
+        self.assertEqual(
+            ps_args[:-1],
+            ['powershell', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File'],
+        )
+        self.assertTrue(ps_args[-1].endswith('.ps1'))
+
+    @patch('migasfree_client.utils.timeout_execute', return_value=(0, 'frozen-ok', ''))
+    @patch('migasfree_client.utils.write_file', return_value=True)
+    @patch('os.remove')
+    def test_eval_code_python_frozen_uses_eval_subcommand(self, mock_remove, mock_write, mock_exe):
+        with patch.object(sys, 'frozen', True, create=True):
+            ret, out, _ = self.service.eval_code('test_frozen', 'python', 'print("frozen-ok")')
+
+        self.assertEqual(ret, 0)
+        self.assertEqual(out, 'frozen-ok')
+        cmd_args = mock_exe.call_args[0][0]
+        self.assertEqual(cmd_args[:2], [sys.executable, 'eval'])
+        self.assertTrue(cmd_args[2].endswith('.py'))
 
     @patch('migasfree_client.utils.timeout_execute', return_value=(1, '', 'syntax error'))
-    @patch('migasfree_client.utils.write_file')
+    @patch('migasfree_client.utils.write_file', return_value=True)
     @patch('os.remove')
     def test_eval_code_error(self, mock_remove, mock_write, mock_exe):
         ret, out, err = self.service.eval_code('bad_code', 'python', 'def bad')
@@ -53,11 +98,13 @@ class TestCodeEvaluatorService(unittest.TestCase):
         self.assertEqual(out, '')
         self.assertEqual(err, 'syntax error')
 
-    def test_eval_code_unsupported_language(self):
+    @patch('migasfree_client.utils.write_file')
+    def test_eval_code_unsupported_language(self, mock_write):
         ret, out, err = self.service.eval_code('test_lua', 'lua', 'print("lua")')
         self.assertEqual(ret, 0)
         self.assertEqual(out, '')
         self.assertEqual(err, '')
+        mock_write.assert_not_called()
 
     @patch('migasfree_client.utils.timeout_execute', return_value=(0, 'out_val', ''))
     @patch('migasfree_client.utils.write_file')

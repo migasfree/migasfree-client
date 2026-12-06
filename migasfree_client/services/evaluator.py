@@ -24,9 +24,19 @@ import socket
 import sys
 import tempfile
 
-from .. import network, utils
+from .. import network, settings, utils
 
 logger = logging.getLogger('migasfree_client')
+
+_LANGUAGE_SUFFIXES = {
+    'bash': '.sh',
+    'python': '.py',
+    'perl': '.pl',
+    'php': '.php',
+    'ruby': '.rb',
+    'cmd': '.cmd',
+    'powershell': '.ps1',
+}
 
 
 class CodeEvaluatorService:
@@ -41,30 +51,36 @@ class CodeEvaluatorService:
         code = code.replace('\r', '').strip()  # clean code
         logger.debug('Name: %s', name)
         logger.debug('Language code: %s', lang)
-        logger.debug('Code: %s', code)
 
-        fd, filename = tempfile.mkstemp()
+        allowed_languages = ['python', 'perl', 'php', 'ruby']
+        if self.is_linux():
+            allowed_languages.append('bash')
+        if self.is_windows():
+            allowed_languages.extend(['cmd', 'powershell'])
+
+        if lang not in allowed_languages:
+            return 0, '', ''
+
+        tmp_dir = settings.TMP_PATH
+        if tmp_dir and not os.path.isdir(tmp_dir):
+            os.makedirs(tmp_dir, mode=0o700, exist_ok=True)
+            if self.is_windows() and utils.is_root_user():
+                utils.restrict_windows_acl(tmp_dir, is_dir=True, allow_users_read=False)
+
+        suffix = _LANGUAGE_SUFFIXES.get(lang, '')
+        fd, filename = tempfile.mkstemp(prefix='mfc_eval_', suffix=suffix, dir=tmp_dir or None)
         os.close(fd)
         try:
-            utils.write_file(filename, code)
-
-            allowed_languages = ['python', 'perl', 'php', 'ruby']
-            if self.is_linux():
-                allowed_languages.append('bash')
-            if self.is_windows():
-                allowed_languages.extend(['cmd', 'powershell'])
-
-            if lang not in allowed_languages:
-                return 0, '', ''
+            script_body = '\r\n'.join(code.splitlines()) + '\r\n' if lang == 'cmd' and code else code
+            if not utils.write_file(filename, script_body, mode=0o600):
+                logger.error('Failed to write temporary script for %s', name)
+                return 1, '', 'Failed to write temporary script'
 
             if lang == 'python':
-                if self.is_windows():
-                    if getattr(sys, 'frozen', False):
-                        cmd = [sys.executable, 'eval', filename]
-                    else:
-                        cmd = [sys.executable, filename]
+                if getattr(sys, 'frozen', False):
+                    cmd = [sys.executable, 'eval', filename]
                 else:
-                    cmd = ['python3', filename]
+                    cmd = [sys.executable or 'python3', filename]
             elif lang == 'cmd' and self.is_windows():
                 cmd = ['cmd', '/c', filename]
             elif lang == 'powershell' and self.is_windows():
