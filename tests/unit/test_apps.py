@@ -22,6 +22,7 @@ class TestMigasFreeCategories(unittest.TestCase):
             self.cmd._url_request = MagicMock()
             self.cmd._init_url_request = MagicMock()
             self.cmd._init_mtls = MagicMock()
+            self.cmd._computer_id = 123
             self.cmd._check_sign_keys = MagicMock(return_value=True)
             self.cmd.console = MagicMock()
 
@@ -32,13 +33,16 @@ class TestMigasFreeCategories(unittest.TestCase):
         args.json = True
 
         mock_results = [{'id': 1, 'name': 'Graphics'}]
-        with patch.object(self.cmd, 'get_categories', return_value=mock_results):
+        with patch.object(self.cmd, 'get_categories', return_value=mock_results), patch.object(
+            self.cmd, 'end_of_transmission'
+        ) as mock_eot:
             self.cmd.run(args)
             self.cmd.console.print.assert_called_once_with(
                 '[{"id": 1, "name": "Graphics"}]',
                 soft_wrap=True,
                 markup=False,
             )
+            mock_eot.assert_called_once()
             mock_exit.assert_called_once()
 
     def test_get_categories(self):
@@ -100,13 +104,16 @@ class TestMigasFreeApps(unittest.TestCase):
         args.category = None
 
         mock_results = [{'id': 1, 'name': 'InkScape'}]
-        with patch.object(self.cmd, 'get_available_apps', return_value=mock_results):
+        with patch.object(self.cmd, 'get_available_apps', return_value=mock_results), patch.object(
+            self.cmd, 'end_of_transmission'
+        ) as mock_eot:
             self.cmd.run(args)
             self.cmd.console.print.assert_called_once_with(
                 '[{"id": 1, "name": "InkScape"}]',
                 soft_wrap=True,
                 markup=False,
             )
+            mock_eot.assert_called_once()
             mock_exit.assert_called_once()
 
     @patch('sys.exit')

@@ -125,13 +125,49 @@ class MigasFreeDevices(MigasFreeCommand):
             if getattr(args, 'available', False):
                 self._print_available_physical_devices(results)
             elif getattr(args, 'logical', False):
-                self._print_logical_devices(results)
+                available_devices = []
+                try:
+                    available_devices = self.get_available_devices()
+                except Exception as e:
+                    logger.debug('Failed to fetch available devices for enrichment: %s', e)
+                self._print_logical_devices(results, available_devices=available_devices)
             elif getattr(args, 'capabilities', None):
                 self._print_capabilities(results)
             else:
                 self._print_assigned_devices(results)
 
+        self.end_of_transmission()
         sys.exit(ALL_OK)
+
+    @staticmethod
+    def _extract_physical_metadata(item, default_name=''):
+        model_col = ''
+        if isinstance(item.get('model'), dict):
+            model_name = item['model'].get('name', '')
+            manufacturer = item['model'].get('manufacturer', {}).get('name', '')
+            model_col = f'{manufacturer} {model_name}'.strip()
+        elif item.get('manufacturer'):
+            model_col = f'{item.get("manufacturer", "")} {item.get("model", "")}'.strip()
+
+        connection_name = ''
+        if isinstance(item.get('connection'), dict):
+            connection_name = item['connection'].get('name', '') or ''
+
+        data = item.get('data') if isinstance(item.get('data'), dict) else {}
+        location = item.get('location') or data.get('LOCATION') or ''
+        ip = data.get('IP') or ''
+        custom_name = data.get('NAME') or ''
+        if custom_name in ('undefined', ''):
+            custom_name = ''
+
+        return {
+            'name': item.get('name') or default_name,
+            'model_col': model_col,
+            'custom_name': custom_name,
+            'location': location,
+            'connection_name': connection_name,
+            'ip': ip,
+        }
 
     def _print_available_physical_devices(self, results):
         devices_dict = {}
@@ -140,89 +176,33 @@ class MigasFreeDevices(MigasFreeCommand):
             if not device_id:
                 continue
 
-            model_col = ''
-            if isinstance(item.get('model'), dict):
-                model_name = item['model'].get('name', '')
-                manufacturer = item['model'].get('manufacturer', {}).get('name', '')
-                model_col = f'{manufacturer} {model_name}'.strip()
-            elif item.get('manufacturer'):
-                model_col = f'{item.get("manufacturer", "")} {item.get("model", "")}'.strip()
-
-            connection = ''
-            if isinstance(item.get('connection'), dict):
-                connection = item['connection'].get('name', '')
-
-            location = item.get('location', '')
-            if not location and isinstance(item.get('data'), dict):
-                location = item['data'].get('LOCATION', '')
-
-            ip = ''
-            if isinstance(item.get('data'), dict):
-                ip = item['data'].get('IP') or ''
-
-            custom_name = ''
-            if isinstance(item.get('data'), dict):
-                custom_name = item['data'].get('NAME') or ''
-                if custom_name in ('undefined', ''):
-                    custom_name = ''
-
+            meta = self._extract_physical_metadata(item, default_name=_('Unknown'))
             devices_dict[device_id] = {
                 'id': device_id,
-                'name': item.get('name') or _('Unknown'),
-                'model_col': model_col,
-                'custom_name': custom_name,
-                'location': location,
-                'connection_name': connection,
-                'ip': ip,
+                'name': meta['name'],
+                'model_col': meta['model_col'],
+                'custom_name': meta['custom_name'],
+                'location': meta['location'],
+                'connection_name': meta['connection_name'],
+                'ip': meta['ip'],
                 'logical_devices': [],
             }
 
         self._print_device_cards(devices_dict)
 
-    def _print_logical_devices(self, results):
-        # Build physical devices map to get locations, IPs, connections, models, and custom names
-        phys_locations = {}
-        phys_ips = {}
-        phys_connections = {}
-        phys_models = {}
-        phys_names = {}
-        try:
-            available = self.get_available_devices()
-            for dev in available:
-                dev_id = dev.get('id')
-                if dev_id:
-                    loc = dev.get('location') or ''
-                    if not loc and isinstance(dev.get('data'), dict):
-                        loc = dev['data'].get('LOCATION') or ''
-                    phys_locations[dev_id] = loc
+    def _print_logical_devices(self, results, available_devices=None):
+        phys_meta = {}
+        if available_devices is None:
+            try:
+                available_devices = self.get_available_devices()
+            except Exception as e:
+                logger.debug('Failed to fetch available devices for enrichment: %s', e)
+                available_devices = []
 
-                    ip_val = ''
-                    if isinstance(dev.get('data'), dict):
-                        ip_val = dev['data'].get('IP') or ''
-                    phys_ips[dev_id] = ip_val
-
-                    name_val = ''
-                    if isinstance(dev.get('data'), dict):
-                        name_val = dev['data'].get('NAME') or ''
-                        if name_val in ('undefined', ''):
-                            name_val = ''
-                    phys_names[dev_id] = name_val
-
-                    conn_name = ''
-                    if isinstance(dev.get('connection'), dict):
-                        conn_name = dev['connection'].get('name') or ''
-                    phys_connections[dev_id] = conn_name
-
-                    model_col = ''
-                    if isinstance(dev.get('model'), dict):
-                        model_name = dev['model'].get('name', '')
-                        manufacturer = dev['model'].get('manufacturer', {}).get('name', '')
-                        model_col = f'{manufacturer} {model_name}'.strip()
-                    elif dev.get('manufacturer'):
-                        model_col = f'{dev.get("manufacturer", "")} {dev.get("model", "")}'.strip()
-                    phys_models[dev_id] = model_col
-        except Exception:
-            pass
+        for dev in available_devices:
+            dev_id = dev.get('id')
+            if dev_id:
+                phys_meta[dev_id] = self._extract_physical_metadata(dev)
 
         devices_dict = {}
         for item in results:
@@ -231,8 +211,9 @@ class MigasFreeDevices(MigasFreeCommand):
             if not dev_id:
                 continue
 
-            model_col = phys_models.get(dev_id) or ''
-            custom_name = phys_names.get(dev_id) or ''
+            meta = phys_meta.get(dev_id, {})
+            model_col = meta.get('model_col', '')
+            custom_name = meta.get('custom_name', '')
             if not custom_name and not model_col:
                 str_val = item.get('__str__') or ''
                 parts = str_val.split('__')
@@ -247,9 +228,9 @@ class MigasFreeDevices(MigasFreeCommand):
                     'name': dev_info.get('name') or _('Unknown'),
                     'model_col': model_col,
                     'custom_name': custom_name,
-                    'location': phys_locations.get(dev_id) or '',
-                    'connection_name': phys_connections.get(dev_id) or '',
-                    'ip': phys_ips.get(dev_id) or '',
+                    'location': meta.get('location', ''),
+                    'connection_name': meta.get('connection_name', ''),
+                    'ip': meta.get('ip', ''),
                     'logical_devices': [],
                 }
 

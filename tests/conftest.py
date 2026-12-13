@@ -16,7 +16,6 @@
 import logging.config
 import os
 import ssl
-import sys
 import tempfile
 from unittest.mock import MagicMock
 
@@ -44,21 +43,6 @@ settings.CONF_FILE = os.path.join(TEST_TMP_DIR, 'migasfree.conf')
 settings.SOFTWARE_FILE = os.path.join(TEST_TMP_DIR, 'installed_software.txt')
 settings.TRAITS_FILE = os.path.join(TEST_TMP_DIR, 'computer_traits.json')
 settings.MTLS_PATH = os.path.join(TEST_TMP_DIR, 'mtls')
-
-# Prevent MigasFreeCommand from re-opening stdout/stderr which breaks pytest
-original_fdopen = os.fdopen
-
-
-def mocked_fdopen(fd, *args, **kwargs):
-    try:
-        if fd in (sys.stdout.fileno(), sys.stderr.fileno()):
-            return sys.stdout if fd == sys.stdout.fileno() else sys.stderr
-    except (AttributeError, ValueError):
-        pass
-    return original_fdopen(fd, *args, **kwargs)
-
-
-os.fdopen = mocked_fdopen
 
 # Mock logging config to avoid EACCES or other issues during import
 logging.config.dictConfig = MagicMock()

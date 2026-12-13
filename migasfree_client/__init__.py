@@ -13,15 +13,12 @@
 # You should have received a copy of the GNU General Public License
 # along with this program. If not, see <http://www.gnu.org/licenses/>.
 
-import builtins
 import gettext
 import locale
 import os
 
 from .settings import LOCALE_PATH
 from .utils.system import is_windows
-
-builtins._ = gettext.gettext
 
 __version__ = '5.0.0'
 __author__ = 'Jose Antonio Chavarría'

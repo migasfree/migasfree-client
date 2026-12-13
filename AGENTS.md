@@ -39,7 +39,7 @@ The project is organized into functional modules:
 - **`migasfree_client`**: Main logic, base command orchestration, and CLI entry point.
 - **`migasfree_client.cli`**: Modular CLI subcommand implementations (`sync`, `register`, `tags`, `apps`, etc.).
 - **`migasfree_client.services`**: Pure service layer (`HardwareService`, `SoftwareService`, `CodeEvaluatorService`, `ConsoleRenderer`).
-- **`migasfree_client.api`**: Decoupled HTTP API client (`MigasApiClient`).
+- **`migasfree_client.api` (`api.py`)**: Decoupled HTTP API client module (`MigasApiClient`).
 - **`migasfree_client.devices`**: Hardware detection and peripheral management (printers).
 - **`migasfree_client.pms`**: Package Management Systems abstraction (APT, DNF, WPT, etc.).
 - **`migasfree_client.utils`**: Cross-platform system, process, session, and filesystem helpers.

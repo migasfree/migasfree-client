@@ -62,6 +62,7 @@ class MigasFreeCategories(MigasFreeCommand):
             self.console.print()
             self.console.print(table)
 
+        self.end_of_transmission()
         sys.exit(ALL_OK)
 
 
@@ -149,4 +150,5 @@ class MigasFreeApps(MigasFreeCommand):
             self.console.print()
             self.console.print(Columns(cards, equal=True, expand=False))
 
+        self.end_of_transmission()
         sys.exit(ALL_OK)

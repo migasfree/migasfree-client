@@ -24,8 +24,8 @@ migasfree tags [options]
 | Parameter | Type | Required | Default | Description |
 | :--- | :--- | :--- | :--- | :--- |
 | `-g`, `--get` | `Flag` | Yes (if no other) | `False` | Retrieves and prints currently assigned tags from the server in JSON format. |
-| `-s`, `--set` | `Array` (optional args) | Yes (if no other) | `None` | Sets a list of specified tags on the server. If passed without arguments in a TTY, launches an interactive terminal checklist. |
-| `-c`, `--communicate` | `Array` (optional args) | Yes (if no other) | `None` | Commits/communicates system tags to the server. If passed without arguments in a TTY, launches an interactive terminal checklist. |
+| `-s`, `--set` | `Array` (optional args) | Yes (if no other) | `None` | Replaces assigned tags on the server and applies returned sync rules locally. Without args in a TTY, opens an interactive checklist. |
+| `-c`, `--communicate` | `Array` (optional args) | Yes (if no other) | `None` | Replaces assigned tags on the server without applying sync rules locally. Without args in a TTY, opens an interactive checklist. |
 
 ---
 
@@ -58,4 +58,4 @@ migasfree tags [options]
 - **Trigger**: `migasfree tags -c [tag1 tag2...]`
 - **Validation**: Enforces the same `prefix-value` syntax as `--set`.
 - **Interactive Mode**: Same rich interactive terminal checklist as `--set` when invoked without arguments.
-- **Network call**: `POST` to `/api/v1/safe/computers/tags/` with data, forcing a synchronization refresh on the server.
+- **Network call**: `POST` to `/api/v1/safe/computers/tags/` overwriting the assigned tags list on the server without applying synchronization rules locally.

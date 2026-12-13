@@ -53,7 +53,7 @@ graph TD
     GetKeys --> SendPayload{Single File or Directory?}
     
     SendPayload -- Single File --> UploadFile[POST /api/v1/safe/packages/ with file stream]
-    SendPayload -- Directory --> UploadSet[POST /api/v1/safe/packages/set/ with multi-part files]
+    SendPayload -- Directory --> UploadSet[POST each file under dir to /api/v1/safe/packages/set/]
     
     UploadFile --> RebuildRepo[POST /api/v1/safe/packages/repos/ to trigger index rebuild]
     UploadSet --> RebuildRepo
@@ -64,4 +64,4 @@ graph TD
 ### Critical Business Rules
 
 1. **Repository Index Rebuilding**: After package files are successfully uploaded (`is_package=True` for single-file uploads, or directory/set uploads), the client posts to `/api/v1/safe/packages/repos/` to instruct the server to run repository indexing (such as `apt-ftparchive` or `createrepo`). Non-package regular files skip repository rebuilding.
-2. **Session Interruption**: Package file streams are transmitted securely. Large files are handled via chunked transfers. If transmission is interrupted, the client cleans up temporary upload descriptors on the server to prevent directory pollution.
+2. **Streaming Upload & Atomic Directory Indexing**: Files are streamed directly from disk via `MultipartEncoder` without loading them into memory. For directory uploads (`-r`), each file is uploaded sequentially with its relative path and repository indexing (`/api/v1/safe/packages/repos/`) is triggered only once all files succeed.

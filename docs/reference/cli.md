@@ -237,8 +237,8 @@ migasfree tags {-g | -s TAG [TAG...] | -c TAG [TAG...]}
 | Option               | Description                                |
 | -------------------- | ------------------------------------------ |
 | `-g`, `--get`        | Get current tags from server (JSON format) |
-| `-s`, `--set`        | Set tags on server (replaces existing tags)|
-| `-c`, `--communicate`| Communicate tags to server (add tags)      |
+| `-s`, `--set`        | Set tags on server (replaces assigned list and applies synchronization rules) |
+| `-c`, `--communicate`| Communicate tags to server (replaces assigned list without applying local rules) |
 
 **Examples:**
 
@@ -246,10 +246,10 @@ migasfree tags {-g | -s TAG [TAG...] | -c TAG [TAG...]}
 # Get tags
 migasfree tags -g
 
-# Set specific tags
+# Set tags and apply resulting rules
 migasfree tags -s production webserver
 
-# Add tags to existing ones
+# Communicate tags without applying local rules
 migasfree tags -c branch-office
 
 # Clear all tags (replace existing ones with nothing)

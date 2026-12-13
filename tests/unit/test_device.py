@@ -138,9 +138,12 @@ class TestMigasFreeDevices(unittest.TestCase):
             ],
             'default': 99,
         }
-        with patch.object(self.devices, 'get_assigned_devices', return_value=mock_results):
+        with patch.object(self.devices, 'get_assigned_devices', return_value=mock_results), patch.object(
+            self.devices, 'end_of_transmission'
+        ) as mock_eot:
             self.devices.run(args)
             self.devices.console.print.assert_called()
+            mock_eot.assert_called_once()
             mock_exit.assert_called_once()
 
     @patch('sys.exit')
@@ -222,9 +225,12 @@ class TestMigasFreeDevices(unittest.TestCase):
                 }
             },
         ]
-        with patch.object(self.devices, 'get_assigned_devices', return_value=mock_results):
+        with patch.object(self.devices, 'get_assigned_devices', return_value=mock_results), patch.object(
+            self.devices, 'end_of_transmission'
+        ) as mock_eot:
             self.devices.run(args)
             self.devices.console.print.assert_called()
+            mock_eot.assert_called_once()
             mock_exit.assert_called_once()
 
     def test_get_assigned_devices(self):

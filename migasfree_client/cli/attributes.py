@@ -13,8 +13,11 @@
 # You should have received a copy of the GNU General Public License
 # along with this program. If not, see <http://www.gnu.org/licenses/>.
 
+import errno
 import gettext
+import json
 import logging
+import os
 import sys
 
 from rich.table import Table
@@ -35,52 +38,32 @@ class MigasFreeAttributes(MigasFreeCommand):
         super().__init__()
 
     @require_computer_id
+    def _fetch_attributes(self, debug_msg, api_method):
+        if not os.path.isfile(os.path.join(self._get_keys_path(), self.PRIVATE_KEY)):
+            return {}
+
+        logger.debug(debug_msg)
+        response = api_method(self._computer_id, exit_on_error=False)
+
+        if isinstance(response, dict) and 'error' in response:
+            self.operation_failed(
+                '{} ({})'.format(response['error']['info'], _('Review keys or register computer again'))
+            )
+            sys.exit(errno.ENODATA)
+
+        return response
+
     def get_assigned_attributes(self):
-        import os
+        return self._fetch_attributes('Getting assigned attributes', self.api.get_assigned_attributes)
 
-        if not os.path.isfile(os.path.join(self._get_keys_path(), self.PRIVATE_KEY)):
-            return {}
-
-        logger.debug('Getting assigned attributes')
-        response = self.api.get_assigned_attributes(self._computer_id, exit_on_error=False)
-
-        if isinstance(response, dict) and 'error' in response:
-            self.operation_failed(
-                '{} ({})'.format(response['error']['info'], _('Review keys or register computer again'))
-            )
-            import errno
-
-            sys.exit(errno.ENODATA)
-
-        return response
-
-    @require_computer_id
     def get_cid_attribute(self):
-        import os
-
-        if not os.path.isfile(os.path.join(self._get_keys_path(), self.PRIVATE_KEY)):
-            return {}
-
-        logger.debug('Getting CID attribute')
-        response = self.api.get_cid_attribute(self._computer_id, exit_on_error=False)
-
-        if isinstance(response, dict) and 'error' in response:
-            self.operation_failed(
-                '{} ({})'.format(response['error']['info'], _('Review keys or register computer again'))
-            )
-            import errno
-
-            sys.exit(errno.ENODATA)
-
-        return response
+        return self._fetch_attributes('Getting CID attribute', self.api.get_cid_attribute)
 
     @require_sign_keys
     def _show_attributes(self, cid_only=False, output_json=False):
         info = self.get_cid_attribute() if cid_only else self.get_assigned_attributes()
 
         if output_json:
-            import json
-
             self.console.print(json.dumps(info), soft_wrap=True, markup=False)
             return
 
