@@ -364,7 +364,7 @@ def get_mtls_credentials(server):
     return None, None, None
 
 
-def request_mtls_token(url_request, server_url, uuid, project_name, validity_days=None):
+def request_mtls_token(url_request, server_url, uuid, project_name, validity_days=None, username=None, password=None):
     """
     Request an mTLS token from the server.
 
@@ -374,6 +374,8 @@ def request_mtls_token(url_request, server_url, uuid, project_name, validity_day
         uuid: Computer's hardware UUID
         project_name: Name of the project
         validity_days: Certificate validity in days (default from settings)
+        username: Optional username for projects without auto-registration
+        password: Optional password for projects without auto-registration
 
     Returns:
         dict: {'success': bool, 'token': str or None, 'message': str}
@@ -387,9 +389,16 @@ def request_mtls_token(url_request, server_url, uuid, project_name, validity_day
         'project_name': project_name,
         'validity_days': validity_days,
     }
+    if username and password:
+        payload['username'] = username
+        payload['password'] = password
+
+    safe_payload = dict(payload)
+    if 'password' in safe_payload:
+        safe_payload['password'] = '***'
 
     logger.info('Requesting mTLS token from: %s', endpoint)
-    logger.debug('Token request payload: %s', payload)
+    logger.debug('Token request payload: %s', safe_payload)
 
     result = url_request.run_simple(
         endpoint,
@@ -468,7 +477,9 @@ def download_mtls_certificate(url_request, server_url, token, output_path):
     return {'success': False, 'file_path': None, 'message': _('No content in response')}
 
 
-def fetch_and_install_mtls_certificate(url_request, server, server_url, uuid, project_name):
+def fetch_and_install_mtls_certificate(
+    url_request, server, server_url, uuid, project_name, username=None, password=None
+):
     """
     Complete workflow: request token, download certificate, download CA, and install.
 
@@ -478,6 +489,8 @@ def fetch_and_install_mtls_certificate(url_request, server, server_url, uuid, pr
         server_url: Base URL of the migasfree server
         uuid: Computer's hardware UUID
         project_name: Name of the project
+        username: Optional username for projects without auto-registration
+        password: Optional password for projects without auto-registration
 
     Returns:
         dict: {'success': bool, 'message': str}
@@ -485,7 +498,14 @@ def fetch_and_install_mtls_certificate(url_request, server, server_url, uuid, pr
     logger.info('Starting automatic mTLS certificate fetch for project: %s', project_name)
 
     # Step 1: Request token
-    token_result = request_mtls_token(url_request, server_url, uuid, project_name)
+    token_result = request_mtls_token(
+        url_request,
+        server_url,
+        uuid,
+        project_name,
+        username=username,
+        password=password,
+    )
     if not token_result['success']:
         return {
             'success': False,

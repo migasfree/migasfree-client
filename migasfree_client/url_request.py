@@ -425,9 +425,13 @@ class UrlRequest:
 
         proxies = self._build_proxies()
 
+        safe_json = dict(json_data) if isinstance(json_data, dict) else json_data
+        if isinstance(safe_json, dict) and 'password' in safe_json:
+            safe_json['password'] = '***'
+
         logger.debug('Simple request URL: %s', url)
         logger.debug('Simple request data: %s', data)
-        logger.debug('Simple request json: %s', json_data)
+        logger.debug('Simple request json: %s', safe_json)
 
         try:
             req = self.session.post(
@@ -521,7 +525,16 @@ class UrlRequest:
         if 'html' in content_type:
             info = f'HTTP Error {request.status_code}'
 
-        return {'error': {'info': str(info), 'code': request.status_code}}
+        error_payload = {'info': str(info), 'code': request.status_code}
+        retry_after = None
+        if hasattr(request, 'headers') and request.headers:
+            retry_after = request.headers.get('Retry-After')
+        if retry_after is None and is_json and isinstance(info, dict) and 'retry_after' in info:
+            retry_after = info['retry_after']
+        if not isinstance(retry_after, bool) and isinstance(retry_after, (int, str)):
+            error_payload['retry_after'] = retry_after
+
+        return {'error': error_payload}
 
     def close(self):
         """Close the underlying requests.Session to free network resources."""

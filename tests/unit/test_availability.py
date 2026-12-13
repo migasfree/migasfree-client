@@ -91,14 +91,20 @@ class TestAvailability(unittest.TestCase):
 
     @patch('migasfree_client.availability._is_service_running', return_value=True)
     def test_check_availability_available(self, mock_service):
-        """Test server availability successful (200 OK)"""
+        """Test server availability successful (200 OK) with plain JSON (safe=False)"""
         url_request = MagicMock()
-        url_request.run.return_value = {'data': 'available'}
+        url_request.run.return_value = {'status': 'ok'}
 
         available, retry = check_availability(url_request, 'http://api/avail', 123)
 
         self.assertTrue(available)
         self.assertIsNone(retry)
+        url_request.run.assert_called_once_with(
+            url='http://api/avail',
+            data={'computer_id': 123},
+            safe=False,
+            exit_on_error=False,
+        )
 
     @patch('migasfree_client.availability._is_service_running', return_value=True)
     def test_check_availability_too_many_requests(self, mock_service):
@@ -114,6 +120,66 @@ class TestAvailability(unittest.TestCase):
 
         self.assertFalse(available)
         self.assertEqual(retry, 60)
+
+    @patch('migasfree_client.availability._is_service_running', return_value=True)
+    def test_check_availability_429_html_without_retry_after(self, mock_service):
+        """Test 429 HTML error does not treat status code 429 as retry_after seconds"""
+        import requests
+
+        url_request = MagicMock()
+        url_request.run.return_value = {'error': {'code': requests.codes.too_many_requests, 'info': 'HTTP Error 429'}}
+
+        available, retry = check_availability(url_request, 'http://api/avail', 123)
+
+        self.assertFalse(available)
+        self.assertIsNone(retry)
+
+    @patch('migasfree_client.availability._is_service_running', return_value=True)
+    def test_check_availability_429_uses_retry_after_field(self, mock_service):
+        """Test 429 uses explicit retry_after from Retry-After header or JSON payload"""
+        import requests
+
+        url_request = MagicMock()
+        url_request.run.return_value = {
+            'error': {
+                'code': requests.codes.too_many_requests,
+                'info': 'HTTP Error 429',
+                'retry_after': '90',
+            }
+        }
+
+        available, retry = check_availability(url_request, 'http://api/avail', 123)
+        self.assertFalse(available)
+        self.assertEqual(retry, 90)
+
+        url_request.run.return_value = {
+            'error': {
+                'code': requests.codes.too_many_requests,
+                'info': "{'status': 'saturated', 'retry_after': 45}",
+                'retry_after': 45,
+            }
+        }
+        available, retry = check_availability(url_request, 'http://api/avail', 123)
+        self.assertFalse(available)
+        self.assertEqual(retry, 45)
+
+    @patch('migasfree_client.availability._is_service_running', return_value=True)
+    def test_check_availability_429_http_date_retry_after(self, mock_service):
+        """Test 429 parses HTTP-date Retry-After header without misreading day-of-month"""
+        import requests
+
+        url_request = MagicMock()
+        url_request.run.return_value = {
+            'error': {
+                'code': requests.codes.too_many_requests,
+                'info': 'HTTP Error 429',
+                'retry_after': 'Wed, 21 Oct 2015 07:28:00 GMT',
+            }
+        }
+
+        available, retry = check_availability(url_request, 'http://api/avail', 123)
+        self.assertFalse(available)
+        self.assertEqual(retry, 0)
 
     @patch('migasfree_client.availability._is_service_running', return_value=False)
     def test_check_availability_service_not_running(self, mock_service):

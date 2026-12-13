@@ -17,6 +17,8 @@ import logging
 import re
 import subprocess
 import sys
+from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
 
 import requests
 
@@ -31,6 +33,32 @@ AGENT_SERVICE_NAME = 'migasfree-agent'
 def _extract_int(text):
     match = re.search(r'\d+', str(text))
     return int(match.group()) if match else None
+
+
+def _parse_retry_after(error):
+    """Extract retry delay in seconds from a 429 error payload or Retry-After header."""
+    raw_retry = error.get('retry_after')
+    if raw_retry is not None and not isinstance(raw_retry, bool):
+        if isinstance(raw_retry, int):
+            return max(0, raw_retry)
+        if isinstance(raw_retry, str):
+            stripped = raw_retry.strip()
+            if stripped.isdigit():
+                return int(stripped)
+            try:
+                retry_dt = parsedate_to_datetime(stripped)
+                if retry_dt.tzinfo is None:
+                    retry_dt = retry_dt.replace(tzinfo=timezone.utc)
+                delta = int((retry_dt - datetime.now(timezone.utc)).total_seconds())
+                return max(0, delta)
+            except (TypeError, ValueError):
+                return None
+
+    info = str(error.get('info', '')).strip()
+    if re.match(r'^HTTP Error \d+$', info):
+        return None
+
+    return _extract_int(info)
 
 
 def _is_service_running_linux(service_name):
@@ -206,7 +234,7 @@ def check_availability(url_request, url, computer_id):
     response = url_request.run(
         url=url,
         data={'computer_id': computer_id},
-        safe=True,
+        safe=False,
         exit_on_error=False,
     )
 
@@ -216,13 +244,7 @@ def check_availability(url_request, url, computer_id):
 
         # Handle 429 Too Many Requests - server is saturated
         if error_code == requests.codes.too_many_requests:
-            info = error.get('info', '')
-            try:
-                retry_after = _extract_int(info)
-            except ValueError:
-                retry_after = None
-
-            return False, retry_after
+            return False, _parse_retry_after(error)
 
         # Other errors (e.g., connection errors, 500, 404) -> assume available
         logger.debug(

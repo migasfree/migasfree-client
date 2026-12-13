@@ -112,6 +112,30 @@ class TestMtls(unittest.TestCase):
 
         self.assertTrue(result['success'])
         self.assertEqual(result['token'], 'secret-token')
+        json_payload = mock_url_request.run_simple.call_args[1]['json_data']
+        self.assertNotIn('username', json_payload)
+        self.assertNotIn('password', json_payload)
+
+    def test_request_mtls_token_with_credentials_redacts_log(self):
+        mock_url_request = MagicMock()
+        mock_url_request.run_simple.return_value = {'data': {'token': 'secret-token'}}
+
+        with self.assertLogs('migasfree_client', level='DEBUG') as logs:
+            result = mtls.request_mtls_token(
+                mock_url_request,
+                'http://server',
+                'uuid',
+                'project',
+                username='admin',
+                password='super-secret-password',
+            )
+
+        self.assertTrue(result['success'])
+        json_payload = mock_url_request.run_simple.call_args[1]['json_data']
+        self.assertEqual(json_payload['username'], 'admin')
+        self.assertEqual(json_payload['password'], 'super-secret-password')
+        joined_logs = '\n'.join(logs.output)
+        self.assertNotIn('super-secret-password', joined_logs)
 
     def test_request_mtls_token_failure(self):
         mock_url_request = MagicMock()
@@ -224,9 +248,19 @@ class TestMtls(unittest.TestCase):
         mock_download.return_value = {'success': True, 'password': 'pwd'}
         mock_import.return_value = {'success': True, 'message': 'OK'}
 
-        result = mtls.fetch_and_install_mtls_certificate(MagicMock(), self.server, 'http://server', 'uuid', 'project')
+        result = mtls.fetch_and_install_mtls_certificate(
+            MagicMock(),
+            self.server,
+            'http://server',
+            'uuid',
+            'project',
+            username='admin',
+            password='secret',
+        )
 
         self.assertTrue(result['success'])
+        self.assertEqual(mock_token.call_args[1]['username'], 'admin')
+        self.assertEqual(mock_token.call_args[1]['password'], 'secret')
         mock_import.assert_called_once()
         mock_unlink.assert_called_once()
 

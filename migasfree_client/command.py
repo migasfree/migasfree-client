@@ -506,7 +506,7 @@ class MigasFreeCommand:
         self._init_url_base()
         logger.info('mTLS enabled, protocol: https')
 
-    def _fetch_mtls_from_server(self, verbose=False):
+    def _fetch_mtls_from_server(self, verbose=False, username=None, password=None):
         """Attempt to fetch mTLS (and CA) certificates from server."""
         logger.info('Attempting to fetch mTLS credentials from server...')
 
@@ -523,15 +523,16 @@ class MigasFreeCommand:
             server_url=self._url_base,
             uuid=utils.get_hardware_uuid(),
             project_name=self.migas_project,
+            username=username,
+            password=password,
         )
 
         if result['success']:
             self._mtls_cert, self._mtls_key, self._ca_cert = mtls.get_mtls_credentials(self.migas_server)
+            self._enable_mtls()
+            logger.info('mTLS credentials installed successfully')
             if verbose:
                 self.operation_ok(_('mTLS certificates downloaded'))
-            else:
-                self._enable_mtls()
-                logger.info('mTLS credentials installed successfully')
         elif result.get('not_available'):
             logger.info('mTLS endpoint not available')
         elif verbose:
@@ -564,9 +565,9 @@ class MigasFreeCommand:
             debug=self._debug,
         )
 
-    def _fetch_mtls_certificates(self):
+    def _fetch_mtls_certificates(self, username=None, password=None):
         """Fetch mTLS and CA certificates from server with CLI status feedback."""
-        self._fetch_mtls_from_server(verbose=True)
+        self._fetch_mtls_from_server(verbose=True, username=username, password=password)
 
     def _init_command(self):
         self._ssl_cert()

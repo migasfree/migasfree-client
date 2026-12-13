@@ -489,6 +489,41 @@ class TestResponseProcessing:
             assert result == {'error': {'info': 'Not found', 'code': 404}}
 
     @responses.activate
+    def test_error_response_429_html_includes_retry_after_header(self):
+        """Test HTTP 429 HTML response preserves Retry-After header in error dict"""
+        url = 'http://example.com/manager/v1/public/synchronizations/availability'
+        responses.add(
+            responses.POST,
+            url + '/',
+            body='<html>429 Too Many Requests</html>',
+            status=429,
+            content_type='text/html',
+            headers={'Retry-After': '75'},
+        )
+
+        url_req = UrlRequest()
+        result = url_req.run(url, safe=False, exit_on_error=False)
+
+        assert result == {'error': {'info': 'HTTP Error 429', 'code': 429, 'retry_after': '75'}}
+
+    @responses.activate
+    def test_error_response_429_json_includes_retry_after(self):
+        """Test HTTP 429 JSON response exposes retry_after field in error dict"""
+        url = 'http://example.com/manager/v1/public/synchronizations/availability'
+        responses.add(
+            responses.POST,
+            url + '/',
+            json={'status': 'saturated', 'retry_after': 60},
+            status=429,
+        )
+
+        url_req = UrlRequest()
+        result = url_req.run(url, safe=False, exit_on_error=False)
+
+        assert result['error']['code'] == 429
+        assert result['error']['retry_after'] == 60
+
+    @responses.activate
     def test_run_handles_invalid_json_200_and_restores_state(self):
         """Test run() handles non-JSON 200 response gracefully and restores per-request state"""
         url = 'http://example.com/api/endpoint'

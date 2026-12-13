@@ -224,3 +224,18 @@ class TestCliSubcommands:
         cmd._auto_register.assert_called_once()
         cmd.operation_ok.assert_called_once_with('Computer registered at server')
         cmd._fetch_mtls_certificates.assert_called_once()
+
+    def test_register_computer_manual_passes_credentials_to_fetch_mtls(self):
+        cmd = MigasFreeRegister()
+        cmd._auto_register = MagicMock(return_value=False)
+        cmd._save_sign_keys = MagicMock(return_value=True)
+        cmd._save_computer = MagicMock(return_value=42)
+        cmd.operation_ok = MagicMock()
+        cmd._show_message = MagicMock()
+        cmd._fetch_mtls_certificates = MagicMock()
+
+        cmd.register_computer(user='admin', pwd='secret', assume_yes=True)
+
+        cmd._save_sign_keys.assert_called_once_with('admin', 'secret')
+        cmd._save_computer.assert_called_once_with('admin', 'secret')
+        cmd._fetch_mtls_certificates.assert_called_once_with(username='admin', password='secret')

@@ -67,7 +67,7 @@ class MigasFreeRegister(MigasFreeCommand):
         self.operation_ok(_('Computer registered at server'))
 
         self._show_message(_('Fetching mTLS certificates...'))
-        self._fetch_mtls_certificates()
+        self._fetch_mtls_certificates(username=user, password=pwd)
 
     def run(self, args=None):
         self._check_user_is_root()

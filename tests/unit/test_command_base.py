@@ -288,6 +288,28 @@ class TestMigasFreeCommandBase(unittest.TestCase):
         self.assertEqual(ctx.exception.code, errno.EINVAL)
         mock_write.assert_not_called()
 
+    @patch('migasfree_client.command.utils.get_hardware_uuid', return_value='hw-uuid')
+    @patch('migasfree_client.command.mtls.get_mtls_credentials', return_value=('cert.pem', 'key.pem', 'ca.pem'))
+    @patch('migasfree_client.command.mtls.fetch_and_install_mtls_certificate', return_value={'success': True})
+    def test_fetch_mtls_certificates_enables_mtls_and_forwards_credentials(self, mock_fetch, mock_creds, mock_uuid):
+        """Test _fetch_mtls_certificates enables mTLS even with verbose=True and passes credentials"""
+        self.cmd.migas_protocol = 'http'
+        self.cmd.migas_server = 'migas.example.com'
+        self.cmd.migas_port = ''
+        self.cmd._init_url_base()
+
+        with patch.object(self.cmd, 'operation_ok') as mock_ok, patch.object(
+            self.cmd, '_enable_mtls', wraps=self.cmd._enable_mtls
+        ) as mock_enable:
+            self.cmd._fetch_mtls_certificates(username='admin', password='secret')
+
+        mock_enable.assert_called_once()
+        self.assertEqual(self.cmd.migas_protocol, 'https')
+        self.assertEqual(self.cmd._url_base, 'https://migas.example.com')
+        mock_ok.assert_called_once()
+        self.assertEqual(mock_fetch.call_args[1]['username'], 'admin')
+        self.assertEqual(mock_fetch.call_args[1]['password'], 'secret')
+
 
 if __name__ == '__main__':
     unittest.main()
