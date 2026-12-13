@@ -50,9 +50,9 @@ class MigasFreeInfo(MigasFreeCommand):
             if not key:
                 out = info.copy()
                 out['id'] = self._computer_id
-                self.console.print(json.dumps(out), soft_wrap=True)
+                self.console.print(json.dumps(out), soft_wrap=True, markup=False)
             elif key == 'id':
-                self.console.print(json.dumps({'id': self._computer_id}), soft_wrap=True)
+                self.console.print(json.dumps({'id': self._computer_id}), soft_wrap=True, markup=False)
             else:
                 self.console.print(json.dumps({key: info.get(key)}), soft_wrap=True, markup=False)
             return

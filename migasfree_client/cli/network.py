@@ -40,7 +40,7 @@ class MigasFreeNetwork(MigasFreeCommand):
                 'mask': net_info.get('netmask', ''),
                 'ip_address': net_info.get('ip', ''),
             }
-            self.console.print(json.dumps(ret))
+            self.console.print(json.dumps(ret), soft_wrap=True, markup=False)
         else:
             self.console.print(_('Network Configuration:'))
             self.console.print(f'  {_("IP Address")}: {net_info.get("ip", "")}')

@@ -167,15 +167,15 @@ class Apt(Pms):
         cmd = [*self._pms, 'clean']
         logger.debug(' '.join(cmd))
 
-        if execute(cmd)[0] == ALL_OK:
+        if execute(cmd, interactive=False)[0] == ALL_OK:
             cmd = ['rm', '--recursive', '--force', '/var/lib/apt/lists']
             logger.debug(' '.join(cmd))
-            execute(cmd)
+            execute(cmd, interactive=False)
 
             cmd = [*self._pms, '-o', 'Acquire::Languages=none', '--assume-yes', 'update']
             logger.debug(' '.join(cmd))
 
-            return execute(cmd)[0] == ALL_OK
+            return execute(cmd, interactive=False, verbose=True)[0] == ALL_OK
 
         return False
 

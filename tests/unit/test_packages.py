@@ -33,7 +33,7 @@ class TestMigasFreePackages(unittest.TestCase):
 
         self.cmd.pms.available_packages.assert_called_once()
         self.cmd.console.print.assert_called_once_with(
-            json.dumps(['google-chrome-stable', 'firefox-esr']), soft_wrap=True
+            json.dumps(['google-chrome-stable', 'firefox-esr']), soft_wrap=True, markup=False
         )
         mock_exit.assert_called_once()
 
@@ -70,7 +70,9 @@ class TestMigasFreePackages(unittest.TestCase):
         self.cmd.run(args)
 
         self.cmd.pms.query_all.assert_called_once()
-        self.cmd.console.print.assert_called_once_with(json.dumps(['firefox-esr_115.8_amd64.deb']), soft_wrap=True)
+        self.cmd.console.print.assert_called_once_with(
+            json.dumps(['firefox-esr_115.8_amd64.deb']), soft_wrap=True, markup=False
+        )
         mock_exit.assert_called_once()
 
     @patch('migasfree_client.cli.packages.Table')
@@ -114,7 +116,7 @@ class TestMigasFreePackages(unittest.TestCase):
 
         self.cmd.pms.is_installed.assert_any_call('firefox-esr')
         self.cmd.pms.is_installed.assert_any_call('non-existent')
-        self.cmd.console.print.assert_called_once_with(json.dumps(['firefox-esr']), soft_wrap=True)
+        self.cmd.console.print.assert_called_once_with(json.dumps(['firefox-esr']), soft_wrap=True, markup=False)
         mock_exit.assert_called_once()
 
     @patch('sys.exit')

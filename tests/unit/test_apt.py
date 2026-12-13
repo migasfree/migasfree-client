@@ -204,6 +204,8 @@ class TestApt(unittest.TestCase):
         ]
         self.assertTrue(self.apt.clean_all())
         self.assertEqual(mock_execute.call_count, 3)
+        for call in mock_execute.call_args_list:
+            self.assertIs(call[1].get('interactive'), False)
 
     @patch('migasfree_client.pms.apt.execute')
     def test_clean_all_clean_failure(self, mock_execute):

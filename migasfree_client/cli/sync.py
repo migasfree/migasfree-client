@@ -643,7 +643,11 @@ class MigasFreeSync(MigasFreeCommand):
                 sys.stdout.write(json.dumps({'type': 'traits', 'data': traits}) + '\n')
                 sys.stdout.flush()
             else:
-                self.console.print(json.dumps(traits, indent=settings.JSON_INDENT, ensure_ascii=False), soft_wrap=True)
+                self.console.print(
+                    json.dumps(traits, indent=settings.JSON_INDENT, ensure_ascii=False),
+                    soft_wrap=True,
+                    markup=False,
+                )
 
         content = {}
         if not os.path.islink(settings.TRAITS_FILE) and os.path.isfile(settings.TRAITS_FILE):
@@ -779,37 +783,47 @@ class MigasFreeSync(MigasFreeCommand):
 
         self._run_events(diff)
 
-    def cmd_install_package(self, pkg):
+    def _run_package_action(self, pkg, action):
         self._check_pms()
+        self._pms_status_ok = True
 
         software_before = self.pms.query_all()
         software_history = self.software_history(software_before)
 
         pkg_label = ' '.join(pkg) if isinstance(pkg, (list, tuple)) else pkg
-        self._show_message(_('Installing package: %s') % pkg_label)
-        with self._sync_execution_context(_('Package installation')):
-            ret = self.pms.install(pkg)
+        is_install = action == 'install'
+        stage = 'install' if is_install else 'uninstall'
+        msg = _('Installing package: %s') if is_install else _('Removing package: %s')
+        ctx_label = _('Package installation') if is_install else _('Package removal')
+        err_msg = _('Error installing packages: %s') if is_install else _('Error uninstalling packages: %s')
+
+        self._show_message(msg % pkg_label, stage=stage)
+        with self._sync_execution_context(ctx_label):
+            if self._json or self._quiet:
+                pkg_list = self.pms._normalize_packages(pkg)
+                ret, error = self.pms.install_silent(pkg_list) if is_install else self.pms.remove_silent(pkg_list)
+                if ret:
+                    self.operation_ok()
+                else:
+                    self._pms_status_ok = False
+                    self._report_error(err_msg % error)
+            else:
+                ret = self.pms.install(pkg) if is_install else self.pms.remove(pkg)
+                if not ret:
+                    self._pms_status_ok = False
+                    self._report_error(err_msg % pkg_label)
+
             self.upload_software(software_before, software_history)
             self.upload_execution_errors()
             self.end_of_transmission()
 
         return ret
+
+    def cmd_install_package(self, pkg):
+        return self._run_package_action(pkg, 'install')
 
     def cmd_remove_package(self, pkg):
-        self._check_pms()
-
-        software_before = self.pms.query_all()
-        software_history = self.software_history(software_before)
-
-        pkg_label = ' '.join(pkg) if isinstance(pkg, (list, tuple)) else pkg
-        self._show_message(_('Removing package: %s') % pkg_label)
-        with self._sync_execution_context(_('Package removal')):
-            ret = self.pms.remove(pkg)
-            self.upload_software(software_before, software_history)
-            self.upload_execution_errors()
-            self.end_of_transmission()
-
-        return ret
+        return self._run_package_action(pkg, 'remove')
 
     def _is_migasfree_printer(self, printer_info):
         """Check if printer info follows migasfree format (5 parts separated by __)."""
@@ -1007,11 +1021,17 @@ class MigasFreeSync(MigasFreeCommand):
         with lock_file_context(self.CMD, self.LOCK_FILE):
             self.cmd_install_package(args.pkg_install)
 
+        if not self._pms_status_ok:
+            sys.exit(errno.EPROTO)
+
     @require_sign_keys
     def _handle_purge_command(self, args):
         self._check_user_is_root()
         with lock_file_context(self.CMD, self.LOCK_FILE):
             self.cmd_remove_package(args.pkg_purge)
+
+        if not self._pms_status_ok:
+            sys.exit(errno.EPROTO)
 
     def run(self, args=None):
         super().run(args)

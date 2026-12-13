@@ -81,7 +81,11 @@ class TestCliSubcommands:
 
         with pytest.raises(SystemExit):
             cmd.run(args)
-        cmd.console.print.assert_called_once()
+        cmd.console.print.assert_called_once_with(
+            '{"network": "192.168.1.0", "mask": "255.255.255.0", "ip_address": "192.168.1.50"}',
+            soft_wrap=True,
+            markup=False,
+        )
         mock_exit.assert_called_once_with(ALL_OK)
 
     @patch('sys.exit', side_effect=SystemExit)

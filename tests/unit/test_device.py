@@ -40,7 +40,11 @@ class TestMigasFreeDevices(unittest.TestCase):
         mock_results = [{'id': 1}]
         with patch.object(self.devices, 'get_assigned_devices', return_value=mock_results):
             self.devices.run(args)
-            self.devices.console.print.assert_called()
+            self.devices.console.print.assert_called_once_with(
+                '[{"id": 1}]',
+                soft_wrap=True,
+                markup=False,
+            )
             mock_exit.assert_called_once()
 
     @patch('sys.exit')

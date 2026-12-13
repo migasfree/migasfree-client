@@ -81,7 +81,7 @@ class MigasFreeAttributes(MigasFreeCommand):
         if output_json:
             import json
 
-            self.console.print(json.dumps(info), soft_wrap=True)
+            self.console.print(json.dumps(info), soft_wrap=True, markup=False)
             return
 
         table = Table(show_header=True, header_style='bold')

@@ -260,7 +260,10 @@ class MigasFreeTags(MigasFreeCommand):
             mfs.upload_software(software_before, software_history)
 
     def run(self, args=None):
-        super().run(args)
+        is_get = bool(args and getattr(args, 'get', False))
+        super().run(args, show_config=not is_get)
+        if is_get:
+            self._quiet = True
         if not self._quiet:
             self.console.print()
 
@@ -275,7 +278,7 @@ class MigasFreeTags(MigasFreeCommand):
                 'available': self.get_available_tags(),
             }
 
-            self.console.print(json.dumps(response, ensure_ascii=False), soft_wrap=True)
+            self.console.print(json.dumps(response, ensure_ascii=False), soft_wrap=True, markup=False)
             self.end_of_transmission()
 
         elif isinstance(args.set, list) or isinstance(args.communicate, list):

@@ -142,10 +142,10 @@ class Yum(Pms):
         cmd = [self._pms, 'clean', 'all']
         logger.debug(' '.join(cmd))
 
-        if execute(cmd)[0] == ALL_OK:
+        if execute(cmd, interactive=False)[0] == ALL_OK:
             cmd = [self._pms, '--assumeyes', 'check-update']
             logger.debug(' '.join(cmd))
-            ret, _, _ = execute(cmd)
+            ret, _, _ = execute(cmd, interactive=False, verbose=True)
 
             return ret in (ALL_OK, 100)
 

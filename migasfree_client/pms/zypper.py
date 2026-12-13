@@ -123,11 +123,11 @@ class Zypper(Yum):
         cmd = [self._pms, 'clean', '--all']
         logger.debug(' '.join(cmd))
 
-        if execute(cmd)[0] == ALL_OK:
+        if execute(cmd, interactive=False)[0] == ALL_OK:
             cmd = [self._pms, '--non-interactive', 'refresh']
             logger.debug(' '.join(cmd))
 
-            return execute(cmd)[0] == ALL_OK
+            return execute(cmd, interactive=False, verbose=True)[0] == ALL_OK
 
         return False
 

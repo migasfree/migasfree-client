@@ -112,7 +112,7 @@ class MigasFreeDevices(MigasFreeCommand):
             results = self.get_assigned_devices()
 
         if getattr(args, 'json', False):
-            self.console.print(json.dumps(results, ensure_ascii=False), soft_wrap=True)
+            self.console.print(json.dumps(results, ensure_ascii=False), soft_wrap=True, markup=False)
         elif isinstance(getattr(args, 'assign', None), (str, int)):
             self.console.print(_('Logical device assigned successfully.'))
         elif isinstance(getattr(args, 'unassign', None), (str, int)):

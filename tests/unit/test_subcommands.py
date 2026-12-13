@@ -64,8 +64,34 @@ class TestSubcommands(unittest.TestCase):
             self.traits_cmd.run(args)
 
             self.traits_cmd.console.print.assert_called_once_with(
-                json.dumps(['v1'], indent=4, ensure_ascii=False), soft_wrap=True
+                json.dumps(['v1'], indent=4, ensure_ascii=False), soft_wrap=True, markup=False
             )
+            mock_write.assert_not_called()
+
+    @patch('sys.exit')
+    @patch('migasfree_client.utils.write_file')
+    def test_traits_run_without_quiet_is_readonly_and_pure_json(self, mock_write, mock_exit):
+        args = MagicMock()
+        args.prefix = ''
+        args.traits_key = None
+        args.quiet = False
+        args.debug = False
+
+        mock_traits = [{'prefix': 'p1', 'value': '[bold]literal[/bold]'}]
+
+        with patch.object(self.traits_cmd, '_show_config_options') as mock_cfg, patch.object(
+            self.traits_cmd, 'get_traits', return_value=mock_traits
+        ):
+            self.traits_cmd.run(args)
+
+        mock_cfg.assert_not_called()
+        mock_write.assert_not_called()
+        self.assertTrue(self.traits_cmd._quiet)
+        self.traits_cmd.console.print.assert_called_once_with(
+            json.dumps(mock_traits, indent=4, ensure_ascii=False),
+            soft_wrap=True,
+            markup=False,
+        )
 
     def test_traits_get_traits(self):
         mock_api = MagicMock()

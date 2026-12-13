@@ -525,6 +525,38 @@ class TestMigasFreeSync(unittest.TestCase):
 
             mock_exec.assert_not_called()
 
+    def test_cmd_install_and_remove_json_use_silent_and_exit_on_failure(self):
+        """Test install -j / purge -j use install_silent/remove_silent and exit non-zero on failure"""
+        import errno
+
+        self.sync._json = True
+        self.sync._quiet = True
+        self.sync.pms._normalize_packages.return_value = ['vim']
+        self.sync.pms.query_all.return_value = []
+        self.sync.pms.install_silent.return_value = (False, 'E: Unable to locate package vim')
+        self.sync.pms.remove_silent.return_value = (False, 'E: Remove failed')
+
+        install_args = MagicMock(pkg_install=['vim'])
+        purge_args = MagicMock(pkg_purge=['vim'])
+
+        with patch('migasfree_client.cli.sync.lock_file_context'), patch.object(
+            self.sync, '_check_user_is_root'
+        ), patch.object(self.sync, 'upload_software'), patch.object(self.sync, 'upload_execution_errors'), patch.object(
+            self.sync, 'end_of_transmission'
+        ), patch.object(self.sync, '_report_error') as mock_report:
+            with self.assertRaises(SystemExit) as install_ctx:
+                self.sync._handle_install_command(install_args)
+            self.assertEqual(install_ctx.exception.code, errno.EPROTO)
+            self.sync.pms.install_silent.assert_called_once_with(['vim'])
+            self.sync.pms.install.assert_not_called()
+
+            with self.assertRaises(SystemExit) as purge_ctx:
+                self.sync._handle_purge_command(purge_args)
+            self.assertEqual(purge_ctx.exception.code, errno.EPROTO)
+            self.sync.pms.remove_silent.assert_called_once_with(['vim'])
+            self.sync.pms.remove.assert_not_called()
+            self.assertEqual(mock_report.call_count, 2)
+
 
 if __name__ == '__main__':
     unittest.main()

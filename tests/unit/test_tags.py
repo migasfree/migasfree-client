@@ -192,6 +192,35 @@ class TestMigasFreeTags(unittest.TestCase):
             self.tags.set_tags()
             mock_api.assert_called_with('123', ['T1-V1'], exit_on_error=False)
 
+    @patch('sys.exit')
+    @patch('migasfree_client.cli.tags.MigasFreeTags._init_command')
+    def test_run_get_tags_suppresses_headers_and_disables_markup(self, mock_init, mock_exit):
+        """Test tags -g suppresses config/blank lines and prints pure JSON with markup=False"""
+        import json
+
+        args = MagicMock()
+        args.get = True
+        args.set = None
+        args.communicate = None
+        args.quiet = False
+        args.debug = False
+        args.json = False
+        args.cmd = 'tags'
+
+        assigned = ['LOC-[office]']
+        available = {'LOC': ['LOC-[office]']}
+        with patch.object(self.tags, '_show_config_options') as mock_cfg, patch.object(
+            self.tags, 'get_assigned_tags', return_value=assigned
+        ), patch.object(self.tags, 'get_available_tags', return_value=available):
+            self.tags.run(args)
+
+        mock_cfg.assert_not_called()
+        self.tags.console.print.assert_called_once_with(
+            json.dumps({'assigned': assigned, 'available': available}, ensure_ascii=False),
+            soft_wrap=True,
+            markup=False,
+        )
+
 
 if __name__ == '__main__':
     unittest.main()

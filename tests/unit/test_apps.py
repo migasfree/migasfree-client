@@ -34,7 +34,11 @@ class TestMigasFreeCategories(unittest.TestCase):
         mock_results = [{'id': 1, 'name': 'Graphics'}]
         with patch.object(self.cmd, 'get_categories', return_value=mock_results):
             self.cmd.run(args)
-            self.cmd.console.print.assert_called()
+            self.cmd.console.print.assert_called_once_with(
+                '[{"id": 1, "name": "Graphics"}]',
+                soft_wrap=True,
+                markup=False,
+            )
             mock_exit.assert_called_once()
 
     def test_get_categories(self):
@@ -98,7 +102,11 @@ class TestMigasFreeApps(unittest.TestCase):
         mock_results = [{'id': 1, 'name': 'InkScape'}]
         with patch.object(self.cmd, 'get_available_apps', return_value=mock_results):
             self.cmd.run(args)
-            self.cmd.console.print.assert_called()
+            self.cmd.console.print.assert_called_once_with(
+                '[{"id": 1, "name": "InkScape"}]',
+                soft_wrap=True,
+                markup=False,
+            )
             mock_exit.assert_called_once()
 
     @patch('sys.exit')

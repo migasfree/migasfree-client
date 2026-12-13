@@ -17,10 +17,9 @@ import errno
 import gettext
 import json
 import logging
-import os
 import sys
 
-from .. import settings, utils
+from .. import settings
 from ..command import MigasFreeCommand, require_computer_id, require_sign_keys
 
 __author__ = 'Jose Antonio Chavarría <jachavar@gmail.com>'
@@ -35,7 +34,8 @@ class MigasFreeTraits(MigasFreeCommand):
     CMD = 'migasfree traits'
 
     def run(self, args=None):
-        super().run(args)
+        super().run(args, show_config=False)
+        self._quiet = True
         self.cmd_traits(args.prefix, args.traits_key)
 
     @require_computer_id
@@ -54,31 +54,9 @@ class MigasFreeTraits(MigasFreeCommand):
 
         return response
 
-    def _traits(self, show=True):
-        traits = self.get_traits()
-        if show:
-            self.console.print(json.dumps(traits, indent=settings.JSON_INDENT, ensure_ascii=False), soft_wrap=True)
-
-        content = {}
-        if not os.path.islink(settings.TRAITS_FILE) and os.path.isfile(settings.TRAITS_FILE):
-            try:
-                loaded = json.loads(utils.read_file(settings.TRAITS_FILE))
-                if isinstance(loaded, dict):
-                    content = loaded
-            except (OSError, ValueError):
-                content = {}
-
-        before = content.get('after', [])
-
-        content = {'before': before, 'after': traits}
-
-        utils.write_file(settings.TRAITS_FILE, json.dumps(content, indent=settings.JSON_INDENT), mode=0o600)
-
-        return traits
-
     @require_sign_keys
     def cmd_traits(self, prefix, key):
-        traits = self._traits(show=False)
+        traits = self.get_traits()
         self.end_of_transmission()
 
         if prefix:
@@ -88,4 +66,8 @@ class MigasFreeTraits(MigasFreeCommand):
 
             traits = list(ret)
 
-        self.console.print(json.dumps(traits, indent=settings.JSON_INDENT, ensure_ascii=False), soft_wrap=True)
+        self.console.print(
+            json.dumps(traits, indent=settings.JSON_INDENT, ensure_ascii=False),
+            soft_wrap=True,
+            markup=False,
+        )

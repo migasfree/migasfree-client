@@ -203,6 +203,22 @@ class TestMainRouting:
         main(['sync'])
         mock_rprint.assert_called_once()
 
+    @patch('migasfree_client.cli.traits.MigasFreeTraits.run')
+    @patch('migasfree_client.__main__.rprint')
+    def test_route_traits_suppresses_version_header(self, mock_rprint, mock_run):
+        """Test that traits invocation suppresses program version header for clean JSON."""
+        main(['traits'])
+        mock_rprint.assert_not_called()
+        mock_run.assert_called_once()
+
+    @patch('migasfree_client.cli.tags.MigasFreeTags.run')
+    @patch('migasfree_client.__main__.rprint')
+    def test_route_tags_get_suppresses_version_header(self, mock_rprint, mock_run):
+        """Test that tags -g invocation suppresses program version header for clean JSON."""
+        main(['tags', '-g'])
+        mock_rprint.assert_not_called()
+        mock_run.assert_called_once()
+
     def test_detect_default_lang_handles_python36_utf8_value_error(self):
         """Test _detect_default_lang falls back to C.UTF-8 when locale.getlocale() raises ValueError."""
         import migasfree_client

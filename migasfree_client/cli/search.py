@@ -42,7 +42,7 @@ class MigasFreeSearch(MigasFreeCommand):
         if not self.pms:
             msg = _('No Package Management System (PMS) found on this system.')
             if self._quiet:
-                self.console.print(json.dumps({'error': msg}), soft_wrap=True)
+                self.console.print(json.dumps({'error': msg}), soft_wrap=True, markup=False)
             else:
                 self.console.print(msg, style='red')
             sys.exit(utils.ALL_OK)

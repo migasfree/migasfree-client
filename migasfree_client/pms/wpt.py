@@ -139,7 +139,7 @@ class Wpt(Pms):
         cmd = [self._pms, 'clean']
         logger.debug(' '.join(cmd))
 
-        return execute(cmd)[0] == ALL_OK
+        return execute(cmd, interactive=False)[0] == ALL_OK
 
     def query_all(self):
         """

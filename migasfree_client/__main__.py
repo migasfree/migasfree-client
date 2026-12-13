@@ -243,7 +243,10 @@ def main(argv=None):
 
     args = parse_args(argv)
 
-    if hasattr(args, 'quiet') and not args.quiet and not getattr(args, 'json', False) and args.cmd != 'eval':
+    is_json_output = (
+        getattr(args, 'json', False) or args.cmd == 'traits' or (args.cmd == 'tags' and getattr(args, 'get', False))
+    )
+    if hasattr(args, 'quiet') and not args.quiet and not is_json_output and args.cmd != 'eval':
         rprint(_('%(program)s version: %(version)s') % {'program': PROGRAM, 'version': get_mfc_release()})
         sys.stdout.flush()
 

@@ -48,7 +48,7 @@ class MigasFreeCategories(MigasFreeCommand):
         categories = self.get_categories()
 
         if getattr(args, 'json', False):
-            self.console.print(json.dumps(categories, ensure_ascii=False), soft_wrap=True)
+            self.console.print(json.dumps(categories, ensure_ascii=False), soft_wrap=True, markup=False)
         elif not categories:
             self.console.print(_('No results found.'))
         else:
@@ -85,7 +85,7 @@ class MigasFreeApps(MigasFreeCommand):
         apps = self.get_available_apps(category_id=category_id)
 
         if getattr(args, 'json', False):
-            self.console.print(json.dumps(apps, ensure_ascii=False), soft_wrap=True)
+            self.console.print(json.dumps(apps, ensure_ascii=False), soft_wrap=True, markup=False)
         elif not apps:
             self.console.print(_('No results found.'))
         else:
