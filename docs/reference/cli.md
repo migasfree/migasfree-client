@@ -28,7 +28,7 @@ For security reasons, these cryptographic keys (located in `/var/migasfree-clien
 * **Requires `sudo`**: `sync`, `register`, `install`, `purge`, `apps`, `categories`, `attributes`, `traits`, `tags`, `info`, `label`, `devices`, `upload`, `import-mtls`, `remove-keys`, and `conf` (when modifying settings)
 * **Does NOT require `sudo`**: `search`, `packages`, `version`, `network`, `user-check`, `eval`, and `conf` (read-only)
 
-If you attempt to run a command that requires server interaction without privileges, the CLI will safely abort and display a `Permission denied reading mTLS security keys` error.
+If you attempt to run a command that requires root privileges or server keys without sufficient permissions, the CLI safely aborts (`User has insufficient privileges to execute this command` with `EACCES`, or `Permission denied reading security keys...` with `EPERM`).
 
 ## Commands
 
@@ -54,15 +54,15 @@ migasfree sync [options]
 
 **Actions performed:**
 
-1. Upload computer attributes to server
-2. Evaluate and report faults
+1. Check server availability (when `migasfree-agent` is running) & run pre-sync scripts
+2. Upload computer attributes and faults to server
 3. Configure package repositories
-4. Install mandatory packages
-5. Remove unwanted packages
+4. Remove unwanted packages
+5. Install mandatory packages
 6. Upgrade available packages (if enabled)
 7. Upload software inventory
-8. Upload hardware information
-9. Configure devices
+8. Upload hardware information (if requested)
+9. Configure logical devices, fetch traits, run event & post-sync scripts, and send end-of-transmission
 
 **Examples:**
 
@@ -89,11 +89,12 @@ migasfree register [options]
 
 **Options:**
 
-| Option             | Description                              |
-| ------------------ | ---------------------------------------- |
-| `-u`, `--user`     | Username for authentication              |
-| `-p`, `--password` | Password (will prompt if not provided)   |
-| `-y`, `--assume-yes` | Automatic yes to prompts               |
+| Option               | Description                                                       |
+| -------------------- | ----------------------------------------------------------------- |
+| `-u`, `--user`       | Username for authentication                                       |
+| `-p`, `--password`   | Password (will prompt if not provided)                            |
+| `--password-stdin`   | Read password from standard input (mutually exclusive with `-p`)  |
+| `-y`, `--assume-yes` | Automatic yes to prompts                                          |
 
 **Examples:**
 
@@ -229,16 +230,16 @@ migasfree traits OS value
 Manages computer tags on the server.
 
 ```bash
-migasfree tags {-g | -s TAG [TAG...] | -c TAG [TAG...]}
+migasfree tags {-g | -s [TAG...] | -c [TAG...]}
 ```
 
 **Options:**
 
-| Option               | Description                                |
-| -------------------- | ------------------------------------------ |
-| `-g`, `--get`        | Get current tags from server (JSON format) |
-| `-s`, `--set`        | Set tags on server (replaces assigned list and applies synchronization rules) |
-| `-c`, `--communicate`| Communicate tags to server (replaces assigned list without applying local rules) |
+| Option                | Description                                                                        |
+| --------------------- | ---------------------------------------------------------------------------------- |
+| `-g`, `--get`         | Get current tags from server (JSON format)                                         |
+| `-s`, `--set`         | Set tags on server (replaces assigned list and applies synchronization rules)      |
+| `-c`, `--communicate` | Communicate tags to server (replaces assigned list without applying local rules)   |
 
 **Examples:**
 
@@ -246,11 +247,11 @@ migasfree tags {-g | -s TAG [TAG...] | -c TAG [TAG...]}
 # Get tags
 migasfree tags -g
 
-# Set tags and apply resulting rules
-migasfree tags -s production webserver
+# Set tags (`prefix-value` format) and apply resulting rules
+migasfree tags -s env-production role-webserver
 
 # Communicate tags without applying local rules
-migasfree tags -c branch-office
+migasfree tags -c loc-branch-office
 
 # Clear all tags (replace existing ones with nothing)
 sudo migasfree tags -s ""
@@ -376,10 +377,10 @@ migasfree version
 **Example output:**
 
 ```text
-migasfree version: 5.0
+migasfree version: 5.0.0
 ```
 
-In normal mode, `migasfree version` also displays the active configuration options table; pass `-q` (`migasfree -q version`) to print only the version number (`5.0`).
+In normal mode, `migasfree version` also displays the active configuration options table; pass `-q` (`migasfree -q version`) to print only the version number (`5.0.0`).
 
 ---
 
@@ -388,19 +389,20 @@ In normal mode, `migasfree version` also displays the active configuration optio
 Uploads a package to the migasfree server (for packagers).
 
 ```bash
-migasfree upload [options]
+migasfree upload {-f FILE | -r DIR} [options]
 ```
 
 **Options:**
 
-| Option             | Description                        |
-| ------------------ | ---------------------------------- |
-| `-f`, `--file`     | Package file to upload             |
-| `-s`, `--store`    | Target store on server             |
-| `-r`, `--dir`      | Directory with packages to upload  |
-| `-u`, `--user`     | Username for authentication        |
-| `-p`, `--password` | Password for authentication        |
-| `-j`, `--project`  | Target project on server           |
+| Option             | Description                                                      |
+| ------------------ | ---------------------------------------------------------------- |
+| `-f`, `--file`     | Package file to upload                                           |
+| `-s`, `--store`    | Target store on server                                           |
+| `-r`, `--dir`      | Directory with packages to upload                                |
+| `-u`, `--user`     | Username for authentication                                      |
+| `-p`, `--password` | Password for authentication                                      |
+| `--password-stdin` | Read password from standard input (mutually exclusive with `-p`) |
+| `-j`, `--project`  | Target project on server                                         |
 
 **Examples:**
 
@@ -677,15 +679,16 @@ migasfree eval C:\path\to\script.py
 Verifies user credentials and checks if they have administrative privileges.
 
 ```bash
-migasfree user-check -u USER -p PASSWORD
+migasfree user-check -u USER [-p PASSWORD | --password-stdin]
 ```
 
 **Options:**
 
-| Option            | Description                 |
-| ----------------- | --------------------------- |
-| `-u`, `--user`    | Username to verify          |
-| `-p`, `--password`| Password to verify          |
+| Option             | Description                                                      |
+| ------------------ | ---------------------------------------------------------------- |
+| `-u`, `--user`     | Username to verify                                               |
+| `-p`, `--password` | Password to verify (prompts on TTY if omitted)                   |
+| `--password-stdin` | Read password from standard input (mutually exclusive with `-p`) |
 
 **Examples:**
 

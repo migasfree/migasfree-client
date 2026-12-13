@@ -34,15 +34,15 @@ migasfree tags [options]
 ### Get Assigned Tags (`-g` / `--get`)
 
 - **Trigger**: `migasfree tags -g`
-- **Network call**: `POST` to `/api/v1/safe/computers/tags/assigned/` passing computed computer ID.
-- **System behavior**: Downloads tags list and outputs them to `stdout` in formatted JSON.
+- **Network calls**: `POST` to `/api/v1/safe/computers/tags/assigned/` and `/api/v1/safe/computers/tags/available/` passing computed computer ID, followed by `POST` to `/api/v1/safe/eot/`.
+- **System behavior**: Downloads assigned and available tags and outputs `{"assigned": ..., "available": ...}` to `stdout` in JSON format.
 
 ### Set Tags (`-s` / `--set`)
 
 - **Trigger**: `migasfree tags -s [tag1 tag2...]`
 - **Validation**: Enforces strict `prefix-value` syntax (each tag must contain a hyphen `-` separating prefix from value; e.g. `location-room101`, `dept-sales`). Passing `""` clears all tags.
-- **Interactive Mode**: If executed without tag arguments in a TTY terminal (`migasfree tags -s`), queries available tags from the server and renders an interactive terminal checklist via `rich.table.Table`. Users can toggle tags by index number, toggle `all` / `none`, press Enter to confirm, or `q` to abort. In non-interactive environments (e.g. scripts without TTY), it falls back safely.
-- **Network call**: `POST` to `/api/v1/safe/computers/tags/` with data:
+- **Interactive Mode**: If executed without tag arguments in a TTY terminal (`migasfree tags -s`), queries assigned and available tags from the server and renders an interactive terminal checklist via `rich.table.Table`. Users can toggle tags by index number, toggle `all` / `none`, press Enter to confirm, or `q` to abort. In non-interactive environments (e.g. scripts without TTY), it falls back safely.
+- **Network calls**: Runs `set_tags()` (`POST /api/v1/safe/computers/tags/`) and `_apply_rules()` together inside `lock_file_context`, then sends `POST /api/v1/safe/eot/`:
 
   ```json
   {
@@ -58,4 +58,4 @@ migasfree tags [options]
 - **Trigger**: `migasfree tags -c [tag1 tag2...]`
 - **Validation**: Enforces the same `prefix-value` syntax as `--set`.
 - **Interactive Mode**: Same rich interactive terminal checklist as `--set` when invoked without arguments.
-- **Network call**: `POST` to `/api/v1/safe/computers/tags/` overwriting the assigned tags list on the server without applying synchronization rules locally.
+- **Network call**: `POST` to `/api/v1/safe/computers/tags/` overwriting the assigned tags list on the server without acquiring `lock_file_context` or applying synchronization rules locally, followed by `POST` to `/api/v1/safe/eot/`.

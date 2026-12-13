@@ -258,7 +258,7 @@ HTTP error code: 404
 1. **Check auto-detected project:**
 
    ```bash
-   python3 -c "import distro; print(f'{distro.name()}-{distro.version()}')"
+   python3 -c "from migasfree_client.utils import get_distro_project; print(get_distro_project())"
    ```
 
 2. **Set project manually:**
@@ -433,8 +433,8 @@ Debug logs are written to:
 ### Filtering Logs
 
 ```bash
-# Show last sync attempt
-sudo grep -A 50 "synchronize" /var/log/migasfree.log | tail -60
+# Show last sync invocations and completion entries
+sudo grep -E "migasfree in execution|end_synchronization" /var/log/migasfree.log | tail -60
 ```
 
 ## Getting Help

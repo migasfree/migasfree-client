@@ -46,11 +46,10 @@ All communications with endpoints located under the `/api/v1/safe/` namespace re
 | `/api/v1/safe/computers/hardware/required/` | `POST` | mTLS + JWS/JWE | Queries whether a hardware inventory upload is required from the client. |
 | `/api/v1/safe/computers/traits/` | `POST` | mTLS + JWS/JWE | Downloads system traits (configuration states, tags, and custom groups). |
 | `/api/v1/safe/computers/errors/` | `POST` | mTLS + JWS/JWE | Uploads local execution errors and stderr dumps from previous runs. |
-| `/api/v1/safe/computers/hardware/` | `POST` | mTLS + JWS/JWE | Uploads detailed local hardware inventory gathered by `lshw` / WMI. |
+| `/api/v1/safe/computers/hardware/` | `POST` | mTLS + JWS/JWE | Uploads detailed local hardware inventory gathered by `lshw` (Linux & Windows). |
 | `/api/v1/safe/computers/attributes/` | `POST` | mTLS + JWS/JWE | Uploads evaluated key-value system attributes. |
 | `/api/v1/safe/computers/faults/` | `POST` | mTLS + JWS/JWE | Uploads evaluated system faults. |
 | `/api/v1/safe/computers/software/` | `POST` | mTLS + JWS/JWE | Uploads a comprehensive list of installed packages on the machine. |
-| `/api/v1/safe/computers/devices/changes/` | `POST` | mTLS + JWS/JWE | Uploads status changes or installation failures of printers. |
 | `/api/v1/safe/synchronizations/` | `POST` | mTLS + JWS/JWE | Logs start and end timestamps, consumer version, and PMS success status of a sync. |
 | `/manager/v1/public/synchronizations/availability/` | `POST` | Public | Checks if the synchronization queue is full to prevent server saturation. |
 

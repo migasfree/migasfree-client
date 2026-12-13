@@ -52,7 +52,7 @@ Because OS-level integrations (PAM/Win32 authentication, kernel locks, native PM
 
 ## Code Style and Quality
 
-We use `ruff` for linting and formatting, and `mypy` for static type checking.
+We use `ruff` for linting and formatting (with `pyproject.toml` also defining `[tool.mypy]` configuration if you choose to run `mypy` separately).
 
 ### Linting & Formatting
 
@@ -66,14 +66,6 @@ Format your code:
 
 ```bash
 ruff format .
-```
-
-### Type Checking
-
-Run type checks:
-
-```bash
-mypy .
 ```
 
 ## Submitting a Pull Request

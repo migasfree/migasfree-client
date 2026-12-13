@@ -75,10 +75,10 @@ Run these steps **as a standard unprivileged user (`std_user`)** to verify that 
 
 - [ ] **Help output (no arguments):**
   - Linux / Windows: `migasfree` and `migasfree --help`
-  - **Expected:** Displays usage and all 22 subcommands; exits with code `0`; writes user log under `$XDG_RUNTIME_DIR/migasfree-client/migasfree.log` or `/tmp/migasfree-client-<uid>/migasfree.log` (`0600`) on Linux, or `%TEMP%\migasfree-client\migasfree.log` on Windows.
+  - **Expected:** Displays usage and all 22 subcommands; exits with code `0` (`--help` exits in parser without creating log files, while running subcommands such as `migasfree version` or `migasfree network` initializes the user log under `$XDG_RUNTIME_DIR/migasfree-client/migasfree.log` or `/tmp/migasfree-client-<uid>/migasfree.log` with `0600` on Linux, or `%TEMP%\migasfree-client\migasfree.log` on Windows).
 - [ ] **Version (human and quiet):**
   - Human: `migasfree version` -> prints version banner and active client configuration table.
-  - Quiet: `migasfree -q version` -> prints only the bare version string (e.g., `5.0`) on a single line; exit code `0`.
+  - Quiet: `migasfree -q version` -> prints only the bare version string (e.g., `5.0.0`) on a single line; exit code `0`.
 
 ### 1.2 Network Inspection
 
@@ -91,7 +91,7 @@ Run these steps **as a standard unprivileged user (`std_user`)** to verify that 
 
 ### 1.3 Embedded Python Script Evaluation (`eval`)
 
-This subcommand is critical on Windows where the PyInstaller frozen binary (`migasfree.exe`) acts as its own Python interpreter during `sync`.
+This subcommand is critical on Windows where the `cx_Freeze` frozen binary (`migasfree.exe`) acts as its own Python interpreter during `sync`.
 
 - [ ] **Linux:**
   ```bash
@@ -133,7 +133,7 @@ This subcommand is critical on Windows where the PyInstaller frozen binary (`mig
   - **Expected:** `"authenticated": true`, `"is_privileged": false`.
 - [ ] **Invalid / flag-like username rejection:**
   ```bash
-  migasfree -q user-check -u "-invalid" -p "any"
+  migasfree -q user-check -u="-invalid" -p "any"
   ```
   - **Expected:** `"authenticated": false`, `"is_privileged": false` without invoking external shell flags.
 
@@ -174,7 +174,7 @@ Run all commands in this section as **`root` (`sudo`)** on Linux or **Administra
 - [ ] **Import valid certificate tar bundle:**
   - Linux: `sudo migasfree import-mtls /path/to/cert.tar -s "$MFC_SERVER"`
   - Windows: `migasfree import-mtls C:\path\to\cert.tar -s $env:MFC_SERVER`
-  - **Expected:** Extracts `cert.pem`, `key.pem`, and `ca.pem` into `/var/migasfree-client/mtls/<server>/` (Linux) or `%PROGRAMDATA%\migasfree-client\mtls\<server>\` (Windows).
+  - **Expected:** Extracts `cert.pem` and `key.pem` into `/var/migasfree-client/mtls/<server>/` (Linux) or `%PROGRAMDATA%\migasfree-client\mtls\<server>\` (Windows); `ca.pem` is fetched when the client downloads the server CA via mTLS provisioning/registration.
 - [ ] **Verify private key permissions / ACLs:**
   - Linux: `stat -c "%a %U:%G" /var/migasfree-client/mtls/*/*.pem` -> `key.pem` must be `600 root:root`.
   - Windows: `icacls "$env:PROGRAMDATA\migasfree-client\mtls\*\key.pem"` -> grants access **only** to `NT AUTHORITY\SYSTEM` and `BUILTIN\Administrators` (no `BUILTIN\Users` read access).
@@ -244,9 +244,7 @@ Run as **`root` / Administrator** (reading `<project>.pri` requires administrati
   sudo migasfree traits SET
   sudo migasfree traits SET value
   ```
-- [ ] **Verify secure traits snapshot file:**
-  - Linux: `sudo stat -c "%a %U:%G" /var/migasfree-client/computer_traits.json` -> `600 root:root` (never in `/var/tmp`).
-  - Windows: `%PROGRAMDATA%\migasfree-client\computer_traits.json` exists with `SYSTEM`/`Administrators` DACL.
+- [ ] **Expected:** Outputs server-assigned traits as read-only JSON without writing `computer_traits.json` (`computer_traits.json` is written under `/var/migasfree-client/` or `%PROGRAMDATA%\migasfree-client\` during `migasfree sync`, verified in Section 7.3).
 
 ---
 
@@ -370,7 +368,7 @@ Verify each mutually exclusive partial mode exits `0` and updates its correspond
 - [ ] **Full interactive sync with debug logging:**
   - Linux: `sudo migasfree -d sync`
   - Windows: `migasfree -d sync`
-  - **Expected:** Completes all stages (attributes, faults, repositories, PMS update/remove/install, software inventory, hardware inventory, devices, events, end-of-transmission); check `/var/log/migasfree.log` (`0600` on Linux) or `%PROGRAMDATA%\migasfree-client\migasfree.log` (Windows).
+  - **Expected:** Completes all stages (attributes, faults, repositories, PMS remove/install/update, software inventory, hardware inventory, devices, traits/events, end-of-transmission); check `/var/log/migasfree.log` (`0600` on Linux) or `%PROGRAMDATA%\migasfree-client\migasfree.log` (Windows).
 - [ ] **Force package upgrade (`-f`):**
   - `sudo migasfree sync -f`
   - **Expected:** Forces full system package upgrade even if `Auto_Update_Packages = False` in `migasfree.conf`.

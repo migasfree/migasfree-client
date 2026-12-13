@@ -111,8 +111,8 @@ migasfree sync
 
 When the same setting is defined in multiple places, this precedence applies:
 
-1. **Environment variables** (highest priority)
-2. **Command-line arguments** (where applicable)
+1. **Command-line arguments** (highest priority, where applicable)
+2. **Environment variables** (`MIGASFREE_CLIENT_*`)
 3. **Configuration file** (`migasfree.conf`)
 4. **Default values** (lowest priority)
 
@@ -133,10 +133,11 @@ Boolean environment variables accept the following values:
 To see which environment variables are being used:
 
 ```bash
-# Enable debug and check logs
-MIGASFREE_CLIENT_DEBUG=True migasfree sync 2>&1 | head -50
+# Enable debug and inspect log file
+sudo MIGASFREE_CLIENT_DEBUG=True migasfree sync
+sudo tail -n 50 /var/log/migasfree.log
 
-# The log will show:
+# The log file will show:
 # 2026-04-10T09:33:24+0200 - DEBUG - command - __init__ - Config client: {'server': 'example.com', ...}
 ```
 

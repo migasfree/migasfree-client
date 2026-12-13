@@ -51,7 +51,7 @@ migasfree devices [options]
 ### Get Logical Devices (`-l` / `--logical`)
 
 - **Trigger**: `migasfree devices -l` (optionally with `--device-id ID`)
-- **Network call**: `POST` to `/api/v1/safe/devices/logical/available/` passing `cid` and optionally `did` in the encrypted JSON body.
+- **Network calls**: `POST` to `/api/v1/safe/devices/logical/available/` passing `cid` and optionally `did` in the encrypted JSON body (plus `/api/v1/safe/devices/devices/available/` in non-JSON mode to enrich physical metadata when results are non-empty).
 - **Outcome**: Resolves logical associations from `SafeLogicalViewSet`.
 
 ### Get Capabilities (`-c` / `--capabilities`)
@@ -77,3 +77,4 @@ migasfree devices [options]
 - **Trigger**: `migasfree devices --set-default ID` (ID `0` to clear/remove the default assignment).
 - **Network call**: `POST` to `/api/v1/safe/devices/logical/set-default/` passing `cid` and `logical_id` (logical device ID or `None` if ID is `0`) in the encrypted JSON body.
 - **Outcome**: Sets or clears the default logical device assignment. Returns success confirmation.
+- **Session End**: All `migasfree devices` flows send `POST /api/v1/safe/eot/` (`end_of_transmission()`) before exiting `ALL_OK`.

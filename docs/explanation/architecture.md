@@ -78,7 +78,7 @@ migasfree_client/
 ├── utils/               # Utility package
 │   ├── data.py          # Data conversion & serialization
 │   ├── fs.py            # Filesystem operations
-│   ├── mfc.py           # Process locks & legacy paths
+│   ├── mfc.py           # Process locks, config fallbacks & UUID detection
 │   ├── process.py       # Command execution
 │   ├── session.py       # User session detection
 │   └── system.py        # Platform & OS detection
@@ -264,7 +264,7 @@ class Pms:
     def clean_all(self) -> bool: ...
     def query_all(self) -> list: ...
     def create_repos(self, protocol, server, repositories) -> bool: ...
-    def import_server_key(self, file_key) -> bool: ...
+    def import_server_key(self, file_key, server=None) -> bool: ...
     def get_system_architecture(self) -> str: ...
     def available_packages(self) -> list: ...
 ```
@@ -314,11 +314,11 @@ class Pms:
 │                    CONFIGURATION PRECEDENCE                     │
 ├─────────────────────────────────────────────────────────────────┤
 │                                                                 │
-│  1. Environment Variables        (Highest Priority)             │
-│     └→ MIGASFREE_CLIENT_SERVER, etc.                            │
+│  1. Command Line Arguments       (Highest Priority)             │
+│     └→ --debug, --quiet, sync -f, upload -u/-p/...              │
 │                                                                 │
-│  2. Command Line Arguments                                      │
-│     └→ --debug, --quiet, etc.                                   │
+│  2. Environment Variables                                       │
+│     └→ MIGASFREE_CLIENT_SERVER, etc.                            │
 │                                                                 │
 │  3. Configuration File                                          │
 │     └→ /etc/migasfree.conf                                      │
@@ -335,7 +335,7 @@ The client implements a hierarchical error handling strategy:
 
 | Error Type        | Handling           | User Impact              |
 | ----------------- | ------------------ | ------------------------ |
-| Network errors    | Retry with backoff | Temporary interruption   |
+| Network errors    | Retry idempotent HTTP methods (`GET`/`HEAD`/...) with backoff | Temporary interruption   |
 | Auth errors       | Stop and report    | Requires re-registration |
 | Package errors    | Continue sync      | Partial completion       |
 | Server saturation | Wait and retry     | Delayed execution        |

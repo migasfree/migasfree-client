@@ -6,11 +6,14 @@ To install it, make sure you have these programs installed:
     * python3-requests
     * python3-requests-toolbelt
     * python3-jwcrypto
+    * python3-cryptography
     * python3-magic
     * python3-netifaces
+    * python3-distro
     * python3-stdeb (to create a DEB package)
     * python3-cups
     * python3-rich
+    * gpg
     * dmidecode
     * lshw >= 02.15
 
@@ -32,7 +35,7 @@ Or these commands to create a wheel Python package and install it:
     $ cd dist
     # pip3 install <generated_wheel_package>.whl
 
-Check /etc/migasfree.conf configuration before run migasfree bin scripts.
+Check /etc/migasfree.conf configuration before running the `migasfree` command.
 If this file not exists, you can copy it from /usr/share/doc/migasfree-client/migasfree.conf.
 
 And enjoy!

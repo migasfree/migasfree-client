@@ -20,8 +20,8 @@ The synchronization process is the core workflow of the migasfree-client. It all
   - **Given** a registered client with valid mTLS certificates
   - **When** `migasfree sync` is executed
   - **Then** the client should authenticate with the server
-  - **And** send hardware/software inventory (Traits)
-  - **And** receive a list of system faults/tasks
+  - **And** send hardware/software inventory and attributes
+  - **And** fetch server-assigned traits and execute pending system faults
   - **And** apply package changes (install/remove) via the package manager
   - **And** report the final status back to the server.
 
@@ -33,10 +33,10 @@ The synchronization process is the core workflow of the migasfree-client. It all
   - **And** NOT leave the package manager in a broken state.
 
 - [ ] **Scenario 3: Fault Execution**
-  - **Given** a pending Fault defined on the server (e.g., "Install Printer X")
+  - **Given** a pending Fault check defined on the server (e.g., check disk health or service status)
   - **When** sync occurs
-  - **Then** the client should download and execute the Fault code
-  - **And** report the execution result (Success/Failure) to the server.
+  - **Then** the client should download and execute the Fault check script
+  - **And** upload non-empty diagnostic output from checks returning exit code `0` to the server.
 
 ## Technical Considerations
 

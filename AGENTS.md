@@ -44,18 +44,7 @@ The project is organized into functional modules:
 - **`migasfree_client.pms`**: Package Management Systems abstraction (APT, DNF, WPT, etc.).
 - **`migasfree_client.utils`**: Cross-platform system, process, session, and filesystem helpers.
 
-## 5. Available Skills & Specialized Constraints
-
-This project is supported by specialized AI Skills in `.agent/skills`. **ALWAYS** check and use these skills:
-
-- **Python Language**: `python-expert` (Pythonic patterns, quality)
-- **Bash & Scripting**: `bash-expert` (Automation and integration scripts)
-- **Security**: `security-expert` (AppSec, mTLS, encryption)
-- **QA & Testing**: `qa-expert` (Testing patterns, mocks)
-- **CI/CD & DevOps**: `cicd-expert` (GitHub Actions, packaging)
-- **Documentation**: `docs-expert` (Diátaxis, ADRs)
-
-## 6. Critical Rules
+## 5. Critical Rules
 
 1. **Python 3.6 Support**: DO NOT use Python features that break compatibility with version 3.6.
 2. **Privileges**: Most client operations (`sync`, `register`) require root/admin privileges.
@@ -63,4 +52,4 @@ This project is supported by specialized AI Skills in `.agent/skills`. **ALWAYS*
 4. **PMS Safety**: Package management operations can be destructive. Always ensure safety checks are in place.
 5. **Security First**: All communication with the server should be signed/encrypted as per protocol.
 6. **Platform Detection Best Practices**: Always use the direct built-in platform detection helpers in `migasfree_client.utils` (`is_windows()`, `is_linux()`) instead of raw `sys.platform` or negations.
-7. **Version Updates**: When changing the project version, make sure to also update the version in `packaging/wpt/pms/metadata.json` accordingly.
+7. **Version Updates**: When changing the project version in `migasfree_client/__init__.py`, make sure to also update `packaging/wpt/pms/metadata.json` and `bin/PKGBUILD` accordingly.

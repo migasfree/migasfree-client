@@ -93,8 +93,8 @@ Project = Ubuntu-22.04
 
 **Auto-detection logic:**
 
-- Linux: `{distribution}-{version}` (e.g., `Ubuntu-22.04`, `Fedora-38`)
-- Windows: `Windows-{version}` (e.g., `Windows-10`)
+- Linux: `slugify(f'{distro.name()}-{distro.version()}')` (e.g., `ubuntu-22-04`, `fedora-38`)
+- Windows: `slugify(f'{platform.system()}-{platform.version()}')` (e.g., `windows-10-0-19045`)
 
 ---
 

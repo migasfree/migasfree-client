@@ -75,14 +75,14 @@ sequenceDiagram
     C->>S: POST /api/v1/safe/computers/<br/>(uuid + name + ip + credentials)
     S-->>C: Computer ID
 
-    C->>S: GET /manager/v1/public/ca<br/>(bootstrap CA download)
-    S-->>C: CA certificate
-
     C->>S: POST /manager/v1/public/mtls/computer-tokens<br/>(admin credentials + computer UUID)
     S-->>C: One-time enrollment token
 
-    C->>S: POST /manager/v1/public/mtls/computer-certificates<br/>(enrollment token + CSR/UUID)
-    S-->>C: PKCS#12 archive (encrypted)
+    C->>S: GET /manager/v1/public/ca<br/>(bootstrap CA download)
+    S-->>C: CA certificate
+
+    C->>S: POST /manager/v1/public/mtls/computer-certificates<br/>(enrollment token + random P12 password)
+    S-->>C: Tar archive containing encrypted PKCS#12 bundle
 
     C->>C: Extract P12 → cert.pem + key.pem
     C->>C: Switch to HTTPS + mTLS
@@ -192,8 +192,8 @@ This means:
 The client hardens filesystem and shell boundaries:
 
 - **Path sanitization** (`utils/data.py:sanitize_path`): strips `..` traversal segments, normalizes path separators, removes leading slashes, replaces Windows-illegal characters, and returns a safe relative path string.
-- **Runtime temporary directory** (`settings.py`): on Linux when running as `root` (and `/run` exists), `TMP_PATH` is isolated under `/run/migasfree-client` with `0700` permissions. Temporary GPG keys and upload header files use `tempfile.NamedTemporaryFile` (`0600`) with guaranteed cleanup.
-- **Event environment files** (`cli/sync.py:to_env`): validates trait keys against `^[A-Za-z_][A-Za-z0-9_]*$` and quotes all values with `shlex.quote()` before writing `events.d/.env`.
+- **Runtime temporary directory** (`settings.py`): on Linux when running as `root` (and `/run` exists), `TMP_PATH` is isolated under `/run/migasfree-client` with `0700` permissions; repository signing keys are stored in deterministic directories (`/etc/apt/trusted.gpg.d/`, `/var/migasfree-client/keys/<server>/`, `/etc/apk/keys/`) with explicit permissions, and file uploads stream directly from disk via `MultipartEncoder`.
+- **Event environment files** (`cli/sync.py:to_env`): validates trait keys against `^[A-Za-z0-9_]+$` and quotes all values with `shlex.quote()` before writing `events.d/.env`.
 
 ## Best Practices
 

@@ -80,7 +80,7 @@ graph TD
 | `remove-keys` | Revoke all local project keys and certificates. | **Root / Administrator** | [CLI Reference](../docs/reference/cli.md#remove-keys) |
 
 > [!NOTE]
-> **Privilege Requirements:** In Migasfree v5, all subcommands that require communication with the server (such as `apps`, `traits`, and `label`) must be executed with root privileges. This is because the underlying HTTP layer uses mTLS certificates (`cert.pem`, `key.pem`) and payload signatures (`<project>.pri`) that are strictly protected with `0600` permissions. Local-only commands (`search`, `packages`, `version`, `network`, `user-check`, `eval`, and read-only `conf`) operate without `sudo`.
+> **Privilege Requirements:** In Migasfree v5, all subcommands that require communication with the server (such as `apps`, `traits`, and `label`) must be executed with root privileges. This is because the underlying HTTP layer uses mTLS private keys (`key.pem`) and project signing private keys (`<project>.pri`) that are strictly protected with `0600` permissions (alongside public/CA certificates `cert.pem` and `ca.pem`). Local-only commands (`search`, `packages`, `version`, `network`, `user-check`, `eval`, and read-only `conf`) operate without `sudo`.
 
 ---
 
@@ -90,4 +90,4 @@ graph TD
 >
 > - **Python 3.6+ Compatibility**: The entire client codebase strictly maintains compatibility with Python 3.6+. Modern features (e.g., structural pattern matching, f-strings with `=` specifiers) are prohibited to ensure operation on legacy operating systems.
 > - **Platform Detection**: Developers MUST use the built-in platform detection helpers in `migasfree_client.utils` (`is_windows()`, `is_linux()`) instead of raw `sys.platform` or negations to ensure seamless cross-platform logic.
-> - **Modular CLI Architecture**: CLI subcommands are grouped under the `migasfree_client.cli` subpackage. Each command inherits from `MigasFreeCommand` and is loaded dynamically. Developers must register new subcommand modules inside both `setup.py` and `pyproject.toml` to ensure correct setuptools packaging.
+> - **Modular CLI Architecture**: CLI subcommands (except the lightweight `eval` script runner) inherit from `MigasFreeCommand`, are grouped under the `migasfree_client.cli` subpackage, and are explicitly registered in `migasfree_client/__main__.py` (`parse_args` + `main`). Packaging includes the entire `migasfree_client.cli` package via `pyproject.toml` (and `setup.py` for `setuptools < 61` compatibility).

@@ -76,8 +76,8 @@ Let's break down what you'll see:
 ### Connection Phase
 
 ```text
-─────────────────────── Connecting to migasfree server... ───────────────────────
-                                                                              Ok
+➔ Getting computer ID...
+  ✓ [OK]
 ```
 
 This confirms the client can reach the server and authenticate.
@@ -85,11 +85,11 @@ This confirms the client can reach the server and authenticate.
 ### Attributes Phase
 
 ```text
-───────────────────────── Evaluating attributes... ──────────────────────────────
-HST: mycomputer                                                               Ok
-USR: admin                                                                    Ok
-NET: 192.168.1.100                                                            Ok
-PCI: 8086:1234 Intel Corporation Device                                       Ok
+➔ Uploading attributes...
+  ✓ [OK] HST: mycomputer
+  ✓ [OK] USR: admin
+  ✓ [OK] NET: 192.168.1.100
+  ✓ [OK] PCI: 8086:1234 Intel Corporation Device
 ```
 
 The client collects information about your computer:
@@ -104,8 +104,8 @@ These "attributes" determine which software deployments apply to your computer.
 ### Faults Phase
 
 ```text
-────────────────────────── Evaluating faults... ─────────────────────────────────
-                                                                              Ok
+➔ Executing faults...
+  ✓ [OK]
 ```
 
 The server can define "fault detection" scripts. Any issues found are reported here.
@@ -113,10 +113,8 @@ The server can define "fault detection" scripts. Any issues found are reported h
 ### Repository Phase
 
 ```text
-───────────────────────── Creating repositories... ──────────────────────────────
-base                                                                          Ok
-updates                                                                       Ok
-migasfree-deployment-1                                                        Ok
+➔ Creating repositories...
+  ✓ [OK]
 ```
 
 The client configures package repositories defined by the server. You can verify:
@@ -132,26 +130,25 @@ ls /etc/yum.repos.d/migasfree*
 ### Package Phase
 
 ```text
-───────────────────────── Installing packages... ─────────────────────────────────
-htop                                                                          Ok
-vim                                                                           Ok
-───────────────────────── Removing packages... ──────────────────────────────────
-nano                                                                          Ok
-───────────────────────── Updating packages... ──────────────────────────────────
-                                                                              Ok
+➔ Uninstalling packages...
+  ✓ [OK]
+➔ Installing mandatory packages...
+  ✓ [OK]
+➔ Updating packages...
+  ✓ [OK]
 ```
 
 The server can mandate:
 
-- **Installing** specific packages (appear on all matching computers)
 - **Removing** specific packages (security/policy compliance)
+- **Installing** specific packages (appear on all matching computers)
 - **Updating** available package upgrades
 
 ### Inventory Phase
 
 ```text
-───────────────────────── Uploading inventory... ─────────────────────────────────
-                                                                              Ok
+➔ Uploading software...
+  ✓ [OK]
 ```
 
 The client sends a list of all installed packages to the server.
@@ -159,8 +156,9 @@ The client sends a list of all installed packages to the server.
 ### Hardware Phase
 
 ```text
-───────────────────────── Uploading hardware... ─────────────────────────────────
-                                                                              Ok
+➔ Capturing hardware information...
+➔ Sending hardware information...
+  ✓ [OK]
 ```
 
 Detailed hardware information (CPU, RAM, disks, network) is uploaded.
@@ -168,8 +166,9 @@ Detailed hardware information (CPU, RAM, disks, network) is uploaded.
 ### Devices Phase
 
 ```text
-───────────────────────── Configuring devices... ─────────────────────────────────
-HP LaserJet Pro M404                                                          Ok
+➔ Getting devices...
+  Installing device: HP LaserJet Pro M404
+  ✓ [OK]
 ```
 
 Printers and other devices configured on the server are set up locally.
@@ -177,7 +176,8 @@ Printers and other devices configured on the server are set up locally.
 ### Completion
 
 ```text
-───────────────────────── Completed operations ──────────────────────────────────
+➔ Ending synchronization...
+  ✓ [OK]
 ```
 
 Sync completed successfully!
@@ -196,7 +196,7 @@ Your administrator can now see your computer in the migasfree web interface:
 Verify your computer's identification:
 
 ```bash
-migasfree label
+sudo migasfree label
 ```
 
 Example output:

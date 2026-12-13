@@ -48,46 +48,52 @@ sequenceDiagram
     Srv-->>Net: Returns 200 OK (Saturated: False)
     
     Note over CLI: Phase 2: Upload Old Errors (if present)
-    CLI->>Net: POST /safe/computers/errors/
+    CLI->>Net: POST /api/v1/safe/computers/errors/
     
     Note over CLI: Phase 3: Run Pre-Sync Hooks (pre-sync.d/)
     
     Note over CLI: Phase 4: Upload Attributes & Faults
-    CLI->>Net: POST /safe/computers/properties/
+    CLI->>Net: POST /api/v1/safe/computers/properties/
     Net-->>CLI: Returns Attributes Evaluation Rules
-    CLI->>CLI: Evaluate Local Attributes (Python code evaluation)
-    CLI->>Net: POST /safe/computers/attributes/
+    CLI->>CLI: Evaluate Local Attributes (code evaluation)
+    CLI->>Net: POST /api/v1/safe/computers/attributes/
+    CLI->>Net: POST /api/v1/safe/computers/faults/definitions/
+    Net-->>CLI: Returns Fault Definitions
+    CLI->>CLI: Evaluate Local Faults
+    CLI->>Net: POST /api/v1/safe/computers/faults/
     
     Note over CLI: Phase 5: Software Sync (PMS)
     CLI->>PMS: Query installed packages (before)
-    CLI->>Net: POST /safe/computers/repositories/
+    CLI->>Net: POST /api/v1/safe/computers/repositories/
     CLI->>PMS: Create repositories & clean cache
-    CLI->>Net: POST /safe/computers/packages/mandatory/
+    CLI->>Net: POST /api/v1/safe/computers/packages/mandatory/
     Net-->>CLI: Returns Mandatory Packages List
-    CLI->>PMS: Install/Remove/Update Packages
-    CLI->>Net: POST /safe/computers/software/ (inventory & diff)
+    CLI->>PMS: Remove/Install/Update Packages
+    CLI->>Net: POST /api/v1/safe/computers/software/ (inventory & diff)
     
     Note over CLI: Phase 6: Hardware Inventory Capture
-    CLI->>Net: POST /safe/computers/hardware/required/
-    Net-->>CLI: Returns Required: True
-    CLI->>CLI: Collect Hardware Specs (lshw / WMI)
-    CLI->>Net: POST /safe/computers/hardware/
+    alt Upload_Hardware enabled
+        CLI->>Net: POST /api/v1/safe/computers/hardware/required/
+        Net-->>CLI: Returns Required: True
+        CLI->>CLI: Collect Hardware Specs (lshw JSON)
+        CLI->>Net: POST /api/v1/safe/computers/hardware/
+    end
     
     Note over CLI: Phase 7: Peripheral Printer Sync
-    CLI->>Net: POST /safe/computers/devices/
+    CLI->>Net: POST /api/v1/safe/computers/devices/
     Net-->>CLI: Returns Assigned CUPS Printers & Drivers
     CLI->>CUPS: Install/Remove/Configure Printers & Drivers
     
     Note over CLI: Phase 8: Traits & Event Hooks (events.d/)
-    CLI->>Net: POST /safe/computers/traits/
+    CLI->>Net: POST /api/v1/safe/computers/traits/
     Net-->>CLI: Returns Computer Traits
     CLI->>CLI: Calculate Traits Diff & Run events.d/ scripts
     
     Note over CLI: Phase 9: Run Post-Sync Hooks (post-sync.d/)
     
     Note over CLI: Phase 10: Complete Synchronization
-    CLI->>Net: POST /safe/synchronizations/ (logs start/end time)
-    CLI->>Net: POST /safe/eot/ (End of Transmission)
+    CLI->>Net: POST /api/v1/safe/synchronizations/ (logs start/end time)
+    CLI->>Net: POST /api/v1/safe/eot/ (End of Transmission)
 ```
 
 ---
@@ -100,7 +106,7 @@ Before initiating synchronization, the client requests `/manager/v1/public/synch
 
 ### Phase 2: Error Handling & Upload
 
-If a previous execution generated log errors in the local `migasfree.err` file, they are read and uploaded via `upload_errors`. On success, the file is deleted. The client then initializes a fresh `migasfree.err` file descriptor to capture stderr for the current session.
+If a previous execution generated log errors in the local `migasfree.err` file, they are read and uploaded via `upload_errors`. On success, the file is deleted. The client then truncates/resets `migasfree.err` cleanly for the current session (explicit errors are written via `ConsoleRenderer.write_error()`).
 
 ### Phase 3: Pre-Sync Execution
 
@@ -109,7 +115,7 @@ Executes any scripts located in `PRE_SYNC_PATH` (`/usr/share/migasfree-client/pr
 ### Phase 4: Dynamic Attributes & Faults Evaluation
 
 1. Requests evaluation rules from `/api/v1/safe/computers/properties/`.
-2. The server responds with python-based evaluation rules.
+2. The server responds with evaluation rules in a supported script language (`python`, `perl`, `php`, `ruby`, `bash` on Linux, or `cmd`/`powershell` on Windows).
 3. The client executes these rules using `CodeEvaluatorService` (`services/evaluator.py`) to resolve machine-specific values (e.g. system department, location, user-defined properties).
 4. The resolved attributes are uploaded via `/api/v1/safe/computers/attributes/`.
 5. Fault definitions are fetched from `/api/v1/safe/computers/faults/definitions/`, evaluated locally, and uploaded to `/api/v1/safe/computers/faults/`.
@@ -117,14 +123,14 @@ Executes any scripts located in `PRE_SYNC_PATH` (`/usr/share/migasfree-client/pr
 ### Phase 5: Software Inventory & Package Management
 
 1. **Snapshot Before Changes**: Queries the local PMS (`query_all()`) to capture the pre-sync installed package list.
-2. **Repository Configuration**: Fetches available repository lists from `/api/v1/safe/computers/repositories/`, imports GPG repository keys via a temporary `0600` file, cleans up cache files, and writes repository targets to the local PMS configuration.
+2. **Repository Configuration**: Fetches and imports GPG repository keys from `/api/v1/public/keys/repositories/` into deterministic paths (`/etc/apt/trusted.gpg.d/`, `/var/migasfree-client/keys/<server>/`, `/etc/apk/keys/`), fetches `/api/v1/safe/computers/repositories/`, writes repository targets to the local PMS configuration, and cleans up cache files.
 3. **Mandatory Packages & Upgrades**: Retrieves mandatory packages from `/api/v1/safe/computers/packages/mandatory/`, uninstalls obsolete packages, installs missing mandatory packages, and runs system upgrades if `Auto_Update_Packages` is enabled (or forced with `-f`).
 4. **Software Inventory & Diff Upload**: Computes the software history diff via `SoftwareService` and uploads the updated inventory to `/api/v1/safe/computers/software/`.
 
 ### Phase 6: Hardware Inventory
 
 1. Queries `/api/v1/safe/computers/hardware/required/` to determine if a full hardware scan is necessary (typically triggered periodically or when hardware changes).
-2. If required, collects detailed system architecture, CPU, memory, and PCI device details using `lshw` (Linux) or WMI (Windows) via `HardwareService` (`services/hardware.py`).
+2. If required, collects detailed system architecture, CPU, memory, and PCI device details using `lshw` (JSON on both Linux and Windows) via `HardwareService` (`services/hardware.py`).
 3. Post the gathered hardware JSON to `/api/v1/safe/computers/hardware/`.
 
 ### Phase 7: Logical Peripheral (Printer) Synchronization
@@ -132,12 +138,11 @@ Executes any scripts located in `PRE_SYNC_PATH` (`/usr/share/migasfree-client/pr
 If `Manage_Devices` is enabled in configuration:
 
 1. Queries `/api/v1/safe/computers/devices/` to obtain assigned logical printers.
-2. Initializes the `devices_class` (CUPS on Linux, native printer spooler on Windows).
+2. Initializes the `devices_class` (currently `Cupswrapper` on Linux; Windows printer plugins can extend `Printer` under `migasfree_client/devices/plugins/`).
 3. Installs missing drivers if required by printers.
 4. Identifies and removes orphan printers (local printer matching the `__migasfree__` naming scheme but missing from the server's assignment).
 5. Installs or updates configuration of assigned logical printers.
 6. Sets the designated default system printer.
-7. Reports printer installation outcomes (success/failure) back to `/api/v1/safe/computers/devices/changes/`.
 
 ### Phase 8: Traits & Event Hooks
 

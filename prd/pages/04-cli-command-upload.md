@@ -24,6 +24,7 @@ migasfree upload [options]
 | :--- | :--- | :--- | :--- | :--- |
 | `-u`, `--user` | `String` | No | `packager_user` from config | Username of authorized packager on the server. |
 | `-p`, `--password` | `String` | No | `packager_pwd` from config | Password of authorized packager. |
+| `--password-stdin` | `Flag` | No | `False` | Read password from standard input (mutually exclusive with `-p`). |
 | `-j`, `--project`| `String` | No | `packager_project` from config| Project repository to upload packages to. |
 | `-s`, `--store` | `String` | No | `packager_store` from config | Targeted storage group on the server. |
 
@@ -45,8 +46,8 @@ When packages are uploaded, the client executes the following lifecycle:
 
 ```mermaid
 graph TD
-    Start([Execute migasfree upload]) --> Auth{Credentials Configured?}
-    Auth -- No --> PromptCreds[Prompt for Username & Password]
+    Start([Execute migasfree upload]) --> Auth{All Packager Params Set?}
+    Auth -- No --> PromptCreds[Prompt Missing user, password, project & store]
     PromptCreds --> GetKeys
     Auth -- Yes --> GetKeys[POST /api/v1/public/keys/packager/]
     
@@ -55,10 +56,11 @@ graph TD
     SendPayload -- Single File --> UploadFile[POST /api/v1/safe/packages/ with file stream]
     SendPayload -- Directory --> UploadSet[POST each file under dir to /api/v1/safe/packages/set/]
     
-    UploadFile --> RebuildRepo[POST /api/v1/safe/packages/repos/ to trigger index rebuild]
+    UploadFile -- If is_package --> RebuildRepo[POST /api/v1/safe/packages/repos/ to trigger index rebuild]
+    UploadFile -- Non-package --> Finish([Exit ALL_OK])
     UploadSet --> RebuildRepo
     
-    RebuildRepo --> Finish([Output 'Upload complete' & Exit ALL_OK])
+    RebuildRepo --> Finish
 ```
 
 ### Critical Business Rules

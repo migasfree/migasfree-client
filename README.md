@@ -164,7 +164,7 @@ migasfree-client supports mutual TLS (mTLS) authentication for secure client-ser
 **Importing certificates manually:**
 
 ```bash
-migasfree import-mtls /path/to/certificate.tar
+sudo migasfree import-mtls /path/to/certificate.tar
 ```
 
 **Certificate paths:**
@@ -180,9 +180,7 @@ The mTLS certificates are automatically fetched during computer registration if 
 
 How can you change the software configuration of machines with migasfree?
 
-When an user opens a graphic session in the machine, migasfree client queries the migasfree Server and it responds with a code survey to execute in the client, created _ad hoc_ for this client after consulting the database.
-
-This code survey is executed in the client and basically configures the repositories of packages (rpm or deb). Previously, these repositories have been created for the server when the migasfree's administrator configures a repository.
+When `migasfree sync` runs (manually or via scheduler), `migasfree-client` evaluates properties and faults, queries structured REST endpoints on the server for repositories and mandatory packages, and generates local repository configurations using the detected package management backend (`apt`, `dnf`, `yum`, `zypper`, `pacman`, `apk`, `wpt`).
 
 A repository in migasfree server defines the packages that should be installed, updated or removed in the clients in function of attributes of client computer: **HOSTNAME**, **USER**, **LDAP CONTEXT**, **VIDEO CARD**, ... (the administrator defines the properties that he wants to use in his organization).
 

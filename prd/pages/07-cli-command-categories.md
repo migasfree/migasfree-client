@@ -29,6 +29,6 @@ migasfree categories [options]
 ### Get Categories
 
 - **Trigger**: `migasfree categories`
-- **Network call**: `POST` to `/api/v1/safe/catalog/categories/` passing the encrypted computer ID (`cid`).
+- **Network calls**: `POST` to `/api/v1/safe/catalog/categories/` with an empty encrypted payload (`{}`), followed by `POST` to `/api/v1/safe/eot/` (`end_of_transmission()`, sending `id`).
 - **System behavior**: Connects via mTLS using the system's client certificate and private key.
 - **Outcome**: The backend `SafeCategoryViewSet` decrypts the payload, queries the categories from the database, encrypts the response, and returns it. The client unwraps it and outputs to `stdout`.

@@ -24,6 +24,7 @@ migasfree register [options]
 | :--- | :--- | :--- | :--- | :--- |
 | `-u`, `--user` | `String` | No | `None` | Username authorized to register new machines in the targeted Migasfree project. |
 | `-p`, `--password` | `String` | No | `None` | Password for the registration user (prompted interactively if omitted). |
+| `--password-stdin` | `Flag` | No | `False` | Read password from standard input (mutually exclusive with `-p`). |
 | `-y`, `--assume-yes` | `Flag` | No | `False` | Skip interactive configuration confirmation prompt. |
 
 ### Import mTLS Certificates
@@ -45,7 +46,7 @@ migasfree remove-keys [options]
 
 | Parameter | Type | Required | Default | Description |
 | :--- | :--- | :--- | :--- | :--- |
-| `-a`, `--all` | `Flag` | No | `False` | Removes client keys and configurations from all known servers instead of only the active one. |
+| `-a`, `--all` | `Flag` | No | `False` | Removes client keys from all known servers (`KEYS_PATH`) instead of only the active one (does not alter `migasfree.conf` or `MTLS_PATH`). |
 
 ---
 
@@ -59,25 +60,25 @@ graph TD
     PromptOptions -- No --> ShowError[Show config error & Exit EAGAIN]
     PromptOptions -- Yes --> CheckAuto{Auto-Registration Enabled?}
     
-    CheckAuto -- Yes --> AutoReg[Post UUID, Name, and platform to get_project_keys]
+    CheckAuto -- Yes --> AutoReg[Post project, platform, PMS & arch to get_project_keys]
     CheckAuto -- No --> ManualPrompt[Prompt for admin Username & Password]
     
-    ManualPrompt --> PostCredentials[Post credentials, UUID, Name, and platform to get_project_keys]
+    ManualPrompt --> PostCredentials[Post credentials, project, platform, PMS & arch to get_project_keys]
     AutoReg --> HandleKeysResponse
     PostCredentials --> HandleKeysResponse{Keys Obtained Successfully?}
     
-    HandleKeysResponse -- No --> RegFailed[Show unauthorized error & Exit EPERM]
+    HandleKeysResponse -- No --> RegFailed[Show error & Exit EPERM/EBADMSG/code]
     HandleKeysResponse -- Yes --> SaveKeys[Write server.pub & <project>.pri to KEYS_PATH]
     
-    SaveKeys --> FetchMtls[Post hardware UUID & computer name to upload_computer]
-    FetchMtls --> RecvCert[Receive and write Client mTLS Cert and private key]
-    RecvCert --> Finish([Show 'Computer registered at server' & Exit ALL_OK])
+    SaveKeys --> SaveComp[Post hardware UUID, name & network to upload_computer]
+    SaveComp --> FetchMtls[Fetch mTLS token, CA cert & P12 cert bundle]
+    FetchMtls --> Finish([Show 'Computer registered at server' & Exit ALL_OK])
 ```
 
 ### Verification Actions & Logic
 
 1. **Settings Confirmation**: Before continuing, the client prompts the user for confirmation: `"Have you checked config options in this machine?"`. If answered no, the client instructs the user to configure settings and exits with `EAGAIN`.
-2. **Interactive TTY redirection**: On Linux, the CLI automatically redirects `stdin` to `/dev/tty` if running interactively. This ensures administrative prompts can capture input correctly when executed via automated scripts or installers.
+2. **TTY redirection**: On Linux, when username or password is missing (`(not user or not pwd) and utils.is_linux()`), the CLI redirects `stdin` to `/dev/tty` so interactive prompts can capture input even under piped execution.
 3. **Key Retrieval**: Posts a request to `/api/v1/public/keys/project/` with platform specifications, PMS backend, system architecture, and registration credentials.
 4. **Key mapping**: The server's asymmetrical keys are converted locally:
    - `migasfree-server.pub` is mapped to `server.pub`.

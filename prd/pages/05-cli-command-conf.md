@@ -32,9 +32,9 @@ If no options are passed, `migasfree conf` outputs the entire active configurati
 | `-c`, `--computer-name` | `String` or `""` | `Computer_Name` | Overrides local hostname reporting. Pass `""` to reset to system hostname. |
 | `--debug-mode` | `true`, `false` | `Debug` | Toggles verbose debugging in log files. |
 | `--verify-hostname` | `true`, `false` | `Verify_Hostname` | Enables or disables TLS server hostname verification. |
-| `-x`, `--proxy` | `String` or `""` | `Proxy` | Configures HTTP/HTTPS network proxy. Pass `""` to disable. |
+| `-x`, `--proxy` | `String` or `""` | `Proxy` | Configures HTTP/HTTPS network proxy (`host:port` or `http(s)://host:port`). Pass `""` to disable. |
 | `-k`, `--package-proxy-cache` | `String` or `""` | `Package_Proxy_Cache` | Configures proxy cache address for package downloads. Pass `""` to disable. |
-| `-j`, `--json` | `Flag` | _(read-only)_ | Outputs active configuration values as structured JSON. |
+| `-j`, `--json` | `Flag` | _(read-only)_ | Outputs the 9-field client configuration summary (`server`, `project`, `computer_name`, `user`, `uuid`, `api_protocol`, `manage_devices`, `verify_hostname`, `ca_file`) as JSON. |
 
 ---
 

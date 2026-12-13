@@ -30,6 +30,6 @@ migasfree apps [options]
 ### Get Available Apps
 
 - **Trigger**: `migasfree apps` (optionally with `-c ID`)
-- **Network call**: `POST` to `/api/v1/safe/catalog/apps/available/` passing the encrypted computer ID (`cid`) and optionally the category ID (`category`) inside the JWE encrypted request body.
+- **Network calls**: `POST` to `/api/v1/safe/catalog/apps/available/` passing the encrypted computer ID (`cid`) and optionally the category ID (`category`), followed by `POST` to `/api/v1/safe/eot/` (`end_of_transmission()`).
 - **System behavior**: Connects via mTLS using the system's client certificate and private key.
 - **Outcome**: The backend `SafeApplicationViewSet` decrypts the payload, queries the database for apps available to the computer's project, encrypts the response, and returns it. The client unwraps it and outputs to `stdout`.

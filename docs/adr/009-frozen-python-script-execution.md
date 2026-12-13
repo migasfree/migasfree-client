@@ -4,6 +4,8 @@
 
 Accepted
 
+> **Implementation update**: `CodeEvaluatorService.eval_code()` (`migasfree_client/services/evaluator.py`) handles Python execution uniformly across both Linux and Windows: when `getattr(sys, 'frozen', False)` is true it spawns `[sys.executable, 'eval', filename]`, and otherwise `[sys.executable or 'python3', filename]` (without a separate hardcoded `python3` Linux branch).
+
 ## Context
 
 The `migasfree-client` evaluates dynamic Python traits and faults supplied by the server via `CodeEvaluatorService.eval_code` (originally `CodeEvaluatorMixin._eval_code`). On Windows platforms, `migasfree-client` is packaged and distributed as a standalone frozen executable (`migasfree.exe`) using `cx_Freeze`. In this environment:

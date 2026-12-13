@@ -38,7 +38,7 @@ When write flags (e.g., `-s`, `-a`, `-x`) are passed, `migasfree-client` updates
 
 ### 3. Comprehensive Parameter Validation
 
-All parameters set via the CLI undergo strict validation (e.g., verifying that `Server` is a valid hostname/URL, `Computer_Name` complies with hostname RFC 1123, and `Proxy` matches `host:port` patterns) to guarantee the configuration remains syntactically valid and secure.
+All parameters set via the CLI undergo strict validation (e.g., verifying that `Server` is a valid hostname/URL, `Computer_Name` complies with hostname RFC 1123, and `Proxy` / `Package_Proxy_Cache` match `(http(s)://)?host:port` patterns within valid port range) to guarantee the configuration remains syntactically valid and secure.
 
 ## Consequences
 
@@ -55,4 +55,4 @@ All parameters set via the CLI undergo strict validation (e.g., verifying that `
 ## See Also
 
 * [ADR-003: Unify Server Configuration into a Single Parameter](003-unified-server-parameter.md)
-* [Configuration Specification (conf.spec)](../governance/conf.spec)
+* [Configuration Reference](../reference/configuration.md)

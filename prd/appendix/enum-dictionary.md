@@ -73,8 +73,34 @@ Located at `/etc/migasfree.conf` on Linux and `%PROGRAMDATA%\migasfree-client\mi
   - `--set` / `-s`: Specify new tags to set in server.
   - `--communicate` / `-c`: Commits/reports tags to server.
 
+### Subcommand: `register`
+
+- Mutually exclusive password options (Optional):
+  - `--password` / `-p`: Password string.
+  - `--password-stdin`: Read password from `stdin`.
+
 ### Subcommand: `upload`
 
 - Mutually exclusive targets (Exactly one required):
   - `--file` / `-f`: Specific path of file/package to upload.
   - `--dir` / `-r`: Directory containing files/packages to upload.
+- Mutually exclusive password options (Optional):
+  - `--password` / `-p`: Password string.
+  - `--password-stdin`: Read password from `stdin`.
+
+### Subcommand: `packages`
+
+- Mutually exclusive queries (Exactly one required):
+  - `--available` / `-a`: List available packages in configured repositories.
+  - `--installed` / `-i`: List locally installed packages.
+
+### Subcommand: `user-check`
+
+- Mutually exclusive password options (Optional):
+  - `--password` / `-p`: Password string.
+  - `--password-stdin`: Read password from `stdin`.
+
+### Subcommand: `devices`
+
+- Mutually exclusive actions (Optional; defaults to assigned devices):
+  - `--available` / `-a`, `--logical` / `-l`, `--capabilities` / `-c`, `--assign`, `--unassign`, `--set-default`.

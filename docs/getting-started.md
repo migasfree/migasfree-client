@@ -62,8 +62,10 @@ migasfree version
 Expected output:
 
 ```text
-migasfree version: 5.0
+migasfree version: 5.0.0
+...
 ```
+*(Followed by the active configuration summary; pass `migasfree -q version` to print only `5.0.0`.)*
 
 ## Configuration
 
@@ -110,10 +112,9 @@ Before synchronizing, you must register your computer with the server.
 sudo migasfree register -u admin
 ```
 
-You will be prompted for:
+You will be asked to confirm the configuration options (`/etc/migasfree.conf`) and then prompted for:
 
-1. **User**: Your migasfree server username
-2. **Password**: Your migasfree server password
+1. **Password**: Your migasfree server password for `admin` (if `-u` is omitted, you are prompted for both user and password).
 
 Expected output:
 
@@ -139,7 +140,7 @@ This command will:
 1. ✅ Upload computer attributes (hostname, IP, user, etc.)
 2. ✅ Check for fault conditions
 3. ✅ Configure package repositories
-4. ✅ Install/remove mandatory packages
+4. ✅ Remove unwanted and install mandatory packages
 5. ✅ Update packages (if enabled)
 6. ✅ Upload software inventory
 7. ✅ Upload hardware information (if requested)
@@ -151,32 +152,33 @@ This command will:
 sequenceDiagram
     participant Client
     participant Server
-    Client->>Server: Check Availability
+    Client->>Server: Check Availability (if agent active)
     Client->>Client: Pre-Sync Scripts
     Client->>Server: Upload Attributes
     Client->>Server: Upload Faults
     Client->>Server: Get Repositories
-    Client->>Client: Update PMS Metadata
+    Client->>Client: Remove/Install & Update Packages
     Client->>Server: Upload Software Inventory
     Client->>Server: Upload Hardware (if required)
-    Client->>Client: Post-Sync Scripts
-    Client->>Server: End Synchronization
+    Client->>Server: Sync Devices & Fetch Traits
+    Client->>Client: Event & Post-Sync Scripts
+    Client->>Server: Upload Execution Errors & End Sync / EOT
 ```
 
 ### Synchronization Output
 
 ```text
-─────────────────────── Connecting to migasfree server... ───────────────────────
-                                                                              Ok
-───────────────────────── Evaluating attributes... ──────────────────────────────
-HST: mycomputer                                                               Ok
-USR: admin                                                                    Ok
-NET: 192.168.1.100                                                            Ok
-───────────────────────── Creating repositories... ──────────────────────────────
-                                                                              Ok
-───────────────────────── Updating packages... ──────────────────────────────────
-                                                                              Ok
-───────────────────────── Completed operations ──────────────────────────────────
+➔ Getting computer ID...
+  ✓ [OK]
+➔ Evaluating attributes...
+  ✓ [OK] HST: mycomputer
+  ✓ [OK] USR: admin
+  ✓ [OK] NET: 192.168.1.100
+➔ Getting repositories...
+  ✓ [OK]
+➔ Updating packages...
+  ✓ [OK]
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
 ```
 
 ## Next Steps
