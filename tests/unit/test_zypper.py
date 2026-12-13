@@ -93,6 +93,21 @@ i | repo1      | bash         | 5.0       | x86_64
         self.assertEqual(self.zypper.get_system_architecture(), 'x86_64')
         mock_execute.assert_called_once_with([self.zypper._pm, '--eval', '%{_arch}'], interactive=False)
 
+    @patch('migasfree_client.pms.zypper.execute')
+    @patch('migasfree_client.pms.yum.execute')
+    def test_install_silent_uses_real_installed_parser(self, mock_yum_execute, mock_zypper_execute):
+        rpm_qa = 'vim-enhanced_9.0-1_x86_64.rpm\n'
+        mock_yum_execute.return_value = (0, rpm_qa, '')
+        mock_zypper_execute.return_value = (0, 'installed ok', '')
+
+        ret, _ = self.zypper.install_silent(['vim-enhanced', 'curl'])
+        self.assertTrue(ret)
+        mock_zypper_execute.assert_called_once_with(
+            ['/usr/bin/zypper', '--non-interactive', 'install', '--no-force-resolution', 'curl'],
+            interactive=False,
+            verbose=True,
+        )
+
 
 if __name__ == '__main__':
     unittest.main()

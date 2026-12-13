@@ -786,3 +786,63 @@ class TestCupswrapper:
             assert Cupswrapper.get_printer_id('malformed') == 0
             assert Cupswrapper.get_printer_id('unmanaged') == 0
             assert Cupswrapper.get_printer_id('missing') == 0
+
+    def test_cupswrapper_connection_and_error_paths(self, tmp_path):
+        import os
+
+        import pytest
+
+        fake_cups = MagicMock()
+        fake_cups.IPPError = _FakeIPPError
+        fake_conn = MagicMock()
+        fake_cups.Connection.return_value = fake_conn
+
+        with patch.object(cups_module, 'DEVICES_PATH', str(tmp_path)), patch.object(
+            cups_module, 'cups', fake_cups, create=True
+        ):
+            wrapper = Cupswrapper(server='migas.example.org', device=self._sample_device(driver='', dev_id=33))
+            assert wrapper.get_connection() is fake_conn
+            assert wrapper.get_printers() == fake_conn.getPrinters.return_value
+            assert wrapper.get_default() == fake_conn.getDefault.return_value
+            Cupswrapper.set_default('HP_Printer')
+            fake_conn.setDefault.assert_called_once_with('HP_Printer')
+
+            fake_conn.addPrinter.side_effect = _FakeIPPError(500, 'IPP Failure')
+            assert wrapper.install() is False
+
+            fake_conn.addPrinter.side_effect = OSError('Disk error')
+            assert wrapper.install() is False
+
+            fake_conn.getPrinters.side_effect = _FakeIPPError(500, 'IPP Failure')
+            with pytest.raises(RuntimeError):
+                wrapper.get_printers()
+
+            fake_conn.setDefault.side_effect = _FakeIPPError(500, 'IPP Failure')
+            with pytest.raises(RuntimeError):
+                Cupswrapper.set_default('HP_Printer')
+
+            fake_conn.deletePrinter.side_effect = _FakeIPPError(404, 'Not found')
+            wrapper.printer_name = 'HP_Printer'
+            assert wrapper.remove() is False
+
+            fake_cups.Connection.side_effect = RuntimeError('No CUPS daemon')
+            with pytest.raises(RuntimeError):
+                wrapper.get_connection()
+            assert wrapper.install() is False
+            assert wrapper.get_printers() == {}
+            assert Cupswrapper.get_printer_id('HP_Printer') == 0
+            with pytest.raises(RuntimeError):
+                wrapper.get_default()
+            with pytest.raises(RuntimeError):
+                Cupswrapper.set_default('HP_Printer')
+
+            # is_changed combines Printer.is_changed and is_driver_changed
+            with patch.object(Cupswrapper.__bases__[0], 'is_changed', return_value=True):
+                assert wrapper.is_changed() is True
+
+            md5_path = wrapper.md5_file()
+            os.makedirs(os.path.dirname(md5_path), exist_ok=True)
+            with open(md5_path, 'w', encoding='utf-8') as f:
+                f.write('abc')
+            with patch('builtins.open', side_effect=OSError('read failed')):
+                assert wrapper.is_driver_changed() is True

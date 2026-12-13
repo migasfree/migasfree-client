@@ -134,6 +134,26 @@ lua5.4-libs-5.4.6-r1
                 cleared_content = f.read()
             self.assertEqual(cleared_content, 'https://dl-cdn.alpinelinux.org/alpine/v3.20/main\n')
 
+    @patch('migasfree_client.pms.apk.execute')
+    def test_install_and_remove_silent_use_real_installed_parser(self, mock_execute):
+        apk_info = 'wpa_supplicant-2.10-r9\nlua5.4-libs-5.4.6-r1\n'
+        mock_execute.side_effect = [
+            (0, apk_info, ''),  # apk info -v
+            (0, 'x86_64\n', ''),  # apk --print-arch
+            (0, 'added', ''),  # apk add curl
+            (0, apk_info, ''),
+            (0, 'x86_64\n', ''),
+            (0, 'deleted', ''),  # apk del lua5.4-libs
+        ]
+
+        ret, _ = self.apk.install_silent(['wpa_supplicant', 'curl'])
+        self.assertTrue(ret)
+        self.assertEqual(mock_execute.call_args_list[2][0][0], ['/sbin/apk', 'add', 'curl'])
+
+        ret, _ = self.apk.remove_silent(['lua5.4-libs', 'missing'])
+        self.assertTrue(ret)
+        self.assertEqual(mock_execute.call_args_list[5][0][0], ['/sbin/apk', 'del', 'lua5.4-libs'])
+
 
 if __name__ == '__main__':
     unittest.main()

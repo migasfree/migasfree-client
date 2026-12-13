@@ -100,6 +100,33 @@ Architecture    : x86_64
         mock_execute.return_value = (0, 'x86_64\n', '')
         self.assertEqual(self.pacman.get_system_architecture(), 'x86_64')
 
+    @patch('migasfree_client.pms.pacman.execute')
+    def test_install_and_remove_silent_use_real_installed_parser(self, mock_execute):
+        pacman_qi = (
+            'Name            : my-tool\n'
+            'Version         : 1.2-1\n'
+            'Architecture    : x86_64\n\n'
+            'Name            : bash\n'
+            'Version         : 5.2-1\n'
+            'Architecture    : x86_64\n'
+        )
+        mock_execute.side_effect = [
+            (0, pacman_qi, ''),
+            (0, 'installed ok', ''),
+            (0, pacman_qi, ''),
+            (0, 'removed ok', ''),
+        ]
+
+        ret, _ = self.pacman.install_silent(['my-tool', 'git'])
+        self.assertTrue(ret)
+        self.assertIn('git', mock_execute.call_args_list[1][0][0])
+        self.assertNotIn('my-tool', mock_execute.call_args_list[1][0][0])
+
+        ret, _ = self.pacman.remove_silent(['my-tool', 'absent'])
+        self.assertTrue(ret)
+        self.assertIn('my-tool', mock_execute.call_args_list[3][0][0])
+        self.assertNotIn('absent', mock_execute.call_args_list[3][0][0])
+
 
 if __name__ == '__main__':
     unittest.main()

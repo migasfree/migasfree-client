@@ -94,6 +94,26 @@ my_custom_app_1.0.0_x64
             self.assertFalse(self.wpt.import_server_key('/path/to/key'))
             mock_log.assert_called_with('Failed to import server key: %s', 'GPG not found Failed to import GPG key')
 
+    @patch('migasfree_client.pms.wpt.execute')
+    def test_install_and_remove_silent_use_real_installed_parser(self, mock_execute):
+        wpt_out = 'my_custom_app_1.0.0_x64\nvim_9.0_x64\n'
+        mock_execute.side_effect = [
+            (0, wpt_out, ''),
+            (0, 'ok', ''),
+            (0, wpt_out, ''),
+            (0, 'ok', ''),
+        ]
+
+        ret, _ = self.wpt.install_silent(['my_custom_app', '7zip'])
+        self.assertTrue(ret)
+        self.assertIn('7zip', mock_execute.call_args_list[1][0][0])
+        self.assertNotIn('my_custom_app', mock_execute.call_args_list[1][0][0])
+
+        ret, _ = self.wpt.remove_silent(['my_custom_app', 'absent'])
+        self.assertTrue(ret)
+        self.assertIn('my_custom_app', mock_execute.call_args_list[3][0][0])
+        self.assertNotIn('absent', mock_execute.call_args_list[3][0][0])
+
 
 if __name__ == '__main__':
     unittest.main()

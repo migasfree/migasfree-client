@@ -349,3 +349,36 @@ class TestPackagingConsistency:
             'win32ts',
         ):
             assert required_pkg in packages
+
+
+def test_route_all_cli_subcommands():
+    """Test main() routes every registered CLI subcommand to its handler."""
+    import pytest
+
+    subcommand_targets = [
+        (['install', 'vim'], 'migasfree_client.cli.sync.MigasFreeSync.run'),
+        (['purge', 'vim'], 'migasfree_client.cli.sync.MigasFreeSync.run'),
+        (['register'], 'migasfree_client.cli.register.MigasFreeRegister.run'),
+        (['search', 'vim'], 'migasfree_client.cli.search.MigasFreeSearch.run'),
+        (['label'], 'migasfree_client.cli.label.MigasFreeLabel.run'),
+        (['upload', '-f', 'pkg.deb'], 'migasfree_client.cli.upload.MigasFreeUpload.run'),
+        (['info'], 'migasfree_client.cli.info.MigasFreeInfo.run'),
+        (['attributes'], 'migasfree_client.cli.attributes.MigasFreeAttributes.run'),
+        (['version'], 'migasfree_client.cli.version.MigasFreeVersion.run'),
+        (['network'], 'migasfree_client.cli.network.MigasFreeNetwork.run'),
+        (['remove-keys'], 'migasfree_client.cli.keys.MigasFreeRemoveKeys.run'),
+        (['import-mtls', 'cert.tar'], 'migasfree_client.cli.mtls.MigasFreeImportMtls.run'),
+        (['conf'], 'migasfree_client.cli.conf.MigasFreeConf.run'),
+        (['packages', '-a'], 'migasfree_client.cli.packages.MigasFreePackages.run'),
+        (['user-check', '-u', 'alice', '-p', 'pw'], 'migasfree_client.cli.usercheck.MigasFreeUserCheck.run'),
+        (['categories'], 'migasfree_client.cli.apps.MigasFreeCategories.run'),
+        (['devices'], 'migasfree_client.cli.device.MigasFreeDevices.run'),
+    ]
+
+    for argv, target in subcommand_targets:
+        with patch(target) as mock_run, patch('migasfree_client.__main__.rprint'):
+            assert main(argv) == ALL_OK
+            mock_run.assert_called_once()
+
+    with pytest.raises(SystemExit):
+        parse_args(['unknown-subcommand'])

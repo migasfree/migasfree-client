@@ -253,6 +253,24 @@ class TestDnf(unittest.TestCase):
         self.assertIn('[migasfree]', call_args[1])
         self.assertIn('https://server.example.com/repo', call_args[1])
 
+    @patch('migasfree_client.pms.yum.execute')
+    def test_install_and_remove_silent_use_real_installed_parser(self, mock_execute):
+        rpm_qa = 'vim-minimal_9.0-1_x86_64.rpm\nbash_5.2-1_x86_64.rpm\n'
+        mock_execute.side_effect = [
+            (0, rpm_qa, ''),  # query_all for install_silent
+            (0, 'installed ok', ''),  # dnf install curl
+            (0, rpm_qa, ''),  # query_all for remove_silent
+            (0, 'removed ok', ''),  # dnf remove bash
+        ]
+
+        ret, _ = self.dnf.install_silent(['vim-minimal', 'curl'])
+        self.assertTrue(ret)
+        self.assertEqual(mock_execute.call_args_list[1][0][0], ['/usr/bin/dnf', '--assumeyes', 'install', 'curl'])
+
+        ret, _ = self.dnf.remove_silent(['bash', 'nonexistent'])
+        self.assertTrue(ret)
+        self.assertEqual(mock_execute.call_args_list[3][0][0], ['/usr/bin/dnf', '--assumeyes', 'remove', 'bash'])
+
 
 if __name__ == '__main__':
     unittest.main()
