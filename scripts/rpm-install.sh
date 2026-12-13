@@ -7,7 +7,7 @@
 
 # This is what dist.py normally does.
 python3 setup.py install --prefix=/usr --root="${RPM_BUILD_ROOT}" --record="INSTALLED_FILES" \
---install-lib="$(python3 -c "from distutils.sysconfig import get_python_lib; print(get_python_lib())")"
+--install-lib="$(python3 -c "import sysconfig; print(sysconfig.get_path('purelib', 'posix_prefix', vars={'base': '/usr', 'platbase': '/usr'}))")"
 
 # Sort the filelist so that directories appear before files. This avoids
 # duplicate filename problems on some systems.

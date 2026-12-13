@@ -24,15 +24,15 @@ jobs:
 
       - name: Build RPM
         run: |
-          python3 setup.py bdist_rpm
+          python3 packaging/rpm/build_rpm.py fedora
 
       - name: Verify RPM
         run: |
           ls -R dist/ || true
-          rpm -qp dist/migasfree_client-*.noarch.rpm --info
+          rpm -qp dist/migasfree*.noarch.rpm --info
 
       - name: Upload Artifact
         uses: actions/upload-artifact@v6
         with:
           name: rpm-package
-          path: dist/migasfree_client-*.noarch.rpm
+          path: dist/migasfree*.noarch.rpm

@@ -1,7 +1,7 @@
 # Maintainer: Jose Antonio Chavarría <jachavar@gmail.com>
 
 pkgname=migasfree-client
-pkgver=5.0
+pkgver=5.0.0
 pkgrel=1
 arch=('any')
 license=('GPL3')

@@ -92,7 +92,7 @@ def _read_version():
     init_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'migasfree_client', '__init__.py')
     with open(init_path, encoding='utf-8') as f:
         match = re.search(r"^__version__\s*=\s*['\"]([^'\"]+)['\"]", f.read(), re.MULTILINE)
-    return match.group(1) if match else '5.0'
+    return match.group(1) if match else '5.0.0'
 
 
 def _supports_pep621(setuptools_version=None):

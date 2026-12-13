@@ -283,3 +283,69 @@ class TestMainRouting:
 
         with pytest.raises(SystemExit):
             parse_args(['user-check', '-u', 'alice', '-p', 'secret', '--password-stdin'])
+
+
+class TestPackagingConsistency:
+    """Tests for cross-file version sync, Py3.12+ RPM build helpers, and setup_msi options."""
+
+    def test_version_synchronized_across_manifests(self):
+        import json
+        import re
+
+        from migasfree_client import __version__
+
+        repo_root = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
+        with open(os.path.join(repo_root, 'packaging', 'wpt', 'pms', 'metadata.json'), encoding='utf-8') as f:
+            wpt_meta = json.load(f)
+        assert wpt_meta['version'] == __version__
+
+        with open(os.path.join(repo_root, 'bin', 'PKGBUILD'), encoding='utf-8') as f:
+            pkgbuild = f.read()
+        match = re.search(r'^pkgver=(.+)$', pkgbuild, re.MULTILINE)
+        assert match and match.group(1).strip() == __version__
+
+    def test_rpm_install_script_and_spec_generator_avoid_distutils(self):
+        import importlib.util
+
+        repo_root = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
+        with open(os.path.join(repo_root, 'scripts', 'rpm-install.sh'), encoding='utf-8') as f:
+            rpm_install_sh = f.read()
+        assert 'distutils' not in rpm_install_sh
+        assert 'sysconfig' in rpm_install_sh
+
+        build_rpm_path = os.path.join(repo_root, 'packaging', 'rpm', 'build_rpm.py')
+        spec = importlib.util.spec_from_file_location('build_rpm', build_rpm_path)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+
+        rpm_spec = mod.generate_spec(repo_root, 'fedora', 'migasfree_client-5.0.0.tar.gz')
+        assert 'Version:        5.0.0' in rpm_spec
+        assert 'Requires:       python3-rich' in rpm_spec
+        assert '%setup -n migasfree_client-5.0.0' in rpm_spec
+        assert 'bdist_rpm' not in rpm_spec
+
+    def test_setup_msi_includes_critical_runtime_packages_and_mo_helper(self):
+        import runpy
+        import types
+
+        repo_root = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
+        captured = []
+        fake_cx = types.ModuleType('cx_Freeze')
+        fake_cx.Executable = lambda *a, **kw: (a, kw)
+        fake_cx.setup = lambda **kwargs: captured.append(kwargs)
+
+        with patch.dict('sys.modules', {'cx_Freeze': fake_cx}):
+            runpy.run_path(os.path.join(repo_root, 'setup_msi.py'))
+
+        assert len(captured) == 1
+        packages = captured[0]['options']['build_exe']['packages']
+        for required_pkg in (
+            'netifaces',
+            'magic',
+            'requests_toolbelt',
+            'win32api',
+            'win32net',
+            'win32security',
+            'win32ts',
+        ):
+            assert required_pkg in packages

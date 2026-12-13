@@ -23,7 +23,7 @@ from .utils.system import is_windows
 
 builtins._ = gettext.gettext
 
-__version__ = '5.0'
+__version__ = '5.0.0'
 __author__ = 'Jose Antonio Chavarría'
 __license__ = 'GPLv3'
 __contact__ = 'fun.with@migasfree.org'

@@ -1,6 +1,6 @@
 #!/bin/bash
 
-# Copyright (c) 2011-2025 Jose Antonio Chavarría <jachavar@gmail.com>
+# Copyright (c) 2011-2026 Jose Antonio Chavarría <jachavar@gmail.com>
 #
 # Script to create distribution packages (.deb, .rpm)
 
@@ -14,7 +14,7 @@ function create_package
         python3 setup.py --command-packages=stdeb.command bdist_deb
     else
         echo "Creating RPM package..."
-        python3 setup.py bdist_rpm
+        python3 packaging/rpm/build_rpm.py "$1"
     fi
 }
 
@@ -55,5 +55,5 @@ then
 fi
 
 echo "Detected distro: $DISTRO"
-create_package
+create_package "$DISTRO"
 echo "Package creation completed."

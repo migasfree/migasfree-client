@@ -18,7 +18,9 @@ jobs:
         run: python -m pip install --upgrade pip
 
       - name: Install dependencies
-        run: pip install pip-audit
+        run: |
+          pip install .
+          pip install pip-audit
 
       - name: Run security audit
         run: |

@@ -4,6 +4,7 @@
 /MANIFEST
 /migasfree?client-*.tar.gz
 /stdeb.cfg
+/setup.cfg
 /build/
 /venv/
 /migasfree_client/devices/plugins/*.py
