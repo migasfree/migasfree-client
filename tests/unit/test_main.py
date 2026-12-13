@@ -350,6 +350,19 @@ class TestPackagingConsistency:
         ):
             assert required_pkg in packages
 
+    def test_stdeb_cfg_sets_package_without_python3_prefix(self):
+        import configparser
+
+        repo_root = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
+        for distro in ('debian', 'ubuntu'):
+            cfg = configparser.ConfigParser()
+            cfg.read(os.path.join(repo_root, 'stdeb.cfg.d', distro), encoding='utf-8')
+            defaults = cfg.defaults()
+            assert defaults['source'] == 'migasfree-client'
+            assert defaults['package'] == 'migasfree-client'
+            assert defaults['package3'] == 'migasfree-client'
+            assert 'migasfree_client' not in cfg.sections()
+
 
 def test_route_all_cli_subcommands():
     """Test main() routes every registered CLI subcommand to its handler."""
