@@ -82,7 +82,7 @@ class Wpt(Pms):
         (bool, string) update_silent(void)
         """
 
-        cmd = [self._pms, 'upgrade']
+        cmd = [self._pms, '--assume-yes', 'upgrade']
         logger.debug(' '.join(cmd))
 
         _ret, _, _error = execute(cmd, interactive=False, verbose=True)

@@ -1259,3 +1259,87 @@ def test_redact_sensitive_data_masks_secrets():
     redacted_json = utils.redact_sensitive_data('{"user": "u", "password": "p"}')
     assert '"password": "***"' in redacted_json
     assert 'p' not in redacted_json or '"user": "u"' in redacted_json
+
+
+def test_execute_preserves_trailing_bytes_after_nonblocking_stream():
+    """Test execute() concatenates trailing communicate() bytes onto _stream_output_nonblocking buffers"""
+    fake_proc = MagicMock()
+    fake_proc.returncode = 0
+    fake_proc.stdin = None
+    fake_proc.communicate.return_value = (b'tail-out', b'tail-err')
+
+    with patch('migasfree_client.utils.process._create_subprocess', return_value=fake_proc), patch(
+        'migasfree_client.utils.process._stream_output_nonblocking', return_value=('head-out\n', 'head-err\n')
+    ):
+        ret, out, err = utils.execute(['echo', 'hi'], verbose=True, interactive=False)
+
+    assert ret == 0
+    assert out == 'head-out\ntail-out'
+    assert err == 'head-err\ntail-err'
+
+
+@pytest.mark.skipif(sys.platform == 'win32', reason='Unix-only test')
+def test_execute_timeout_kills_hanging_process():
+    """Test execute(interactive=False, verbose=True, timeout=...) enforces timeout and kills process"""
+    ret, _out, err = utils.execute(
+        [sys.executable, '-c', 'import time; time.sleep(10)'],
+        verbose=True,
+        interactive=False,
+        timeout=0.3,
+    )
+    assert ret == 1
+    assert 'expired timeout' in err
+
+
+@pytest.mark.skipif(sys.platform == 'win32', reason='POSIX group test')
+def test_demote_drops_supplementary_groups():
+    """Test demote() initializes target user's supplementary groups (or clears groups) before setgid/setuid"""
+    call_order = []
+
+    def record(name):
+        def _fn(*args):
+            call_order.append((name, args))
+
+        return _fn
+
+    with patch('pwd.getpwuid', return_value=MagicMock(pw_name='nobody')), patch(
+        'os.initgroups', side_effect=record('initgroups'), create=True
+    ), patch('os.setgid', side_effect=record('setgid')), patch('os.setuid', side_effect=record('setuid')):
+        utils.demote(65534, 65534)()
+
+    assert call_order == [
+        ('initgroups', ('nobody', 65534)),
+        ('setgid', (65534,)),
+        ('setuid', (65534,)),
+    ]
+
+    fallback_order = []
+    with patch('pwd.getpwuid', side_effect=KeyError('missing')), patch(
+        'os.setgroups', side_effect=lambda g: fallback_order.append(('setgroups', g)), create=True
+    ), patch('os.setgid', side_effect=lambda g: fallback_order.append(('setgid', g))), patch(
+        'os.setuid', side_effect=lambda u: fallback_order.append(('setuid', u))
+    ):
+        utils.demote(99999, 99999)()
+
+    assert fallback_order == [
+        ('setgroups', []),
+        ('setgid', 99999),
+        ('setuid', 99999),
+    ]
+
+
+def test_get_hardware_uuid_and_smbios_use_sudo_non_interactive_and_timeout():
+    """Test non-root DMI lookups use sudo -n with timeout_execute and never hang"""
+    with patch('migasfree_client.utils.mfc.is_windows', return_value=False), patch(
+        'os.path.isfile', return_value=False
+    ), patch('os.geteuid', return_value=1000, create=True), patch(
+        'migasfree_client.utils.mfc.timeout_execute',
+        side_effect=[(0, '11223344-5566-7788-99aa-bbccddeeff00\n', ''), (0, 'SMBIOS 3.3 present.\n', '')],
+    ) as mock_texec:
+        result = utils.get_hardware_uuid()
+
+    assert result == '11223344-5566-7788-99AA-BBCCDDEEFF00'
+    assert mock_texec.call_args_list[0][0][0] == ['sudo', '-n', 'dmidecode', '--string', 'system-uuid']
+    assert mock_texec.call_args_list[0][1]['timeout'] == 5
+    assert mock_texec.call_args_list[1][0][0] == ['sudo', '-n', 'dmidecode', '-t', '0']
+    assert mock_texec.call_args_list[1][1]['timeout'] == 5

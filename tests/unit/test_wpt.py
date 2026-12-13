@@ -39,7 +39,9 @@ class TestWpt(unittest.TestCase):
         mock_execute.return_value = (0, 'output', '')
         ret, _ = self.wpt.update_silent()
         self.assertTrue(ret)
-        self.assertIn('upgrade', mock_execute.call_args[0][0])
+        cmd = mock_execute.call_args[0][0]
+        self.assertIn('upgrade', cmd)
+        self.assertIn('--assume-yes', cmd)
 
     @patch('migasfree_client.pms.wpt.execute')
     def test_install_silent(self, mock_execute):

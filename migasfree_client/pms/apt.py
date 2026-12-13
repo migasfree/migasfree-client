@@ -17,6 +17,7 @@ import contextlib
 import logging
 import os
 import re
+import shutil
 import tempfile
 
 from ..utils import ALL_OK, execute, sanitize_path, write_file, write_file_if_changed
@@ -158,6 +159,35 @@ class Apt(Pms):
 
         return self._execute_silent('purge', package_set)
 
+    _APT_LISTS_DIR = '/var/lib/apt/lists'
+
+    @classmethod
+    def _clean_apt_lists(cls, lists_dir=None):
+        """Remove cached APT index files while preserving the lists directory and lock file."""
+        target_dir = lists_dir or cls._APT_LISTS_DIR
+        if not os.path.isdir(target_dir) or os.path.islink(target_dir):
+            return
+
+        for entry in os.listdir(target_dir):
+            if entry == 'lock':
+                continue
+            entry_path = os.path.join(target_dir, entry)
+            if os.path.islink(entry_path) or not os.path.isdir(entry_path):
+                with contextlib.suppress(OSError):
+                    os.unlink(entry_path)
+            elif entry == 'partial':
+                for sub_entry in os.listdir(entry_path):
+                    if sub_entry == 'lock':
+                        continue
+                    sub_path = os.path.join(entry_path, sub_entry)
+                    if os.path.islink(sub_path) or not os.path.isdir(sub_path):
+                        with contextlib.suppress(OSError):
+                            os.unlink(sub_path)
+                    else:
+                        shutil.rmtree(sub_path, ignore_errors=True)
+            else:
+                shutil.rmtree(entry_path, ignore_errors=True)
+
     @invalidate_installed_cache
     def clean_all(self):
         """
@@ -168,9 +198,7 @@ class Apt(Pms):
         logger.debug(' '.join(cmd))
 
         if execute(cmd, interactive=False)[0] == ALL_OK:
-            cmd = ['rm', '--recursive', '--force', '/var/lib/apt/lists']
-            logger.debug(' '.join(cmd))
-            execute(cmd, interactive=False)
+            self._clean_apt_lists()
 
             cmd = [*self._pms, '-o', 'Acquire::Languages=none', '--assume-yes', 'update']
             logger.debug(' '.join(cmd))

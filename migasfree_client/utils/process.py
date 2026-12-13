@@ -22,6 +22,7 @@ import select
 import signal
 import subprocess
 import sys
+import time
 
 from .. import settings
 from .data import _bytes_to_str
@@ -30,6 +31,8 @@ from .system import is_linux, is_windows
 _ = gettext.gettext
 logger = logging.getLogger('migasfree_client')
 ALL_OK = 0 if is_windows() else os.EX_OK
+DEFAULT_EXECUTE_TIMEOUT = 1800
+_UNSET = object()
 
 
 def _create_subprocess(cmd, capture_output=True, input_data=None, **kwargs):
@@ -77,7 +80,7 @@ def _emit_output_chunk(chunk):
     logger.info(chunk)
 
 
-def _stream_output_nonblocking(process):
+def _stream_output_nonblocking(process, timeout=None):
     """Stream process stdout in real time while draining stderr to avoid pipe deadlocks.
 
     On Linux, uses non-blocking I/O with fcntl and select over both stdout and stderr.
@@ -88,6 +91,7 @@ def _stream_output_nonblocking(process):
     """
     output_buffer = ''
     error_buffer = ''
+    deadline = (time.monotonic() + timeout) if timeout is not None else None
 
     if is_windows():
         import queue
@@ -125,8 +129,14 @@ def _stream_output_nonblocking(process):
             threads.append(t_err)
 
         while True:
+            wait_time = 0.1
+            if deadline is not None:
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    raise subprocess.TimeoutExpired(getattr(process, 'args', ''), timeout)
+                wait_time = min(0.1, remaining)
             try:
-                line_bytes = line_queue.get(timeout=0.1)
+                line_bytes = line_queue.get(timeout=wait_time)
             except queue.Empty:
                 if process.poll() is not None and all(not t.is_alive() for t in threads) and line_queue.empty():
                     break
@@ -154,8 +164,14 @@ def _stream_output_nonblocking(process):
             fcntl.fcntl(fd, fcntl.F_SETFL, fcntl.fcntl(fd, fcntl.F_GETFL) | os.O_NONBLOCK)
 
         while fds:
+            wait_time = 0.1
+            if deadline is not None:
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    raise subprocess.TimeoutExpired(getattr(process, 'args', ''), timeout)
+                wait_time = min(0.1, remaining)
             try:
-                readx, _, _ = select.select(fds, [], [], 0.1)
+                readx, _, _ = select.select(fds, [], [], wait_time)
             except OSError:
                 break
 
@@ -188,7 +204,7 @@ def _stream_output_nonblocking(process):
     return output_buffer, error_buffer
 
 
-def execute(cmd, verbose=False, interactive=True, input_data=None, **kwargs):
+def execute(cmd, verbose=False, interactive=True, input_data=None, timeout=_UNSET, **kwargs):
     """Execute a shell command.
 
     Args:
@@ -196,6 +212,8 @@ def execute(cmd, verbose=False, interactive=True, input_data=None, **kwargs):
         verbose: If True, print command and output
         interactive: If True, let output inherit to terminal; if False, capture it
         input_data: Optional string to send to stdin
+        timeout: Maximum execution time in seconds (defaults to DEFAULT_EXECUTE_TIMEOUT when non-interactive,
+            None when interactive; <= 0 disables timeout)
 
     Returns:
         Tuple of (returncode, stdout, stderr)
@@ -203,25 +221,55 @@ def execute(cmd, verbose=False, interactive=True, input_data=None, **kwargs):
     if verbose:
         logger.info(' '.join(cmd) if isinstance(cmd, (list, tuple)) else cmd)
 
+    if timeout is _UNSET:
+        effective_timeout = None if interactive else DEFAULT_EXECUTE_TIMEOUT
+    elif timeout is None or timeout <= 0:
+        effective_timeout = None
+    else:
+        effective_timeout = timeout
+
+    if effective_timeout is not None and is_linux() and 'start_new_session' not in kwargs:
+        kwargs['start_new_session'] = True
+
     process = _create_subprocess(cmd, capture_output=not interactive, input_data=input_data, **kwargs)
     output_buffer = ''
     error_buffer = ''
+    deadline = (time.monotonic() + effective_timeout) if effective_timeout is not None else None
 
     if input_data and isinstance(input_data, str):
         input_data = input_data.encode('utf-8')
 
-    if not interactive and verbose:
-        if input_data is not None and process.stdin is not None:
-            with contextlib.suppress(OSError):
-                process.stdin.write(input_data)
-                process.stdin.close()
-            input_data = None
-        output_buffer, error_buffer = _stream_output_nonblocking(process)
+    try:
+        if not interactive and verbose:
+            if input_data is not None and process.stdin is not None:
+                with contextlib.suppress(OSError):
+                    process.stdin.write(input_data)
+                    process.stdin.close()
+                input_data = None
+            output_buffer, error_buffer = _stream_output_nonblocking(process, timeout=effective_timeout)
 
-    output, error = process.communicate(input=input_data)
+        comm_timeout = None
+        if deadline is not None:
+            comm_timeout = max(0.01, deadline - time.monotonic())
 
-    output = output_buffer if not interactive and output_buffer else _bytes_to_str(output)
-    error = error_buffer if not interactive and error_buffer else _bytes_to_str(error)
+        output, error = process.communicate(input=input_data, timeout=comm_timeout)
+    except subprocess.TimeoutExpired:
+        _kill_process(process)
+        timeout_msg = _('"%s" command expired timeout') % cmd
+        final_err = f'{error_buffer}\n{timeout_msg}' if error_buffer else timeout_msg
+        return 1, output_buffer, final_err
+
+    tail_out = _bytes_to_str(output)
+    tail_err = _bytes_to_str(error)
+    if not interactive and verbose and tail_out:
+        _emit_output_chunk(tail_out)
+
+    if not interactive:
+        output = f'{output_buffer}{tail_out}' if output_buffer else tail_out
+        error = f'{error_buffer}{tail_err}' if error_buffer else tail_err
+    else:
+        output = tail_out
+        error = tail_err
 
     return process.returncode, output, error
 
@@ -278,6 +326,19 @@ def timeout_execute(cmd, timeout=60, **kwargs):
 
 def demote(user_uid, user_gid):
     def result():
+        if hasattr(os, 'initgroups'):
+            initialized = False
+            with contextlib.suppress(ImportError, KeyError, OSError):
+                import pwd
+
+                username = pwd.getpwuid(user_uid).pw_name
+                os.initgroups(username, user_gid)
+                initialized = True
+            if not initialized and hasattr(os, 'setgroups'):
+                os.setgroups([])
+        elif hasattr(os, 'setgroups'):
+            os.setgroups([])
+
         os.setgid(user_gid)
         os.setuid(user_uid)
 

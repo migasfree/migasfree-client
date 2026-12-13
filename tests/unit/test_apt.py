@@ -195,17 +195,38 @@ class TestApt(unittest.TestCase):
         mock_query_all.return_value = []
         self.assertFalse(self.apt.is_installed('package'))
 
+    @patch('migasfree_client.pms.apt.Apt._clean_apt_lists')
     @patch('migasfree_client.pms.apt.execute')
-    def test_clean_all_success(self, mock_execute):
+    def test_clean_all_success(self, mock_execute, mock_clean_lists):
         mock_execute.side_effect = [
             (0, '', ''),  # apt-get clean
-            (0, '', ''),  # rm
             (0, '', ''),  # apt-get update
         ]
         self.assertTrue(self.apt.clean_all())
-        self.assertEqual(mock_execute.call_count, 3)
+        self.assertEqual(mock_execute.call_count, 2)
+        mock_clean_lists.assert_called_once()
         for call in mock_execute.call_args_list:
             self.assertIs(call[1].get('interactive'), False)
+
+    def test_clean_apt_lists_preserves_lock_and_partial_dir(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as lists_dir:
+            lock_file = os.path.join(lists_dir, 'lock')
+            index_file = os.path.join(lists_dir, 'deb.debian.org_Packages')
+            partial_dir = os.path.join(lists_dir, 'partial')
+            partial_file = os.path.join(partial_dir, 'part.deb')
+            os.makedirs(partial_dir)
+            for path in (lock_file, index_file, partial_file):
+                with open(path, 'w') as f:
+                    f.write('x')
+
+            self.apt._clean_apt_lists(lists_dir=lists_dir)
+
+            self.assertTrue(os.path.isfile(lock_file))
+            self.assertTrue(os.path.isdir(partial_dir))
+            self.assertFalse(os.path.exists(index_file))
+            self.assertFalse(os.path.exists(partial_file))
 
     @patch('migasfree_client.pms.apt.execute')
     def test_clean_all_clean_failure(self, mock_execute):

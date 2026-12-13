@@ -24,7 +24,7 @@ import uuid
 from .. import settings
 from .data import get_config, remove_commented_lines
 from .fs import read_file
-from .process import execute
+from .process import timeout_execute
 from .system import get_distro_project, get_hostname, is_windows
 
 logger = logging.getLogger('migasfree_client')
@@ -160,7 +160,7 @@ def get_mfc_computer_name():
 
 def get_smbios_version():
     if is_windows():
-        _ret, _out, _ = execute('wmic bios get smbiosbiosversion', interactive=False)
+        _ret, _out, _ = timeout_execute(['wmic', 'bios', 'get', 'smbiosbiosversion'], timeout=5)
         if _ret == 0 and _out:
             _lines = [line.strip() for line in _out.splitlines() if line.strip()]
             if len(_lines) > 1:
@@ -170,21 +170,27 @@ def get_smbios_version():
                     pass
         return 0, 0
 
-    _cmd = 'LC_ALL=C dmidecode -t 0 | grep SMBIOS | grep present'
+    _cmd = ['dmidecode', '-t', '0']
     if hasattr(os, 'geteuid') and os.geteuid() != 0:
-        _cmd = 'LC_ALL=C sudo dmidecode -t 0 | grep SMBIOS | grep present'
+        _cmd = ['sudo', '-n', *_cmd]
+    env = os.environ.copy()
+    env['LC_ALL'] = 'C'
     try:
-        _ret, _smbios, _ = execute(_cmd, interactive=False)
+        _ret, _smbios, _ = timeout_execute(_cmd, timeout=5, env=env)
     except OSError:
         return 0, 0
-    if _ret != 0 or _smbios == '' or _smbios is None:
+    if _ret != 0 or not _smbios:
         return 0, 0
 
-    try:
-        _smbios = _smbios.split()[1]  # expected: "SMBIOS x.x present."
-        return tuple(int(x) for x in _smbios.split('.'))
-    except (ValueError, IndexError):
-        return 0, 0
+    for line in _smbios.splitlines():
+        if 'SMBIOS' in line and 'present' in line:
+            try:
+                version_str = line.split()[1]  # expected: "SMBIOS x.x present."
+                return tuple(int(x) for x in version_str.split('.'))
+            except (ValueError, IndexError):
+                return 0, 0
+
+    return 0, 0
 
 
 def get_uuid_from_mac():
@@ -197,7 +203,7 @@ def get_hardware_uuid():
     _uuid_format = '%s%s%s%s-%s%s-%s%s-%s-%s'
 
     if is_windows():
-        _ret, _out, _ = execute('wmic csproduct get uuid', interactive=False)
+        _ret, _out, _ = timeout_execute(['wmic', 'csproduct', 'get', 'uuid'], timeout=5)
         if _ret == 0 and _out:
             _lines = [line.strip() for line in _out.splitlines() if line.strip()]
             _uuid = _lines[1] if len(_lines) > 1 else ''
@@ -213,9 +219,9 @@ def get_hardware_uuid():
         if not _uuid:
             _cmd = ['dmidecode', '--string', 'system-uuid']
             if hasattr(os, 'geteuid') and os.geteuid() != 0:
-                _cmd = ['sudo', *_cmd]
+                _cmd = ['sudo', '-n', *_cmd]
             try:
-                _ret, _uuid, _ = execute(_cmd, interactive=False)
+                _ret, _uuid, _ = timeout_execute(_cmd, timeout=5)
             except OSError:
                 _uuid = ''
 
