@@ -16,10 +16,15 @@
 import configparser
 import difflib
 import errno
+import json
 import os
 import re
 
 from .system import is_windows
+
+_SENSITIVE_KEYS = frozenset({'password', 'pwd', 'token', 'secret', 'passphrase', 'authorization', 'private_key'})
+_SENSITIVE_SUFFIXES = ('_password', '_token', '_secret', '_pwd')
+_URL_CREDENTIALS_RE = re.compile(r'([a-zA-Z][a-zA-Z0-9+.-]*://[^:@/\s]+):([^@/\s]+)@')
 
 
 def sanitize_path(value):
@@ -123,3 +128,29 @@ def cast_to_bool(value, default=False):
 
 def escape_quotes(text):
     return text.replace('"', '\\"')
+
+
+def _is_sensitive_key(key):
+    key_lower = str(key).lower()
+    return key_lower in _SENSITIVE_KEYS or key_lower.endswith(_SENSITIVE_SUFFIXES)
+
+
+def redact_sensitive_data(data):
+    """Return a copy of data with sensitive credential fields masked for safe logging."""
+    if isinstance(data, dict):
+        return {key: ('***' if _is_sensitive_key(key) else redact_sensitive_data(value)) for key, value in data.items()}
+    if isinstance(data, list):
+        return [redact_sensitive_data(item) for item in data]
+    if isinstance(data, tuple):
+        return tuple(redact_sensitive_data(item) for item in data)
+    if isinstance(data, str):
+        stripped = data.strip()
+        if stripped.startswith(('{', '[')):
+            try:
+                parsed = json.loads(data)
+            except ValueError:
+                return _URL_CREDENTIALS_RE.sub(r'\1:***@', data)
+            if isinstance(parsed, (dict, list)):
+                return json.dumps(redact_sensitive_data(parsed))
+        return _URL_CREDENTIALS_RE.sub(r'\1:***@', data)
+    return data

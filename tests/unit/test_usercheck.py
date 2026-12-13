@@ -260,6 +260,40 @@ class TestMigasFreeUserCheck(unittest.TestCase):
         self.assertFalse(MigasFreeUserCheck._authenticate_linux('root', ''))
         mock_sub_run.assert_not_called()
 
+    @patch('sys.exit')
+    @patch('migasfree_client.cli.usercheck.is_linux', return_value=True)
+    @patch('migasfree_client.cli.usercheck.is_windows', return_value=False)
+    @patch('pwd.getpwnam')
+    @patch('grp.getgrgid')
+    @patch('grp.getgrall', return_value=[])
+    @patch.object(MigasFreeUserCheck, '_authenticate_linux', return_value=True)
+    @patch.object(MigasFreeUserCheck, '_is_linux_privileged', return_value=True)
+    def test_run_password_stdin_reads_from_stdin(
+        self,
+        mock_priv,
+        mock_auth,
+        mock_grall,
+        mock_grgid,
+        mock_pwnam,
+        mock_win,
+        mock_lin,
+        mock_exit,
+    ):
+        """Test user-check --password-stdin reads password from stdin instead of argv"""
+        import io
+
+        mock_pwnam.return_value = MagicMock(pw_uid=1000, pw_gid=1000)
+        mock_grgid.return_value = MagicMock(gr_name='sudo')
+
+        args = MagicMock(user='alice', password=None, password_stdin=True, quiet=True, debug=False)
+        with patch('sys.stdin', io.StringIO('secret-from-stdin\n')):
+            self.cmd.run(args)
+
+        mock_auth.assert_called_once_with('alice', 'secret-from-stdin')
+        res_json = json.loads(self.cmd.console.print.call_args[0][0])
+        self.assertTrue(res_json['authenticated'])
+        self.assertTrue(res_json['is_privileged'])
+
 
 if __name__ == '__main__':
     unittest.main()

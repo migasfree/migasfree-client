@@ -60,7 +60,7 @@ LOGGING_CONF = {
             'level': 'WARNING',
         },
         'file': {
-            'class': 'logging.handlers.RotatingFileHandler',
+            'class': 'migasfree_client.command.SecureRotatingFileHandler',
             'level': 'INFO',
             'formatter': 'simple',
             'filename': settings.LOG_FILE,
@@ -80,6 +80,26 @@ LOGGING_CONF = {
 }
 
 _LOGGING_CONFIGURED = False
+
+
+class SecureRotatingFileHandler(logging.handlers.RotatingFileHandler):
+    """RotatingFileHandler that enforces restrictive permissions on log creation and rollover."""
+
+    def _apply_permissions(self):
+        if utils.is_linux() and os.path.isfile(self.baseFilename):
+            with contextlib.suppress(OSError):
+                os.chmod(self.baseFilename, 0o600)
+        elif utils.is_windows() and utils.is_root_user() and os.path.isfile(self.baseFilename):
+            utils.restrict_windows_acl(self.baseFilename, is_dir=False, allow_users_read=False)
+
+    def _open(self):
+        stream = super()._open()
+        self._apply_permissions()
+        return stream
+
+    def doRollover(self):  # noqa: N802
+        super().doRollover()
+        self._apply_permissions()
 
 
 def configure_logging():
@@ -350,8 +370,29 @@ class MigasFreeCommand:
         logger.info('*' * 20)
         logger.info('%s in execution', self.CMD)
         logger.info('Config file: %s', settings.CONF_FILE)
-        logger.debug('Config client: %s', _config_client)
-        logger.debug('Config packager: %s', _config_packager)
+        logger.debug('Config client: %s', utils.redact_sensitive_data(_config_client))
+        logger.debug('Config packager: %s', utils.redact_sensitive_data(_config_packager))
+
+    @staticmethod
+    def _resolve_password(args, allow_prompt=False):
+        """Resolve password from --password-stdin, legacy -p flag, or interactive TTY prompt."""
+        if getattr(args, 'password_stdin', False) is True:
+            return sys.stdin.readline().rstrip('\r\n')
+
+        password = getattr(args, 'password', None)
+        if password is not None:
+            logger.warning(
+                'Passing passwords via CLI flags (-p/--password) exposes them in process listings; '
+                'prefer --password-stdin'
+            )
+            return password
+
+        if allow_prompt and sys.stdin.isatty():
+            import getpass
+
+            return getpass.getpass('{}: '.format(_('Password')))
+
+        return None
 
     # Renderer delegation methods
     def show_stage(self, msg, stage=None):

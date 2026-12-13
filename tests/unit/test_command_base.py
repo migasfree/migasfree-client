@@ -310,6 +310,53 @@ class TestMigasFreeCommandBase(unittest.TestCase):
         self.assertEqual(mock_fetch.call_args[1]['username'], 'admin')
         self.assertEqual(mock_fetch.call_args[1]['password'], 'secret')
 
+    @patch('migasfree_client.command.utils.is_root_user', return_value=True)
+    @patch('migasfree_client.command.logging.config.dictConfig')
+    def test_init_redacts_packager_password_and_proxy_in_debug_logs(self, mock_log_config, mock_root):
+        """Test MigasFreeCommand.__init__ masks packager password and proxy credentials in debug logs"""
+
+        def fake_get_config(_conf, section):
+            if section == 'client':
+                return {'server': 'migas.example.com', 'proxy': 'http://alice:proxysecret@proxy.local:3128'}
+            if section == 'packager':
+                return {'user': 'pkguser', 'password': 'super-secret-packager-password'}
+            return {}
+
+        with patch('migasfree_client.utils.get_config', side_effect=fake_get_config), patch(
+            'migasfree_client.utils.get_mfc_project', return_value='test-project'
+        ), patch('migasfree_client.utils.get_mfc_computer_name', return_value='test-computer'), self.assertLogs(
+            'migasfree_client', level='DEBUG'
+        ) as logs:
+            MigasFreeCommand()
+
+        joined_logs = '\n'.join(logs.output)
+        self.assertNotIn('super-secret-packager-password', joined_logs)
+        self.assertNotIn('proxysecret', joined_logs)
+        self.assertIn('***', joined_logs)
+
+    @unittest.skipIf(os.name == 'nt', 'POSIX file mode test')
+    def test_secure_rotating_file_handler_enforces_0600_on_rollover(self):
+        """Test SecureRotatingFileHandler preserves 0600 permissions on open and rollover"""
+        from migasfree_client.command import SecureRotatingFileHandler
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            log_path = os.path.join(tmpdir, 'migasfree.log')
+            handler = SecureRotatingFileHandler(log_path, maxBytes=10, backupCount=2)
+            try:
+                self.assertEqual(os.stat(log_path).st_mode & 0o777, 0o600)
+                handler.doRollover()
+                self.assertEqual(os.stat(log_path).st_mode & 0o777, 0o600)
+            finally:
+                handler.close()
+
+    def test_resolve_password_stdin(self):
+        """Test _resolve_password reads password from stdin when password_stdin=True"""
+        import io
+
+        args = MagicMock(password_stdin=True, password=None)
+        with patch('sys.stdin', io.StringIO('stdin-secret\r\n')):
+            self.assertEqual(MigasFreeCommand._resolve_password(args), 'stdin-secret')
+
 
 if __name__ == '__main__':
     unittest.main()

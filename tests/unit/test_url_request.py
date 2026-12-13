@@ -212,6 +212,29 @@ class TestHttpRequests:
         request = responses.calls[0].request
         assert 'migasfree-client' in request.headers['user-agent']
 
+    @responses.activate
+    def test_run_and_run_simple_redact_credentials_in_debug_logs(self, caplog):
+        """Test run() and run_simple() redact password and token fields from DEBUG logs"""
+        import logging
+
+        url = 'http://example.com/api/endpoint'
+        responses.add(responses.POST, url + '/', json={'status': 'ok'}, status=200)
+        responses.add(responses.POST, url + '/', json={'status': 'ok'}, status=200)
+
+        url_req = UrlRequest(debug=True)
+        with caplog.at_level(logging.DEBUG, logger='migasfree_client'):
+            url_req.run(url, data={'username': 'admin', 'password': 'run-secret-password'}, safe=False)
+            url_req.run_simple(
+                url + '/',
+                data={'token': 'mtls-secret-token', 'password': 'p12-secret-password'},
+                json_data={'password': 'json-secret-password'},
+            )
+
+        assert 'run-secret-password' not in caplog.text
+        assert 'mtls-secret-token' not in caplog.text
+        assert 'p12-secret-password' not in caplog.text
+        assert 'json-secret-password' not in caplog.text
+
 
 class TestErrorHandling:
     """Tests for error handling"""

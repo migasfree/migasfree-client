@@ -33,7 +33,7 @@ from requests_toolbelt import MultipartEncoder
 
 from .secure import CryptographicError, unwrap, wrap
 from .settings import TMP_PATH
-from .utils import build_magic, get_mfc_release, read_file, write_file
+from .utils import build_magic, get_mfc_release, read_file, redact_sensitive_data, write_file
 
 __author__ = 'Jose Antonio Chavarría'
 __license__ = 'GPLv3'
@@ -194,7 +194,7 @@ class UrlRequest:
     def _log_request_info(self, url, data, safe, exit_on_error):
         """Log request information for debugging."""
         logger.debug('URL: %s', url)
-        logger.debug('URL data: %s', data)
+        logger.debug('URL data: %s', redact_sensitive_data(data))
         logger.debug('Safe request: %s', safe)
         logger.debug('Exit on error: %s', exit_on_error)
 
@@ -425,13 +425,9 @@ class UrlRequest:
 
         proxies = self._build_proxies()
 
-        safe_json = dict(json_data) if isinstance(json_data, dict) else json_data
-        if isinstance(safe_json, dict) and 'password' in safe_json:
-            safe_json['password'] = '***'
-
         logger.debug('Simple request URL: %s', url)
-        logger.debug('Simple request data: %s', data)
-        logger.debug('Simple request json: %s', safe_json)
+        logger.debug('Simple request data: %s', redact_sensitive_data(data))
+        logger.debug('Simple request json: %s', redact_sensitive_data(json_data))
 
         try:
             req = self.session.post(
@@ -474,7 +470,7 @@ class UrlRequest:
         else:
             response = json_response.get('detail', json_response) if isinstance(json_response, dict) else json_response
 
-        logger.debug('Response text: %s', response)
+        logger.debug('Response text: %s', redact_sensitive_data(response))
 
         return response
 

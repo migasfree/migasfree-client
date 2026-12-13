@@ -26,7 +26,7 @@ from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.serialization import pkcs12
 
 from .settings import MTLS_DEFAULT_VALIDITY_DAYS, MTLS_PATH
-from .utils import is_linux, read_file, sanitize_path, write_file
+from .utils import is_linux, read_file, redact_sensitive_data, sanitize_path, write_file
 
 __author__ = 'Jose Antonio Chavarría'
 __license__ = 'GPLv3'
@@ -393,12 +393,8 @@ def request_mtls_token(url_request, server_url, uuid, project_name, validity_day
         payload['username'] = username
         payload['password'] = password
 
-    safe_payload = dict(payload)
-    if 'password' in safe_payload:
-        safe_payload['password'] = '***'
-
     logger.info('Requesting mTLS token from: %s', endpoint)
-    logger.debug('Token request payload: %s', safe_payload)
+    logger.debug('Token request payload: %s', redact_sensitive_data(payload))
 
     result = url_request.run_simple(
         endpoint,

@@ -264,3 +264,22 @@ class TestMainRouting:
 
             pep621_kwargs = ns_legacy['_build_setup_kwargs']('78.1.1')
             assert list(pep621_kwargs.keys()) == ['cmdclass']
+
+    def test_password_stdin_supported_on_user_check_register_and_upload(self):
+        """Test --password-stdin flag is accepted on user-check, register, and upload and mutually exclusive with -p"""
+        import pytest
+
+        uc_args = parse_args(['user-check', '-u', 'alice', '--password-stdin'])
+        assert uc_args.user == 'alice'
+        assert uc_args.password is None
+        assert uc_args.password_stdin is True
+
+        reg_args = parse_args(['register', '-u', 'admin', '--password-stdin', '-y'])
+        assert reg_args.password_stdin is True
+        assert reg_args.assume_yes is True
+
+        up_args = parse_args(['upload', '-u', 'pkg', '--password-stdin', '-f', 'a.deb'])
+        assert up_args.password_stdin is True
+
+        with pytest.raises(SystemExit):
+            parse_args(['user-check', '-u', 'alice', '-p', 'secret', '--password-stdin'])

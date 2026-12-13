@@ -73,5 +73,6 @@ class MigasFreeRegister(MigasFreeCommand):
         self._check_user_is_root()
         super().run(args)
 
+        pwd = self._resolve_password(args)
         with lock_file_context(self.CMD, self.LOCK_FILE):
-            self.register_computer(args.user, getattr(args, 'password', None), getattr(args, 'assume_yes', False))
+            self.register_computer(args.user, pwd, getattr(args, 'assume_yes', False))

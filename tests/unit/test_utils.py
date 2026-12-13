@@ -1237,3 +1237,25 @@ def test_write_file_bare_relative_filename(monkeypatch):
         assert utils.write_file('bare.txt', 'hello') is True
         with open(os.path.join(tmpdir, 'bare.txt'), encoding='utf-8') as f:
             assert f.read() == 'hello'
+
+
+def test_redact_sensitive_data_masks_secrets():
+    """Test redact_sensitive_data masks passwords, tokens, nested dicts, JSON strings, and URL credentials"""
+    payload = {
+        'username': 'admin',
+        'password': 'secret-password',
+        'token': 'mtls-token-123',
+        'nested': [{'api_token': 'tok-xyz', 'proxy': 'http://alice:proxy-pass@proxy.local:3128'}],
+    }
+    redacted = utils.redact_sensitive_data(payload)
+
+    assert redacted['username'] == 'admin'
+    assert redacted['password'] == '***'
+    assert redacted['token'] == '***'
+    assert redacted['nested'][0]['api_token'] == '***'
+    assert redacted['nested'][0]['proxy'] == 'http://alice:***@proxy.local:3128'
+    assert payload['password'] == 'secret-password'
+
+    redacted_json = utils.redact_sensitive_data('{"user": "u", "password": "p"}')
+    assert '"password": "***"' in redacted_json
+    assert 'p' not in redacted_json or '"user": "u"' in redacted_json

@@ -20,6 +20,7 @@ from .data import (
     escape_quotes,
     get_config,
     grep,
+    redact_sensitive_data,
     remove_commented_lines,
     sanitize_path,
 )
@@ -119,6 +120,7 @@ __all__ = [
     'md5sum',
     'query_yes_no',
     'read_file',
+    'redact_sensitive_data',
     'release_lock_file',
     'remove_commented_lines',
     'remove_file',

@@ -270,7 +270,9 @@ class MigasFreeUserCheck(MigasFreeCommand):
         super().run(args, init_command=False, show_config=False)
 
         username = args.user
-        password = args.password
+        password = self._resolve_password(args, allow_prompt=True)
+        if password is None:
+            password = ''
 
         authenticated = False
         is_privileged = False

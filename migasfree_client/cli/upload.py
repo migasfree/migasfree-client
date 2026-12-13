@@ -254,8 +254,9 @@ class MigasFreeUpload(MigasFreeCommand):
         # assign config options before initializing network transport
         if args.user:
             self.packager_user = args.user
-        if args.password:
-            self.packager_pwd = args.password
+        pwd = self._resolve_password(args)
+        if pwd is not None:
+            self.packager_pwd = pwd
         if args.project:
             self.packager_project = args.project
         if args.store:
