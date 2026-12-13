@@ -8,8 +8,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: migasfree-client 5\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-05 18:18+0100\n"
-"PO-Revision-Date: 2026-05-20 19:56+0200\n"
+"POT-Creation-Date: 2026-12-13 16:53+0100\n"
+"PO-Revision-Date: 2026-12-13 16:54+0100\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
 "Language: fr_FR\n"
@@ -38,327 +38,332 @@ msgstr "Enregistrer l'ordinateur sur le serveur"
 msgid "User to register computer at server"
 msgstr "Utilisateur pour enregistrer l'ordinateur sur le serveur"
 
-#: ../migasfree_client/__main__.py:46 ../migasfree_client/__main__.py:107
-#: ../migasfree_client/cli/upload.py:94
+#: ../migasfree_client/__main__.py:47 ../migasfree_client/__main__.py:112
+#: ../migasfree_client/cli/upload.py:127
 msgid "User password"
 msgstr "Mot de passe de l'utilisateur"
 
-#: ../migasfree_client/__main__.py:47
+#: ../migasfree_client/__main__.py:49 ../migasfree_client/__main__.py:113
+#: ../migasfree_client/__main__.py:206
+msgid "Read password from standard input"
+msgstr "Lire le mot de passe depuis l'entrée standard"
+
+#: ../migasfree_client/__main__.py:51
 msgid "Automatic yes to prompts"
 msgstr "Répondre oui automatiquement aux invites"
 
-#: ../migasfree_client/__main__.py:49
+#: ../migasfree_client/__main__.py:53
 msgid "Search package in repositories"
 msgstr "Rechercher un paquet dans les dépôts"
 
-#: ../migasfree_client/__main__.py:50
+#: ../migasfree_client/__main__.py:54
 msgid "Pattern to search"
 msgstr "Motif à rechercher"
 
-#: ../migasfree_client/__main__.py:52
+#: ../migasfree_client/__main__.py:56
 msgid "Synchronize computer with server"
 msgstr "Synchroniser l'ordinateur avec le serveur"
 
-#: ../migasfree_client/__main__.py:53
+#: ../migasfree_client/__main__.py:57
 msgid "Force package upgrades"
 msgstr "Forcer les mises à jour de paquets"
 
-#: ../migasfree_client/__main__.py:54 ../migasfree_client/__main__.py:73
-#: ../migasfree_client/__main__.py:77
+#: ../migasfree_client/__main__.py:58 ../migasfree_client/__main__.py:77
+#: ../migasfree_client/__main__.py:81
 msgid "Structured JSON output"
 msgstr "Sortie JSON structurée"
 
-#: ../migasfree_client/__main__.py:58
+#: ../migasfree_client/__main__.py:62
 msgid "Synchronize computer devices with server"
 msgstr "Synchroniser les périphériques de l'ordinateur avec le serveur"
 
-#: ../migasfree_client/__main__.py:61
+#: ../migasfree_client/__main__.py:65
 msgid "Synchronize computer hardware with server"
 msgstr "Synchroniser le matériel de l'ordinateur avec le serveur"
 
-#: ../migasfree_client/__main__.py:63
+#: ../migasfree_client/__main__.py:67
 msgid "Upload computer software to server"
 msgstr "Téléverser les logiciels de l'ordinateur vers le serveur"
 
-#: ../migasfree_client/__main__.py:65
+#: ../migasfree_client/__main__.py:69
 msgid "Upload attributes information to server"
 msgstr "Téléverser les informations d'attributs vers le serveur"
 
-#: ../migasfree_client/__main__.py:67
+#: ../migasfree_client/__main__.py:71
 msgid "Upload faults information to server"
 msgstr "Téléverser les informations d'anomalies vers le serveur"
 
-#: ../migasfree_client/__main__.py:69
+#: ../migasfree_client/__main__.py:73
 msgid "Install package"
 msgstr "Installer le paquet"
 
-#: ../migasfree_client/__main__.py:71
+#: ../migasfree_client/__main__.py:75
 msgid "Package to install"
 msgstr "Paquet à installer"
 
-#: ../migasfree_client/__main__.py:75
+#: ../migasfree_client/__main__.py:79
 msgid "Purge package"
 msgstr "Purger le paquet"
 
-#: ../migasfree_client/__main__.py:76
+#: ../migasfree_client/__main__.py:80
 msgid "Package to purge"
 msgstr "Paquet à purger"
 
-#: ../migasfree_client/__main__.py:79
+#: ../migasfree_client/__main__.py:83
 msgid "Get computer traits at server"
 msgstr "Obtenir les caractéristiques de l'ordinateur sur le serveur"
 
-#: ../migasfree_client/__main__.py:81
+#: ../migasfree_client/__main__.py:85
 msgid "Prefix to search"
 msgstr "Préfixe à rechercher"
 
-#: ../migasfree_client/__main__.py:87 ../migasfree_client/__main__.py:138
+#: ../migasfree_client/__main__.py:91 ../migasfree_client/__main__.py:144
 msgid "Get individual value"
 msgstr "Obtenir la valeur individuelle"
 
-#: ../migasfree_client/__main__.py:90
+#: ../migasfree_client/__main__.py:94
 msgid "Computer identification"
 msgstr "Identification de l'ordinateur"
 
-#: ../migasfree_client/__main__.py:91 ../migasfree_client/__main__.py:94
+#: ../migasfree_client/__main__.py:95 ../migasfree_client/__main__.py:98
 msgid "JSON format"
 msgstr "Format JSON"
 
-#: ../migasfree_client/__main__.py:93
+#: ../migasfree_client/__main__.py:97
 msgid "Assigned attributes to computer"
 msgstr "Attributs attribués à l'ordinateur"
 
-#: ../migasfree_client/__main__.py:95
+#: ../migasfree_client/__main__.py:99
 msgid "Get only the CID attribute"
 msgstr "Obtenir uniquement l'attribut CID"
 
-#: ../migasfree_client/__main__.py:97
+#: ../migasfree_client/__main__.py:101
 msgid "Show version info"
 msgstr "Afficher les informations de version"
 
-#: ../migasfree_client/__main__.py:99
+#: ../migasfree_client/__main__.py:103
 msgid "Computer tags"
 msgstr "Étiquettes de l'ordinateur"
 
-#: ../migasfree_client/__main__.py:101
+#: ../migasfree_client/__main__.py:105
 msgid "Get tags in server (JSON format)"
 msgstr "Obtenir les étiquettes sur le serveur (format JSON)"
 
-#: ../migasfree_client/__main__.py:102
+#: ../migasfree_client/__main__.py:106
 msgid "Set tags in server"
 msgstr "Définir les étiquettes sur le serveur"
 
-#: ../migasfree_client/__main__.py:103
+#: ../migasfree_client/__main__.py:107
 msgid "Communicate tags to server"
 msgstr "Communiquer les étiquettes au serveur"
 
-#: ../migasfree_client/__main__.py:105
+#: ../migasfree_client/__main__.py:109
 msgid "Upload files to server"
 msgstr "Téléverser des fichiers vers le serveur"
 
-#: ../migasfree_client/__main__.py:106
+#: ../migasfree_client/__main__.py:110
 msgid "Authorized user to upload at server"
 msgstr "Utilisateur autorisé à téléverser vers le serveur"
 
-#: ../migasfree_client/__main__.py:108
+#: ../migasfree_client/__main__.py:114
 msgid "Project to upload files"
 msgstr "Projet vers lequel téléverser les fichiers"
 
-#: ../migasfree_client/__main__.py:109
+#: ../migasfree_client/__main__.py:115
 msgid "Store at server"
 msgstr "Dépôt sur le serveur"
 
-#: ../migasfree_client/__main__.py:112
+#: ../migasfree_client/__main__.py:118
 msgid "File to upload at server"
 msgstr "Fichier à téléverser vers le serveur"
 
-#: ../migasfree_client/__main__.py:113
+#: ../migasfree_client/__main__.py:119
 msgid "Directory with files to upload at server"
 msgstr "Répertoire avec les fichiers à téléverser vers le serveur"
 
-#: ../migasfree_client/__main__.py:115
+#: ../migasfree_client/__main__.py:121
 msgid "Retrieve computer info at server"
 msgstr "Récupérer les informations de l'ordinateur sur le serveur"
 
-#: ../migasfree_client/__main__.py:140
+#: ../migasfree_client/__main__.py:146
 msgid "Output as JSON"
 msgstr "Sortie au format JSON"
 
-#: ../migasfree_client/__main__.py:142
+#: ../migasfree_client/__main__.py:148
 msgid "Remove client keys"
 msgstr "Supprimer les clés du client"
 
-#: ../migasfree_client/__main__.py:145
+#: ../migasfree_client/__main__.py:151
 msgid "Remove client keys from all servers"
 msgstr "Supprimer les clés du client de tous les serveurs"
 
-#: ../migasfree_client/__main__.py:148
+#: ../migasfree_client/__main__.py:154
 msgid "View or update configuration file"
 msgstr "Afficher ou mettre à jour le fichier de configuration"
 
-#: ../migasfree_client/__main__.py:150
+#: ../migasfree_client/__main__.py:156
 msgid "Set Server in configuration file"
 msgstr "Définir le serveur dans le fichier de configuration"
 
-#: ../migasfree_client/__main__.py:153
+#: ../migasfree_client/__main__.py:159
 msgid "Set Project in configuration file"
 msgstr "Définir le projet dans le fichier de configuration"
 
-#: ../migasfree_client/__main__.py:156
+#: ../migasfree_client/__main__.py:162
 msgid "Set Auto_Update_Packages"
 msgstr "Définir Auto_Update_Packages dans le fichier de configuration"
 
-#: ../migasfree_client/__main__.py:158
+#: ../migasfree_client/__main__.py:164
 msgid "Set Manage_Devices"
 msgstr "Définir Manage_Devices dans le fichier de configuration"
 
-#: ../migasfree_client/__main__.py:159
+#: ../migasfree_client/__main__.py:165
 msgid "Set Upload_Hardware"
 msgstr "Définir Upload_Hardware dans le fichier de configuration"
 
-#: ../migasfree_client/__main__.py:160
+#: ../migasfree_client/__main__.py:166
 msgid "Set Computer_Name"
 msgstr "Définir Computer_Name dans le fichier de configuration"
 
-#: ../migasfree_client/__main__.py:161
+#: ../migasfree_client/__main__.py:167
 msgid "Set Debug in configuration file"
 msgstr "Définir le débogage dans le fichier de configuration"
 
-#: ../migasfree_client/__main__.py:163
+#: ../migasfree_client/__main__.py:169
 msgid "Set Proxy in configuration file"
 msgstr "Définir le proxy dans le fichier de configuration"
 
-#: ../migasfree_client/__main__.py:166
+#: ../migasfree_client/__main__.py:172
 msgid "Set Package_Proxy_Cache"
 msgstr "Définir Package_Proxy_Cache dans le fichier de configuration"
 
-#: ../migasfree_client/__main__.py:169
+#: ../migasfree_client/__main__.py:175
 msgid "Set Verify_Hostname in configuration file"
 msgstr "Définir Verify_Hostname dans le fichier de configuration"
 
-#: ../migasfree_client/__main__.py:171
+#: ../migasfree_client/__main__.py:177
 msgid "Return current configuration as JSON"
 msgstr "Retourner la configuration actuelle en format JSON"
 
-#: ../migasfree_client/__main__.py:173
+#: ../migasfree_client/__main__.py:179
 msgid "Import mTLS certificate from tar file"
 msgstr "Importer le certificat mTLS depuis le fichier tar"
 
-#: ../migasfree_client/__main__.py:175
+#: ../migasfree_client/__main__.py:181
 msgid "Certificate tar file to import"
 msgstr "Fichier tar du certificat à importer"
 
-#: ../migasfree_client/__main__.py:178
+#: ../migasfree_client/__main__.py:184
 msgid "Server hostname or IP"
 msgstr "Nom d'hôte ou IP du serveur"
 
-#: ../migasfree_client/__main__.py:181
+#: ../migasfree_client/__main__.py:187
 msgid "Local and remote package information"
 msgstr "Informations sur les paquets locaux et distants"
 
-#: ../migasfree_client/__main__.py:184
+#: ../migasfree_client/__main__.py:190
 msgid "Get available packages in repositories"
 msgstr "Obtenir les paquets disponibles dans les dépôts"
 
-#: ../migasfree_client/__main__.py:187
+#: ../migasfree_client/__main__.py:193
 msgid "Get all installed packages on the system"
 msgstr "Obtenir tous les paquets installés sur le système"
 
-#: ../migasfree_client/__main__.py:190
+#: ../migasfree_client/__main__.py:196
 msgid "Check which of the given packages are installed"
 msgstr "Vérifier quels paquets parmi ceux donnés sont installés"
 
-#: ../migasfree_client/__main__.py:194
+#: ../migasfree_client/__main__.py:200
 msgid "Verify local credentials and administrative privileges"
 msgstr "Vérifier les identifiants locaux et les privilèges d'administration"
 
-#: ../migasfree_client/__main__.py:196
+#: ../migasfree_client/__main__.py:202
 msgid "Username to verify"
 msgstr "Nom d'utilisateur à vérifier"
 
-#: ../migasfree_client/__main__.py:197
+#: ../migasfree_client/__main__.py:204
 msgid "Password to verify"
 msgstr "Mot de passe à vérifier"
 
-#: ../migasfree_client/__main__.py:199
+#: ../migasfree_client/__main__.py:209
 msgid "View network information"
 msgstr "Afficher les informations réseau"
 
-#: ../migasfree_client/__main__.py:201
+#: ../migasfree_client/__main__.py:211
 msgid "Return current network information as JSON"
 msgstr "Retourner les informations réseau actuelles en format JSON"
 
-#: ../migasfree_client/__main__.py:204
+#: ../migasfree_client/__main__.py:214
 msgid "Get available applications from catalog"
 msgstr "Obtenir les applications disponibles du catalogue"
 
-#: ../migasfree_client/__main__.py:205
+#: ../migasfree_client/__main__.py:215
 msgid "Filter by category ID"
 msgstr "Filtrer par ID de catégorie"
 
-#: ../migasfree_client/__main__.py:206
+#: ../migasfree_client/__main__.py:216
 msgid "Return applications as JSON"
 msgstr "Retourner les applications en format JSON"
 
-#: ../migasfree_client/__main__.py:208
+#: ../migasfree_client/__main__.py:218
 msgid "Get software catalog categories"
 msgstr "Obtenir les catégories du catalogue de logiciels"
 
-#: ../migasfree_client/__main__.py:209
+#: ../migasfree_client/__main__.py:219
 msgid "Return categories as JSON"
 msgstr "Retourner les catégories en format JSON"
 
-#: ../migasfree_client/__main__.py:211
+#: ../migasfree_client/__main__.py:221
 msgid "Get hardware and logical device information"
 msgstr "Obtenir des informations sur le matériel et les périphériques logiques"
 
-#: ../migasfree_client/__main__.py:214
+#: ../migasfree_client/__main__.py:224
 msgid "Get available (unassigned) physical devices"
 msgstr "Obtenir les périphériques physiques disponibles (non assignés)"
 
-#: ../migasfree_client/__main__.py:216
+#: ../migasfree_client/__main__.py:226
 msgid "Get logical device relations"
 msgstr "Obtenir les relations des périphériques logiques"
 
-#: ../migasfree_client/__main__.py:217
+#: ../migasfree_client/__main__.py:227
 msgid "Get capabilities by ID"
 msgstr "Obtenir les capacités par ID"
 
-#: ../migasfree_client/__main__.py:218
+#: ../migasfree_client/__main__.py:228
 msgid "Assign logical device to computer"
 msgstr "Assigner le périphérique logique à l'ordinateur"
 
-#: ../migasfree_client/__main__.py:220
+#: ../migasfree_client/__main__.py:230
 msgid "Unassign logical device from computer"
 msgstr "Désassigner le périphérique logique de l'ordinateur"
 
-#: ../migasfree_client/__main__.py:223
+#: ../migasfree_client/__main__.py:233
 msgid "Set default logical device for computer"
 msgstr "Définir le périphérique logique par défaut pour l'ordinateur"
 
-#: ../migasfree_client/__main__.py:226
+#: ../migasfree_client/__main__.py:236
 msgid "Filter logical relations by device ID"
 msgstr "Filtrer las relations logiques par ID de périphérique"
 
-#: ../migasfree_client/__main__.py:228
+#: ../migasfree_client/__main__.py:238
 msgid "Return data as JSON"
 msgstr "Retourner les données en format JSON"
 
-#: ../migasfree_client/__main__.py:230
+#: ../migasfree_client/__main__.py:240
 msgid "Evaluate script file"
 msgstr "Évaluer le fichier de script"
 
-#: ../migasfree_client/__main__.py:231
+#: ../migasfree_client/__main__.py:241
 msgid "Script file to execute"
 msgstr "Fichier de script à exécuter"
 
-#: ../migasfree_client/__main__.py:247
+#: ../migasfree_client/__main__.py:260
 #, python-format
 msgid "%(program)s version: %(version)s"
 msgstr "%(program)s version : %(version)s"
 
-#: ../migasfree_client/cli/apps.py:53 ../migasfree_client/cli/apps.py:90
-#: ../migasfree_client/cli/device.py:123 ../migasfree_client/cli/device.py:271
+#: ../migasfree_client/cli/apps.py:53 ../migasfree_client/cli/apps.py:91
+#: ../migasfree_client/cli/device.py:123 ../migasfree_client/cli/device.py:252
 msgid "No results found."
 msgstr "Aucun résultat trouvé."
 
@@ -366,31 +371,30 @@ msgstr "Aucun résultat trouvé."
 msgid "Categories"
 msgstr "Catégories"
 
-#: ../migasfree_client/cli/apps.py:56 ../migasfree_client/cli/device.py:338
+#: ../migasfree_client/cli/apps.py:56 ../migasfree_client/cli/device.py:319
 #: ../migasfree_client/cli/info.py:79
 msgid "ID"
 msgstr "ID"
 
-#: ../migasfree_client/cli/apps.py:57 ../migasfree_client/cli/device.py:339
+#: ../migasfree_client/cli/apps.py:57 ../migasfree_client/cli/device.py:320
 msgid "Name"
 msgstr "Nom"
 
-#: ../migasfree_client/cli/apps.py:138
+#: ../migasfree_client/cli/apps.py:139
 #, python-brace-format
 msgid "App ID: {0}"
 msgstr "ID d'application : {0}"
 
-#: ../migasfree_client/cli/attributes.py:49
-#: ../migasfree_client/cli/attributes.py:69 ../migasfree_client/command.py:814
+#: ../migasfree_client/cli/attributes.py:50 ../migasfree_client/command.py:966
 msgid "Review keys or register computer again"
 msgstr "Revoyez les clés ou enregistrez à nouveau l'ordinateur"
 
-#: ../migasfree_client/cli/conf.py:82
+#: ../migasfree_client/cli/conf.py:85
 #, python-format
 msgid "Invalid value for %s: %s"
 msgstr "Valeur invalide pour %s : %s"
 
-#: ../migasfree_client/cli/conf.py:88
+#: ../migasfree_client/cli/conf.py:91
 #, python-format
 msgid "Set %s = %s"
 msgstr "Définir %s = %s"
@@ -407,23 +411,23 @@ msgstr "Périphérique logique désassigné avec succès."
 msgid "Default logical device updated successfully."
 msgstr "Périphérique logique par défaut mis à jour avec succès."
 
-#: ../migasfree_client/cli/device.py:171 ../migasfree_client/cli/device.py:247
-#: ../migasfree_client/cli/device.py:257 ../migasfree_client/cli/device.py:293
-#: ../migasfree_client/cli/device.py:299 ../migasfree_client/cli/device.py:342
-#: ../migasfree_client/cli/device.py:367 ../migasfree_client/cli/device.py:394
+#: ../migasfree_client/cli/device.py:179 ../migasfree_client/cli/device.py:228
+#: ../migasfree_client/cli/device.py:238 ../migasfree_client/cli/device.py:274
+#: ../migasfree_client/cli/device.py:280 ../migasfree_client/cli/device.py:323
+#: ../migasfree_client/cli/device.py:348 ../migasfree_client/cli/device.py:375
 msgid "Unknown"
 msgstr "Inconnu"
 
-#: ../migasfree_client/cli/device.py:278
+#: ../migasfree_client/cli/device.py:259
 msgid "DEFAULT"
 msgstr "PAR DÉFAUT"
 
-#: ../migasfree_client/cli/device.py:287
+#: ../migasfree_client/cli/device.py:268
 #, python-brace-format
 msgid "Device ID: {0}"
 msgstr "ID de périphérique : {0}"
 
-#: ../migasfree_client/cli/device.py:337
+#: ../migasfree_client/cli/device.py:318
 msgid "Capabilities"
 msgstr "Capacités"
 
@@ -435,22 +439,22 @@ msgstr "CLÉ"
 msgid "VALUE"
 msgstr "VALEUR"
 
-#: ../migasfree_client/cli/keys.py:45
+#: ../migasfree_client/cli/keys.py:44
 #, python-format
 msgid "Trying to remove %s directory"
 msgstr "Tentative de suppression du répertoire %s"
 
-#: ../migasfree_client/cli/keys.py:51
-#, python-format
-msgid "An error occurred while deleting directory %s"
-msgstr "Une erreur est survenue lors de la suppression du répertoire %s"
-
-#: ../migasfree_client/cli/keys.py:55
+#: ../migasfree_client/cli/keys.py:50
 #, python-format
 msgid "No such directory %s"
 msgstr "Aucun répertoire de ce nom %s"
 
-#: ../migasfree_client/cli/keys.py:59
+#: ../migasfree_client/cli/keys.py:54
+#, python-format
+msgid "An error occurred while deleting directory %s"
+msgstr "Une erreur est survenue lors de la suppression du répertoire %s"
+
+#: ../migasfree_client/cli/keys.py:58
 #, python-format
 msgid "Directory %s has been removed"
 msgstr "Le répertoire %s a été supprimé"
@@ -475,23 +479,23 @@ msgstr "ASSISTANCE :"
 msgid "MIGASFREE LABEL"
 msgstr "ÉTIQUETTE MIGASFREE"
 
-#: ../migasfree_client/cli/mtls.py:35
+#: ../migasfree_client/cli/mtls.py:36
 msgid "Importing mTLS certificate..."
 msgstr "Importation du certificat mTLS..."
 
-#: ../migasfree_client/cli/network.py:45
+#: ../migasfree_client/cli/network.py:46
 msgid "Network Configuration:"
 msgstr "Configuration réseau :"
 
-#: ../migasfree_client/cli/network.py:46
+#: ../migasfree_client/cli/network.py:47
 msgid "IP Address"
 msgstr "Adresse IP"
 
-#: ../migasfree_client/cli/network.py:47
+#: ../migasfree_client/cli/network.py:48
 msgid "Netmask"
 msgstr "Masque de réseau"
 
-#: ../migasfree_client/cli/network.py:48
+#: ../migasfree_client/cli/network.py:49
 msgid "Network"
 msgstr "Réseau"
 
@@ -521,24 +525,24 @@ msgstr "Version"
 msgid "Architecture"
 msgstr "Architecture"
 
-#: ../migasfree_client/cli/packages.py:94
+#: ../migasfree_client/cli/packages.py:90
 #, python-brace-format
 msgid "Total Installed Packages: {0}"
 msgstr "Total des paquets installés : {0}"
 
-#: ../migasfree_client/cli/packages.py:103
+#: ../migasfree_client/cli/packages.py:99
 msgid "Invalid JSON array provided for packages check."
 msgstr "Tableau JSON non valide fourni pour la vérification des paquets."
 
-#: ../migasfree_client/cli/packages.py:120
+#: ../migasfree_client/cli/packages.py:116
 msgid "Checking package installation status:"
 msgstr "Vérification de l'état de l'installation des paquets :"
 
-#: ../migasfree_client/cli/packages.py:123
+#: ../migasfree_client/cli/packages.py:119
 msgid "Installed"
 msgstr "Installé"
 
-#: ../migasfree_client/cli/packages.py:125
+#: ../migasfree_client/cli/packages.py:121
 msgid "Not Installed"
 msgstr "Non installé"
 
@@ -553,12 +557,12 @@ msgstr ""
 msgid "Check %s file and register again"
 msgstr "Vérifiez le fichier %s et enregistrez-vous à nouveau"
 
-#: ../migasfree_client/cli/register.py:54 ../migasfree_client/cli/upload.py:90
+#: ../migasfree_client/cli/register.py:54 ../migasfree_client/cli/upload.py:123
 #, python-format
 msgid "Empty user. Exiting %s."
 msgstr "Utilisateur vide. Sortie de %s."
 
-#: ../migasfree_client/cli/register.py:59
+#: ../migasfree_client/cli/register.py:59 ../migasfree_client/command.py:392
 msgid "Password"
 msgstr "Mot de passe"
 
@@ -579,216 +583,218 @@ msgstr "Récupération des certificats mTLS..."
 msgid "Searching: %s ..."
 msgstr "Recherche : %s ..."
 
-#: ../migasfree_client/cli/sync.py:103
+#: ../migasfree_client/cli/sync.py:105
 #, python-format
 msgid "%s interrupted or failed (exit code %s)"
 msgstr "%s interrompu ou échoué (code de sortie %s)"
 
-#: ../migasfree_client/cli/sync.py:107
+#: ../migasfree_client/cli/sync.py:109
 #, python-format
 msgid "%s interrupted by user"
 msgstr "%s interrompu par l'utilisateur"
 
-#: ../migasfree_client/cli/sync.py:112
+#: ../migasfree_client/cli/sync.py:114
 #, python-format
 msgid "%s error: %s"
 msgstr "Erreur de %s : %s"
 
-#: ../migasfree_client/cli/sync.py:118
+#: ../migasfree_client/cli/sync.py:120
 msgid "Graphic user"
 msgstr "Utilisateur graphique"
 
-#: ../migasfree_client/cli/sync.py:125
+#: ../migasfree_client/cli/sync.py:127
 #, python-format
 msgid "Name: \"%s\"\n"
 msgstr "Nom : \"%s\"\n"
 
-#: ../migasfree_client/cli/sync.py:126
+#: ../migasfree_client/cli/sync.py:128
 #, python-format
 msgid "Code \"%s\" with error: %s"
 msgstr "Code \"%s\" avec l'erreur : %s"
 
-#: ../migasfree_client/cli/sync.py:140
+#: ../migasfree_client/cli/sync.py:142
 msgid "Evaluating attributes..."
 msgstr "Évaluation des attributs..."
 
-#: ../migasfree_client/cli/sync.py:156
+#: ../migasfree_client/cli/sync.py:158
 #, python-format
 msgid "Error: property %s without value"
 msgstr "Erreur : propriété %s sans valeur"
 
-#: ../migasfree_client/cli/sync.py:161
+#: ../migasfree_client/cli/sync.py:163
 msgid "Executing faults..."
 msgstr "Exécution des anomalies..."
 
-#: ../migasfree_client/cli/sync.py:193
+#: ../migasfree_client/cli/sync.py:195
 msgid "Capturing hardware information..."
 msgstr "Capture des informations matérielles..."
 
-#: ../migasfree_client/cli/sync.py:198
+#: ../migasfree_client/cli/sync.py:200
 #, python-format
 msgid "lshw command failed: %s"
 msgstr "La commande lshw a échoué : %s"
 
-#: ../migasfree_client/cli/sync.py:201
+#: ../migasfree_client/cli/sync.py:203
 msgid "Parsing hardware information..."
 msgstr "Analyse des informations matérielles..."
 
-#: ../migasfree_client/cli/sync.py:202
+#: ../migasfree_client/cli/sync.py:204
 msgid "Hardware information"
 msgstr "Informations matérielles"
 
-#: ../migasfree_client/cli/sync.py:206
+#: ../migasfree_client/cli/sync.py:208
 msgid "Sending hardware information..."
 msgstr "Envoi des informations matérielles..."
 
-#: ../migasfree_client/cli/sync.py:230
+#: ../migasfree_client/cli/sync.py:232
 msgid "Creating repositories..."
 msgstr "Création des dépôts..."
 
-#: ../migasfree_client/cli/sync.py:236
+#: ../migasfree_client/cli/sync.py:238
 #, python-format
 msgid "Error creating repositories: %s"
 msgstr "Erreur lors de la création des dépôts : %s"
 
-#: ../migasfree_client/cli/sync.py:244
+#: ../migasfree_client/cli/sync.py:246
 msgid "Getting repositories metadata..."
 msgstr "Récupération des métadonnées des dépôts..."
 
-#: ../migasfree_client/cli/sync.py:249
+#: ../migasfree_client/cli/sync.py:251
 msgid "Error getting repositories metadata"
 msgstr "Erreur lors de la récupération des métadonnées des dépôts"
 
-#: ../migasfree_client/cli/sync.py:256
+#: ../migasfree_client/cli/sync.py:258
 msgid "Uninstalling packages..."
 msgstr "Désinstallation des paquets..."
 
-#: ../migasfree_client/cli/sync.py:262
+#: ../migasfree_client/cli/sync.py:264 ../migasfree_client/cli/sync.py:798
 #, python-format
 msgid "Error uninstalling packages: %s"
 msgstr "Erreur lors de la désinstallation des paquets : %s"
 
-#: ../migasfree_client/cli/sync.py:269
+#: ../migasfree_client/cli/sync.py:271
 msgid "Installing mandatory packages..."
 msgstr "Installation des paquets obligatoires..."
 
-#: ../migasfree_client/cli/sync.py:275
+#: ../migasfree_client/cli/sync.py:277 ../migasfree_client/cli/sync.py:798
 #, python-format
 msgid "Error installing packages: %s"
 msgstr "Erreur lors de l'installation des paquets : %s"
 
-#: ../migasfree_client/cli/sync.py:282
+#: ../migasfree_client/cli/sync.py:284
 msgid "Updating packages..."
 msgstr "Mise à jour des paquets..."
 
-#: ../migasfree_client/cli/sync.py:288
+#: ../migasfree_client/cli/sync.py:290
 #, python-format
 msgid "Error updating packages: %s"
 msgstr "Erreur lors de la mise à jour des paquets : %s"
 
-#: ../migasfree_client/cli/sync.py:308
+#: ../migasfree_client/cli/sync.py:310
 msgid "Software diff"
 msgstr "Différence logicielle"
 
-#: ../migasfree_client/cli/sync.py:311
+#: ../migasfree_client/cli/sync.py:313
 msgid "Uploading software..."
 msgstr "Téléversement des logiciels..."
 
-#: ../migasfree_client/cli/sync.py:321 ../migasfree_client/cli/tags.py:46
-#: ../migasfree_client/cli/upload.py:63
+#: ../migasfree_client/cli/sync.py:323 ../migasfree_client/cli/tags.py:46
+#: ../migasfree_client/cli/upload.py:96
 msgid "Examples:"
 msgstr "Exemples :"
 
-#: ../migasfree_client/cli/sync.py:323
+#: ../migasfree_client/cli/sync.py:325
 msgid "Register computer at server:"
 msgstr "Enregistrer l'ordinateur sur le serveur :"
 
-#: ../migasfree_client/cli/sync.py:326
+#: ../migasfree_client/cli/sync.py:328
 msgid "Synchronize computer with server:"
 msgstr "Synchroniser l'ordinateur avec le serveur :"
 
-#: ../migasfree_client/cli/sync.py:329
+#: ../migasfree_client/cli/sync.py:331
 msgid "Search package:"
 msgstr "Rechercher le paquet :"
 
-#: ../migasfree_client/cli/sync.py:332
+#: ../migasfree_client/cli/sync.py:334
 msgid "Install package:"
 msgstr "Installer le paquet :"
 
-#: ../migasfree_client/cli/sync.py:335
+#: ../migasfree_client/cli/sync.py:337
 msgid "Purge package:"
 msgstr "Purger le paquet :"
 
-#: ../migasfree_client/cli/sync.py:338
+#: ../migasfree_client/cli/sync.py:340
 msgid "Get computer traits at server:"
 msgstr "Obtenir les caractéristiques de l'ordinateur sur le serveur :"
 
-#: ../migasfree_client/cli/sync.py:344
+#: ../migasfree_client/cli/sync.py:346
 msgid "Getting repositories key..."
 msgstr "Récupération de la clé des dépôts..."
 
-#: ../migasfree_client/cli/sync.py:363 ../migasfree_client/command.py:719
+#: ../migasfree_client/cli/sync.py:365 ../migasfree_client/command.py:819
+#: ../migasfree_client/command.py:832 ../migasfree_client/command.py:845
+#: ../migasfree_client/command.py:866 ../migasfree_client/command.py:896
 msgid "Error writing key file"
 msgstr "Erreur lors de l'écriture du fichier de clé"
 
-#: ../migasfree_client/cli/sync.py:372
+#: ../migasfree_client/cli/sync.py:379
 #, python-format
 msgid "ERROR: not import repositories key: %s!"
 msgstr "ERREUR : clé des dépôts non importée : %s !"
 
-#: ../migasfree_client/cli/sync.py:385
+#: ../migasfree_client/cli/sync.py:392
 msgid "Getting properties..."
 msgstr "Récupération des propriétés..."
 
-#: ../migasfree_client/cli/sync.py:392
+#: ../migasfree_client/cli/sync.py:399
 msgid "Getting fault definitions..."
 msgstr "Récupération des définitions d'anomalies..."
 
-#: ../migasfree_client/cli/sync.py:402
+#: ../migasfree_client/cli/sync.py:409
 msgid "Getting repositories..."
 msgstr "Récupération des dépôts..."
 
-#: ../migasfree_client/cli/sync.py:409
+#: ../migasfree_client/cli/sync.py:416
 msgid "Getting mandatory packages..."
 msgstr "Récupération des paquets obligatoires..."
 
-#: ../migasfree_client/cli/sync.py:417
+#: ../migasfree_client/cli/sync.py:424
 msgid "Getting devices..."
 msgstr "Récupération des périphériques..."
 
-#: ../migasfree_client/cli/sync.py:425 ../migasfree_client/cli/traits.py:44
+#: ../migasfree_client/cli/sync.py:432 ../migasfree_client/cli/traits.py:44
 msgid "Getting traits..."
 msgstr "Récupération des caractéristiques..."
 
-#: ../migasfree_client/cli/sync.py:447
+#: ../migasfree_client/cli/sync.py:454
 msgid "Uploading old errors..."
 msgstr "Téléversement des anciennes erreurs..."
 
-#: ../migasfree_client/cli/sync.py:475
+#: ../migasfree_client/cli/sync.py:482
 msgid "Sending errors to server..."
 msgstr "Envoi des erreurs au serveur..."
 
-#: ../migasfree_client/cli/sync.py:489
+#: ../migasfree_client/cli/sync.py:496
 msgid "Failed to send errors to server"
 msgstr "Échec de l'envoi des erreurs au serveur"
 
-#: ../migasfree_client/cli/sync.py:502
+#: ../migasfree_client/cli/sync.py:509
 msgid "Uploading attributes..."
 msgstr "Téléversement des attributs..."
 
-#: ../migasfree_client/cli/sync.py:517
+#: ../migasfree_client/cli/sync.py:524
 msgid "Uploading faults..."
 msgstr "Téléversement des anomalies..."
 
-#: ../migasfree_client/cli/sync.py:530
+#: ../migasfree_client/cli/sync.py:537
 msgid "Ending synchronization..."
 msgstr "Fin de la synchronisation..."
 
-#: ../migasfree_client/cli/sync.py:549 ../migasfree_client/cli/sync.py:598
+#: ../migasfree_client/cli/sync.py:556 ../migasfree_client/cli/sync.py:605
 msgid "Connecting to migasfree server..."
 msgstr "Connexion au serveur migasfree..."
 
-#: ../migasfree_client/cli/sync.py:555
+#: ../migasfree_client/cli/sync.py:562
 msgid ""
 "Server is saturated. Synchronization will be queued and performed via "
 "migasfree-agent service."
@@ -796,75 +802,75 @@ msgstr ""
 "Le serveur est saturé. La synchronisation sera mise en file d'attente et "
 "effectuée via le service migasfree-agent."
 
-#: ../migasfree_client/cli/sync.py:563
+#: ../migasfree_client/cli/sync.py:570
 msgid "Synchronization"
 msgstr "Synchronisation"
 
-#: ../migasfree_client/cli/sync.py:595 ../migasfree_client/cli/sync.py:605
+#: ../migasfree_client/cli/sync.py:602 ../migasfree_client/cli/sync.py:612
 msgid "Completed operations"
 msgstr "Opérations terminées"
 
-#: ../migasfree_client/cli/sync.py:608
+#: ../migasfree_client/cli/sync.py:615
 msgid "Attributes"
 msgstr "Attributs"
 
-#: ../migasfree_client/cli/sync.py:611
+#: ../migasfree_client/cli/sync.py:618
 msgid "Faults"
 msgstr "Pannes"
 
-#: ../migasfree_client/cli/sync.py:614
+#: ../migasfree_client/cli/sync.py:621
 msgid "Devices"
 msgstr "Périphériques"
 
-#: ../migasfree_client/cli/sync.py:617
+#: ../migasfree_client/cli/sync.py:624
 msgid "Hardware"
 msgstr "Matériel"
 
-#: ../migasfree_client/cli/sync.py:628
+#: ../migasfree_client/cli/sync.py:635
 msgid "Software"
 msgstr "Logiciel"
 
-#: ../migasfree_client/cli/sync.py:654
+#: ../migasfree_client/cli/sync.py:670
 msgid "Running events..."
 msgstr "Exécution des événements..."
 
-#: ../migasfree_client/cli/sync.py:665
+#: ../migasfree_client/cli/sync.py:698
 #, python-format
 msgid "Error running event %s: %s"
 msgstr "Erreur lors de l'exécution de l'événement %s : %s"
 
-#: ../migasfree_client/cli/sync.py:748
+#: ../migasfree_client/cli/sync.py:796
 #, python-format
 msgid "Installing package: %s"
 msgstr "Installation du paquet : %s"
 
-#: ../migasfree_client/cli/sync.py:749
-msgid "Package installation"
-msgstr "Installation de paquets"
-
-#: ../migasfree_client/cli/sync.py:764
+#: ../migasfree_client/cli/sync.py:796
 #, python-format
 msgid "Removing package: %s"
 msgstr "Suppression du paquet : %s"
 
-#: ../migasfree_client/cli/sync.py:765
+#: ../migasfree_client/cli/sync.py:797
+msgid "Package installation"
+msgstr "Installation de paquets"
+
+#: ../migasfree_client/cli/sync.py:797
 msgid "Package removal"
 msgstr "Désinstallation de paquets"
 
-#: ../migasfree_client/cli/sync.py:797
+#: ../migasfree_client/cli/sync.py:852
 msgid "A class was not detected to manage the devices"
 msgstr "Aucune classe n'a été détectée pour gérer les périphériques"
 
-#: ../migasfree_client/cli/sync.py:805 ../migasfree_client/cli/sync.py:812
-#: ../migasfree_client/cli/sync.py:931
+#: ../migasfree_client/cli/sync.py:860 ../migasfree_client/cli/sync.py:867
+#: ../migasfree_client/cli/sync.py:986
 msgid "Synchronizing logical devices..."
 msgstr "Synchronisation des périphériques logiques..."
 
-#: ../migasfree_client/cli/sync.py:806
+#: ../migasfree_client/cli/sync.py:861
 msgid "Printer service is not running"
 msgstr "Le service d'impression n'est pas en cours d'exécution"
 
-#: ../migasfree_client/cli/sync.py:813
+#: ../migasfree_client/cli/sync.py:868
 msgid ""
 "Printer service is required. If not, configure Manage_Devices parameter to "
 "False."
@@ -872,17 +878,17 @@ msgstr ""
 "Le service d'impression est requis. Sinon, configurez le paramètre "
 "Manage_Devices sur False."
 
-#: ../migasfree_client/cli/sync.py:847
+#: ../migasfree_client/cli/sync.py:902
 #, python-format
 msgid "Removing device: %s"
 msgstr "Suppression du périphérique : %s"
 
-#: ../migasfree_client/cli/sync.py:852
+#: ../migasfree_client/cli/sync.py:907
 #, python-format
 msgid "Error removing device: %s"
 msgstr "Erreur lors de la suppression du périphérique : %s"
 
-#: ../migasfree_client/cli/sync.py:867
+#: ../migasfree_client/cli/sync.py:922
 #, python-format
 msgid ""
 "Error: no driver defined for device %s. Please, configure capability %s, in "
@@ -891,32 +897,32 @@ msgstr ""
 "Erreur : aucun pilote défini pour le périphérique %s. Veuillez configurer la "
 "capacité %s, dans le modèle %s %s, et le projet %s"
 
-#: ../migasfree_client/cli/sync.py:880
+#: ../migasfree_client/cli/sync.py:935
 #, python-format
 msgid "Installing device: %s"
 msgstr "Installation du périphérique : %s"
 
-#: ../migasfree_client/cli/sync.py:885
+#: ../migasfree_client/cli/sync.py:940
 #, python-format
 msgid "Error installing device: %s"
 msgstr "Erreur lors de l'installation du périphérique : %s"
 
-#: ../migasfree_client/cli/sync.py:899
+#: ../migasfree_client/cli/sync.py:954
 #, python-format
 msgid "Setting default device: %s"
 msgstr "Définition du périphérique par défaut : %s"
 
-#: ../migasfree_client/cli/sync.py:903
+#: ../migasfree_client/cli/sync.py:958
 #, python-format
 msgid "Error setting default device: %s"
 msgstr "Erreur lors de la définition du périphérique par défaut : %s"
 
-#: ../migasfree_client/cli/sync.py:915
+#: ../migasfree_client/cli/sync.py:970
 msgid "Assigned device(s) but client does not manage devices"
 msgstr ""
 "Périphérique(s) assigné(s) mais le client ne gère pas les périphériques"
 
-#: ../migasfree_client/cli/sync.py:932
+#: ../migasfree_client/cli/sync.py:987
 msgid "Error getting printers information"
 msgstr "Erreur lors de l'obtention des informations des imprimantes"
 
@@ -1011,124 +1017,124 @@ msgstr "Aucune étiquette valide sélectionnée à basculer."
 msgid "Tags set: %s"
 msgstr "Étiquettes définies : %s"
 
-#: ../migasfree_client/cli/upload.py:58 ../migasfree_client/command.py:665
+#: ../migasfree_client/cli/upload.py:91 ../migasfree_client/command.py:766
 msgid "Autoregistering computer..."
 msgstr "Enregistrement automatique de l'ordinateur en cours..."
 
-#: ../migasfree_client/cli/upload.py:65
+#: ../migasfree_client/cli/upload.py:98
 msgid "Upload single package:"
 msgstr "Téléverser un seul paquet :"
 
-#: ../migasfree_client/cli/upload.py:69
+#: ../migasfree_client/cli/upload.py:102
 msgid "Upload package set:"
 msgstr "Téléverser un ensemble de paquets :"
 
-#: ../migasfree_client/cli/upload.py:76 ../migasfree_client/command.py:340
+#: ../migasfree_client/cli/upload.py:109 ../migasfree_client/command.py:406
 msgid "Project"
 msgstr "Projet"
 
-#: ../migasfree_client/cli/upload.py:77
+#: ../migasfree_client/cli/upload.py:110
 msgid "Store"
 msgstr "Dépôt"
 
-#: ../migasfree_client/cli/upload.py:78
+#: ../migasfree_client/cli/upload.py:111
 msgid "User"
 msgstr "Utilisateur"
 
-#: ../migasfree_client/cli/upload.py:81
+#: ../migasfree_client/cli/upload.py:114
 msgid "File"
 msgstr "Fichier"
 
-#: ../migasfree_client/cli/upload.py:83
+#: ../migasfree_client/cli/upload.py:116
 msgid "Directory"
 msgstr "Répertoire"
 
-#: ../migasfree_client/cli/upload.py:88
+#: ../migasfree_client/cli/upload.py:121
 msgid "User to upload at server"
 msgstr "Utilisateur pour téléverser sur le serveur"
 
-#: ../migasfree_client/cli/upload.py:97
+#: ../migasfree_client/cli/upload.py:130
 msgid "Project to upload at server"
 msgstr "Projet vers lequel téléverser sur le serveur"
 
-#: ../migasfree_client/cli/upload.py:99
+#: ../migasfree_client/cli/upload.py:132
 #, python-format
 msgid "Empty project. Exiting %s."
 msgstr "Projet vide. Sortie de %s."
 
-#: ../migasfree_client/cli/upload.py:103
+#: ../migasfree_client/cli/upload.py:136
 msgid "Store to upload at server"
 msgstr "Dépôt vers lequel téléverser sur le serveur"
 
-#: ../migasfree_client/cli/upload.py:105
+#: ../migasfree_client/cli/upload.py:138
 #, python-format
 msgid "Empty store. Exiting %s."
 msgstr "Dépôt vide. Sortie de %s."
 
-#: ../migasfree_client/cli/upload.py:111
+#: ../migasfree_client/cli/upload.py:144
 #, python-format
 msgid "File not found: %s"
 msgstr "Fichier non trouvé : %s"
 
-#: ../migasfree_client/cli/upload.py:145
+#: ../migasfree_client/cli/upload.py:178
 #, python-format
 msgid "Directory not found: %s"
 msgstr "Répertoire non trouvé : %s"
 
-#: ../migasfree_client/cli/upload.py:156
+#: ../migasfree_client/cli/upload.py:191
 #, python-format
 msgid "Uploading file: %s"
 msgstr "Téléversement du fichier : %s"
 
-#: ../migasfree_client/cli/upload.py:185
+#: ../migasfree_client/cli/upload.py:220
 msgid "Creating repository operation..."
 msgstr "Création de l'opération de dépôt..."
 
-#: ../migasfree_client/cli/usercheck.py:289
+#: ../migasfree_client/cli/usercheck.py:370
 msgid "USER AUTHENTICATION STATUS"
 msgstr "ÉTAT DE L'AUTHENTIFICATION DE L'UTILISATEUR"
 
-#: ../migasfree_client/cli/usercheck.py:295
+#: ../migasfree_client/cli/usercheck.py:376
 msgid "Username:"
 msgstr "Nom d'utilisateur :"
 
-#: ../migasfree_client/cli/usercheck.py:296
+#: ../migasfree_client/cli/usercheck.py:377
 msgid "Platform:"
 msgstr "Plateforme :"
 
-#: ../migasfree_client/cli/usercheck.py:297
+#: ../migasfree_client/cli/usercheck.py:378
 msgid "Authenticated:"
 msgstr "Authentifié :"
 
-#: ../migasfree_client/cli/usercheck.py:298
+#: ../migasfree_client/cli/usercheck.py:379
 msgid "Privileges:"
 msgstr "Privilèges :"
 
-#: ../migasfree_client/cli/usercheck.py:299
+#: ../migasfree_client/cli/usercheck.py:380
 msgid "Groups:"
 msgstr "Groupes :"
 
-#: ../migasfree_client/cli/usercheck.py:300
+#: ../migasfree_client/cli/usercheck.py:381
 msgid "Error Details:"
 msgstr "Détails de l'erreur :"
 
-#: ../migasfree_client/cli/usercheck.py:311
+#: ../migasfree_client/cli/usercheck.py:392
 msgid "[YES] Success"
 msgstr "[OUI] Succès"
 
-#: ../migasfree_client/cli/usercheck.py:313
+#: ../migasfree_client/cli/usercheck.py:394
 msgid "[NO] Failed"
 msgstr "[NON] Échec"
 
-#: ../migasfree_client/cli/usercheck.py:318
+#: ../migasfree_client/cli/usercheck.py:399
 msgid "[YES] Administrative Access"
 msgstr "[OUI] Accès administratif"
 
-#: ../migasfree_client/cli/usercheck.py:320
+#: ../migasfree_client/cli/usercheck.py:401
 msgid "[NO] Standard Access"
 msgstr "[NON] Accès standard"
 
-#: ../migasfree_client/command.py:101
+#: ../migasfree_client/command.py:146
 #, python-format
 msgid ""
 "Warning: Failed to configure the log file (%s). Falling back to console "
@@ -1137,91 +1143,91 @@ msgstr ""
 "Avertissement : Échec de la configuration du fichier journal (%s). "
 "Utilisation de la console pour les journaux.\n"
 
-#: ../migasfree_client/command.py:105
+#: ../migasfree_client/command.py:149
 #, python-format
 msgid "Failed to configure the log file (%s)\n"
 msgstr "Échec de la configuration du fichier journal (%s)\n"
 
-#: ../migasfree_client/command.py:342
+#: ../migasfree_client/command.py:408
 msgid "Server"
 msgstr "Serveur"
 
-#: ../migasfree_client/command.py:350
+#: ../migasfree_client/command.py:416
 msgid "Auto update packages"
 msgstr "Mise à jour automatique des paquets"
 
-#: ../migasfree_client/command.py:358
+#: ../migasfree_client/command.py:424
 msgid "Manage devices"
 msgstr "Gérer les périphériques"
 
-#: ../migasfree_client/command.py:366
+#: ../migasfree_client/command.py:432
 msgid "Upload hardware"
 msgstr "Téléverser le matériel"
 
-#: ../migasfree_client/command.py:373
+#: ../migasfree_client/command.py:439
 msgid "Proxy"
 msgstr "Proxy"
 
-#: ../migasfree_client/command.py:375
+#: ../migasfree_client/command.py:441
 msgid "Package Proxy Cache"
 msgstr "Proxy cache de paquets"
 
-#: ../migasfree_client/command.py:382
+#: ../migasfree_client/command.py:448
 msgid "Debug"
 msgstr "Débogage"
 
-#: ../migasfree_client/command.py:384
+#: ../migasfree_client/command.py:450
 msgid "Verify hostname"
 msgstr "Vérifier le nom d'hôte"
 
-#: ../migasfree_client/command.py:392
+#: ../migasfree_client/command.py:458
 msgid "Computer name"
 msgstr "Nom de l'ordinateur"
 
-#: ../migasfree_client/command.py:406
+#: ../migasfree_client/command.py:472
 #: ../migasfree_client/services/renderer.py:118
 msgid "None"
 msgstr "Aucun"
 
-#: ../migasfree_client/command.py:441
+#: ../migasfree_client/command.py:504
 #, python-format
 msgid "Error getting server certificate: %s"
 msgstr "Erreur lors de l'obtention du certificat du serveur : %s"
 
-#: ../migasfree_client/command.py:504
+#: ../migasfree_client/command.py:572
 msgid "mTLS certificates downloaded"
 msgstr "Certificats mTLS téléchargés"
 
-#: ../migasfree_client/command.py:511
+#: ../migasfree_client/command.py:576
 #, python-format
 msgid "Failed to download mTLS certificates: %s"
 msgstr "Échec du téléchargement des certificats mTLS : %s"
 
-#: ../migasfree_client/command.py:565 ../migasfree_client/url_request.py:499
+#: ../migasfree_client/command.py:625 ../migasfree_client/url_request.py:503
 #, python-format
 msgid "Error creating %s directory"
 msgstr "Erreur lors de la création du répertoire %s"
 
-#: ../migasfree_client/command.py:576
+#: ../migasfree_client/command.py:677
 #, python-format
 msgid "Running command %s..."
 msgstr "Exécution de la commande %s..."
 
-#: ../migasfree_client/command.py:581
+#: ../migasfree_client/command.py:682
 #, python-format
 msgid "Command %s failed: %s"
 msgstr "La commande %s a échoué : %s"
 
-#: ../migasfree_client/command.py:588
+#: ../migasfree_client/command.py:689
 msgid "User has insufficient privileges to execute this command"
 msgstr ""
 "L'utilisateur n'a pas les privilèges suffisants pour exécuter cette commande"
 
-#: ../migasfree_client/command.py:627
+#: ../migasfree_client/command.py:722
 msgid "Any PMS was not found. Cannot continue."
 msgstr "Aucun gestionnaire de paquets n'a été trouvé. Impossible de continuer."
 
-#: ../migasfree_client/command.py:651
+#: ../migasfree_client/command.py:752
 msgid ""
 "Permission denied reading security keys. You must run this command with "
 "administrative privileges (root/sudo)."
@@ -1229,7 +1235,7 @@ msgstr ""
 "Permission refusée lors de la lecture des clés de sécurité. Vous devez "
 "exécuter cette commande avec des privilèges administratifs (root/sudo)."
 
-#: ../migasfree_client/command.py:683 ../migasfree_client/command.py:774
+#: ../migasfree_client/command.py:784 ../migasfree_client/command.py:926
 msgid ""
 "Project \"{}\" not found on server. You must create it or review the "
 "\"Project\" parameter in the configuration file."
@@ -1237,33 +1243,33 @@ msgstr ""
 "Projet « {} » introuvable sur le serveur. Vous devez le créer ou vérifier le "
 "paramètre « Project » dans le fichier de configuration."
 
-#: ../migasfree_client/command.py:716
+#: ../migasfree_client/command.py:842
 #, python-format
 msgid "Key %s created!"
 msgstr "Clé %s créée !"
 
-#: ../migasfree_client/command.py:767
+#: ../migasfree_client/command.py:919
 msgid "You must register the computer with a valid user"
 msgstr "Vous devez enregistrer l'ordinateur avec un utilisateur valide"
 
-#: ../migasfree_client/mtls.py:107
+#: ../migasfree_client/mtls.py:108
 #, python-format
 msgid "Certificate file not found: %s"
 msgstr "Fichier de certificat non trouvé : %s"
 
-#: ../migasfree_client/mtls.py:136
+#: ../migasfree_client/mtls.py:137
 msgid "Unsafe link or device entry in tar file"
 msgstr "Lien ou entrée de périphérique non sécurisée dans le fichier tar"
 
-#: ../migasfree_client/mtls.py:139
+#: ../migasfree_client/mtls.py:140
 msgid "Possible path traversal attack in tar file"
 msgstr "Attaque possible de traversée de chemin dans le fichier tar"
 
-#: ../migasfree_client/mtls.py:144 ../migasfree_client/mtls.py:148
+#: ../migasfree_client/mtls.py:145 ../migasfree_client/mtls.py:149
 msgid "No .p12 file found in tar archive"
 msgstr "Aucun fichier .p12 trouvé dans l'archive tar"
 
-#: ../migasfree_client/mtls.py:163
+#: ../migasfree_client/mtls.py:164
 #, python-format
 msgid ""
 "mTLS certificate imported successfully.\n"
@@ -1274,84 +1280,94 @@ msgstr ""
 "Certificat : %s\n"
 "Clé : %s"
 
-#: ../migasfree_client/mtls.py:169
+#: ../migasfree_client/mtls.py:170
 #, python-format
 msgid "Error extracting tar file: %s"
 msgstr "Erreur lors de l'extraction du fichier tar : %s"
 
-#: ../migasfree_client/mtls.py:172
+#: ../migasfree_client/mtls.py:173
 #, python-format
 msgid "Error importing certificate: %s"
 msgstr "Erreur lors de l'importation du certificat : %s"
 
-#: ../migasfree_client/mtls.py:201
+#: ../migasfree_client/mtls.py:202
 #, python-format
 msgid "Failed to load p12 file: %s"
 msgstr "Échec du chargement du fichier p12 : %s"
 
-#: ../migasfree_client/mtls.py:205
+#: ../migasfree_client/mtls.py:206
 msgid "No certificate found in p12 file"
 msgstr "Aucun certificat trouvé dans le fichier p12"
 
-#: ../migasfree_client/mtls.py:208
+#: ../migasfree_client/mtls.py:209
 msgid "No private key found in p12 file"
 msgstr "Aucune clé privée trouvée dans le fichier p12"
 
-#: ../migasfree_client/mtls.py:224
+#: ../migasfree_client/mtls.py:226
 msgid "Certificate and key extracted successfully"
 msgstr "Certificat et clé extraits avec succès"
 
-#: ../migasfree_client/mtls.py:228
+#: ../migasfree_client/mtls.py:230
 #, python-format
 msgid "Error extracting from p12: %s"
 msgstr "Erreur lors de l'extraction depuis le p12 : %s"
 
-#: ../migasfree_client/mtls.py:272
+#: ../migasfree_client/mtls.py:274
 #, python-format
 msgid "Failed to download CA certificate: %s"
 msgstr "Échec du téléchargement du certificat CA : %s"
 
-#: ../migasfree_client/mtls.py:289
+#: ../migasfree_client/mtls.py:291
 msgid "CA certificate is up to date"
 msgstr "Le certificat CA est à jour"
 
-#: ../migasfree_client/mtls.py:306
+#: ../migasfree_client/mtls.py:308
 msgid "CA certificate downloaded successfully"
 msgstr "Certificat CA téléchargé avec succès"
 
-#: ../migasfree_client/mtls.py:406
+#: ../migasfree_client/mtls.py:413
 #, python-format
 msgid "Token request failed: %s"
 msgstr "Échec de la demande de jeton : %s"
 
-#: ../migasfree_client/mtls.py:412
+#: ../migasfree_client/mtls.py:419
 msgid "Token obtained successfully"
 msgstr "Jeton obtenu avec succès"
 
-#: ../migasfree_client/mtls.py:414
+#: ../migasfree_client/mtls.py:421
 msgid "No token in server response"
 msgstr "Aucun jeton dans la réponse du serveur"
 
-#: ../migasfree_client/mtls.py:452
+#: ../migasfree_client/mtls.py:459
 #, python-format
 msgid "Download failed: %s"
 msgstr "Échec du téléchargement : %s"
 
-#: ../migasfree_client/mtls.py:462
+#: ../migasfree_client/mtls.py:469
 msgid "Certificate downloaded successfully"
 msgstr "Certificat téléchargé avec succès"
 
-#: ../migasfree_client/mtls.py:466
+#: ../migasfree_client/mtls.py:473
 msgid "No content in response"
 msgstr "Aucun contenu dans la réponse"
 
-#: ../migasfree_client/pms/pacman.py:216
+#: ../migasfree_client/pms/pacman.py:200
 #, python-format
 msgid ""
 "Add manually \"%s\" to file %s inside \"options\" section as last option"
 msgstr ""
 "Ajoutez manuellement « %s » au fichier %s dans la section « options » en "
 "dernière option"
+
+#: ../migasfree_client/secure.py:162 ../migasfree_client/secure.py:168
+#: ../migasfree_client/secure.py:173
+msgid "Invalid Data"
+msgstr "Données invalides"
+
+#: ../migasfree_client/secure.py:181 ../migasfree_client/secure.py:184
+#: ../migasfree_client/secure.py:189 ../migasfree_client/secure.py:192
+msgid "Invalid Signature"
+msgstr "Signature invalide"
 
 #: ../migasfree_client/services/renderer.py:88
 #, python-format
@@ -1403,7 +1419,7 @@ msgstr "Ok"
 msgid "Failed"
 msgstr "Échoué"
 
-#: ../migasfree_client/url_request.py:217
+#: ../migasfree_client/url_request.py:218
 msgid ""
 "Permission denied reading mTLS security keys. You must run this command with "
 "administrative privileges (root/sudo)."
@@ -1411,69 +1427,70 @@ msgstr ""
 "Permission refusée lors de la lecture des clés de sécurité mTLS. Vous devez "
 "exécuter cette commande avec des privilèges administratifs (root/sudo)."
 
-#: ../migasfree_client/url_request.py:496
+#: ../migasfree_client/url_request.py:500
 #, python-format
 msgid "HTTP error code: %s"
 msgstr "Code d'erreur HTTP : %s"
 
-#: ../migasfree_client/url_request.py:512
+#: ../migasfree_client/url_request.py:516
 #, python-format
 msgid "Error response saved to: %s"
 msgstr "Réponse d'erreur enregistrée dans : %s"
 
-#: ../migasfree_client/url_request.py:516
+#: ../migasfree_client/url_request.py:520
 #, python-format
 msgid "Error: %s"
 msgstr "Erreur : %s"
 
-#: ../migasfree_client/url_request.py:518
+#: ../migasfree_client/url_request.py:522
 #, python-format
 msgid "Status code: %s"
 msgstr "Code d'état : %s"
 
-#: ../migasfree_client/utils/mfc.py:99
+#: ../migasfree_client/utils/mfc.py:97
 #, python-format
 msgid "Another instance of %(cmd)s is running: %(pid)d"
 msgstr "Une autre instance de %(cmd)s est en cours d'exécution : %(pid)d"
 
-#: ../migasfree_client/utils/mfc.py:101
+#: ../migasfree_client/utils/mfc.py:99
 #, python-format
 msgid "Another instance of %(cmd)s is running"
 msgstr "Une autre instance de %(cmd)s est déjà en cours d'exécution"
 
-#: ../migasfree_client/utils/process.py:274
+#: ../migasfree_client/utils/process.py:258
+#: ../migasfree_client/utils/process.py:322
 #, python-format
 msgid "\"%s\" command expired timeout"
 msgstr "La commande \"%s\" a expiré (délai dépassé)"
 
-#: ../migasfree_client/utils/session.py:243
+#: ../migasfree_client/utils/session.py:198
 msgid "yes"
 msgstr "oui"
 
-#: ../migasfree_client/utils/session.py:243
+#: ../migasfree_client/utils/session.py:198
 msgid "y"
 msgstr "o"
 
-#: ../migasfree_client/utils/session.py:243
+#: ../migasfree_client/utils/session.py:198
 msgid "no"
 msgstr "non"
 
-#: ../migasfree_client/utils/session.py:243
+#: ../migasfree_client/utils/session.py:198
 msgid "n"
 msgstr "n"
 
-#: ../migasfree_client/utils/session.py:245
+#: ../migasfree_client/utils/session.py:200
 msgid "[y/n]"
 msgstr "[o/n]"
 
-#: ../migasfree_client/utils/session.py:247
+#: ../migasfree_client/utils/session.py:202
 msgid "[Y/n]"
 msgstr "[O/n]"
 
-#: ../migasfree_client/utils/session.py:249
+#: ../migasfree_client/utils/session.py:204
 msgid "[y/N]"
 msgstr "[o/N]"
 
-#: ../migasfree_client/utils/session.py:262
+#: ../migasfree_client/utils/session.py:217
 msgid "Please respond with 'yes' or 'no' (or 'y' or 'n')."
 msgstr "Veuillez répondre par 'oui' ou 'non' (ou 'o' ou 'n')."
