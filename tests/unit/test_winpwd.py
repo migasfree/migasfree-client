@@ -23,7 +23,7 @@ if not is_windows():
 # On Linux, they'll be our mocks from sys.modules.
 import win32net  # noqa: E402
 
-from migasfree_client.winpwd import getpwall, getpwnam, getpwuid, struct_passwd  # noqa: E402
+from migasfree_client.winpwd import getpwnam, getpwuid, struct_passwd  # noqa: E402
 
 
 class TestWinPwd(unittest.TestCase):
@@ -125,16 +125,6 @@ class TestWinPwd(unittest.TestCase):
         mock_getinfo.side_effect = win32net.error('User not found')
         with self.assertRaises(KeyError):
             getpwnam('nonexistent')
-
-    @patch('win32net.NetUserEnum')
-    @patch('migasfree_client.winpwd.getpwnam')
-    def test_getpwall(self, mock_getpwnam, mock_enum):
-        mock_enum.return_value = ([{'name': 'u1'}, {'name': 'u2'}], 2, 0)
-        mock_getpwnam.side_effect = lambda x: struct_passwd(x, 'x', 's', '', '', '', '')
-
-        users = getpwall()
-        self.assertEqual(len(users), 2)
-        self.assertEqual(users[0].pw_name, 'u1')
 
 
 if __name__ == '__main__':

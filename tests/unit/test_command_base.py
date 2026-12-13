@@ -50,11 +50,6 @@ class TestMigasFreeCommandBase(unittest.TestCase):
             self.cmd._mtls_key = None
             self.cmd._ca_cert = None
 
-    def test_api_endpoint(self):
-        """Test API endpoint construction"""
-        endpoint = self.cmd.api_endpoint('/api/v1/test/')
-        self.assertEqual(endpoint, 'http://localhost/api/v1/test/')
-
     def test_verify_hostname_default(self):
         """Test verify_hostname default value is True"""
         self.assertTrue(self.cmd.migas_verify_hostname)
@@ -144,9 +139,7 @@ class TestMigasFreeCommandBase(unittest.TestCase):
         self.cmd._url_request.run.return_value = 999
         with patch.object(self.cmd, '_get_keys_path', return_value='/tmp'), patch(
             'os.path.isfile', return_value=True
-        ), patch.object(self.cmd, 'api_endpoint', return_value='http://api'), patch(
-            'migasfree_client.utils.get_hardware_uuid', return_value='uuid'
-        ):
+        ), patch('migasfree_client.utils.get_hardware_uuid', return_value='uuid'):
             self.cmd.get_computer_id()
             self.assertEqual(self.cmd._computer_id, 999)
 
@@ -356,6 +349,14 @@ class TestMigasFreeCommandBase(unittest.TestCase):
         args = MagicMock(password_stdin=True, password=None)
         with patch('sys.stdin', io.StringIO('stdin-secret\r\n')):
             self.assertEqual(MigasFreeCommand._resolve_password(args), 'stdin-secret')
+
+    @patch('migasfree_client.command.utils.execute')
+    @patch('migasfree_client.command.shutil.which', side_effect=lambda cmd: '/usr/bin/apt' if cmd == 'apt' else None)
+    def test_search_pms_uses_shutil_which(self, mock_which, mock_execute):
+        """Test _search_pms resolves PMS via shutil.which without spawning subprocesses"""
+        self.assertEqual(MigasFreeCommand._search_pms(), 'Apt')
+        mock_execute.assert_not_called()
+        mock_which.assert_called()
 
 
 if __name__ == '__main__':

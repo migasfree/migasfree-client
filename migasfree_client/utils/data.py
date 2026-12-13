@@ -93,17 +93,6 @@ def _bytes_to_str(data):
     return data
 
 
-def grep(string, list_strings):
-    """
-    http://casa.colorado.edu/~ginsbura/pygrep.htm
-    py grep command
-    sample command: grep("^x", dir())
-    syntax: grep(regexp_string, list_of_strings_to_search)
-    """
-    expr = re.compile(string)
-    return [elem for elem in list_strings if expr.match(elem)]
-
-
 def compare_lists(a, b):
     """
     list compare_lists(list a, list b)
@@ -124,10 +113,6 @@ def cast_to_bool(value, default=False):
         return True
 
     return default
-
-
-def escape_quotes(text):
-    return text.replace('"', '\\"')
 
 
 def _is_sensitive_key(key):

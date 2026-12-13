@@ -322,24 +322,3 @@ def timeout_execute(cmd, timeout=60, **kwargs):
         return 1, '', _('"%s" command expired timeout') % cmd
 
     return process.returncode, _bytes_to_str(output), _bytes_to_str(error)
-
-
-def demote(user_uid, user_gid):
-    def result():
-        if hasattr(os, 'initgroups'):
-            initialized = False
-            with contextlib.suppress(ImportError, KeyError, OSError):
-                import pwd
-
-                username = pwd.getpwuid(user_uid).pw_name
-                os.initgroups(username, user_gid)
-                initialized = True
-            if not initialized and hasattr(os, 'setgroups'):
-                os.setgroups([])
-        elif hasattr(os, 'setgroups'):
-            os.setgroups([])
-
-        os.setgid(user_gid)
-        os.setuid(user_uid)
-
-    return result

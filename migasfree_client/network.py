@@ -89,29 +89,6 @@ def get_iface_cidr(iface):
     return cidr
 
 
-def get_gateway():
-    """
-    string get_gateway(void)
-    reads the default gateway directly from /proc
-    from http://stackoverflow.com/questions/2761829/
-        python-get-default-gateway-for-a-local-interface-ip-address-in-linux
-    """
-    try:
-        with open('/proc/net/route') as fh:
-            for line in fh:
-                fields = line.strip().split()
-                if len(fields) < 4:
-                    continue
-                if fields[1] != '00000000' or not int(fields[3], 16) & 2:
-                    continue
-
-                return socket.inet_ntoa(struct.pack('=L', int(fields[2], 16)))
-    except (OSError, ValueError):
-        return None
-
-    return None
-
-
 def get_interfaces():
     _interfaces = netifaces.interfaces()
     if 'lo' in _interfaces:

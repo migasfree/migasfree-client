@@ -74,13 +74,6 @@ INSTALL_REQUIRES = [
 
 DATA_FILES = [
     (
-        'share/icons/hicolor/scalable/apps',
-        [
-            'icons/scalable/migasfree.svg',
-            'icons/scalable/migasfree-server-network.svg',
-        ],
-    ),
-    (
         'share/doc/migasfree-client',
         [
             'AUTHORS',

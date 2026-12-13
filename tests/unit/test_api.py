@@ -17,40 +17,10 @@
 Unit tests for migasfree_client.api module (MigasApiClient).
 """
 
-import errno
 import unittest
 from unittest.mock import MagicMock, patch
 
-import requests
-
-from migasfree_client.api import (
-    MigasApiClient,
-    MigasApiConnectionError,
-    MigasApiError,
-    MigasApiNotFoundError,
-    MigasApiSecurityError,
-    MigasApiUnauthorizedError,
-)
-
-
-class TestMigasApiExceptions(unittest.TestCase):
-    """Tests for custom API exceptions."""
-
-    def test_api_error_str_without_code(self):
-        err = MigasApiError('Something went wrong')
-        self.assertEqual(str(err), 'Something went wrong')
-        self.assertIsNone(err.code)
-
-    def test_api_error_str_with_code(self):
-        err = MigasApiError('Not found', code=404)
-        self.assertEqual(str(err), 'Not found (code: 404)')
-        self.assertEqual(err.code, 404)
-
-    def test_subclass_inheritance(self):
-        self.assertTrue(issubclass(MigasApiConnectionError, MigasApiError))
-        self.assertTrue(issubclass(MigasApiNotFoundError, MigasApiError))
-        self.assertTrue(issubclass(MigasApiUnauthorizedError, MigasApiError))
-        self.assertTrue(issubclass(MigasApiSecurityError, MigasApiError))
+from migasfree_client.api import MigasApiClient
 
 
 class TestMigasApiClientInit(unittest.TestCase):
@@ -163,63 +133,6 @@ class TestMigasApiClientCall(unittest.TestCase):
             upload_files=None,
             method='POST',
         )
-
-    def test_call_error_without_raise_for_status(self):
-        error_resp = {'error': {'info': 'Not found', 'code': 404}}
-        self.transport.run.return_value = error_resp
-
-        result = self.client.call('get_info', raise_for_status=False)
-        self.assertEqual(result, error_resp)
-
-    def test_call_raise_for_status_not_found(self):
-        self.transport.run.return_value = {'error': {'info': 'Computer not found', 'code': requests.codes.not_found}}
-
-        with self.assertRaises(MigasApiNotFoundError) as ctx:
-            self.client.call('get_info', raise_for_status=True)
-
-        self.assertIn('Computer not found', str(ctx.exception))
-        self.assertEqual(ctx.exception.code, 404)
-
-    def test_call_raise_for_status_unauthorized(self):
-        self.transport.run.return_value = {'error': {'info': 'Forbidden', 'code': requests.codes.forbidden}}
-
-        with self.assertRaises(MigasApiUnauthorizedError) as ctx:
-            self.client.call('get_info', raise_for_status=True)
-
-        self.assertEqual(ctx.exception.code, 403)
-
-    def test_call_raise_for_status_connection_error(self):
-        self.transport.run.return_value = {'error': {'info': 'Connection refused', 'code': errno.ECONNREFUSED}}
-
-        with self.assertRaises(MigasApiConnectionError) as ctx:
-            self.client.call('get_info', raise_for_status=True)
-
-        self.assertEqual(ctx.exception.code, errno.ECONNREFUSED)
-
-    def test_call_raise_for_status_security_error(self):
-        self.transport.run.return_value = {'error': {'info': 'Invalid Signature', 'code': errno.EBADMSG}}
-
-        with self.assertRaises(MigasApiSecurityError) as ctx:
-            self.client.call('get_info', raise_for_status=True)
-
-        self.assertEqual(ctx.exception.code, errno.EBADMSG)
-        self.assertIn('Invalid Signature', str(ctx.exception))
-
-    def test_call_raise_for_status_generic_error(self):
-        self.transport.run.return_value = {'error': {'info': 'Server error', 'code': 500}}
-
-        with self.assertRaises(MigasApiError) as ctx:
-            self.client.call('get_info', raise_for_status=True)
-
-        self.assertEqual(ctx.exception.code, 500)
-
-    def test_call_raise_for_status_string_error(self):
-        self.transport.run.return_value = {'error': 'Raw error string'}
-
-        with self.assertRaises(MigasApiError) as ctx:
-            self.client.call('get_info', raise_for_status=True)
-
-        self.assertIn('Raw error string', str(ctx.exception))
 
 
 class TestMigasApiClientMethods(unittest.TestCase):
@@ -336,11 +249,6 @@ class TestMigasApiClientMethods(unittest.TestCase):
         sw = {'id': 42, 'packages': []}
         self.client.upload_software(sw, exit_on_error=True)
         self.client.call.assert_called_once_with('upload_software', data=sw, exit_on_error=True)
-
-    def test_upload_devices_changes(self):
-        devs = {'id': 42, 'devices': []}
-        self.client.upload_devices_changes(devs, exit_on_error=True)
-        self.client.call.assert_called_once_with('upload_devices_changes', data=devs, exit_on_error=True)
 
     def test_upload_sync(self):
         sync_data = {'id': 42, 'status': 'success'}

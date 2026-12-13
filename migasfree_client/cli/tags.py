@@ -290,10 +290,12 @@ class MigasFreeTags(MigasFreeCommand):
             if not self._quiet:
                 self._show_running_options()
 
-            rules = self.set_tags()
             if args.set is not None:
                 with lock_file_context(self.CMD, self.LOCK_FILE):
+                    rules = self.set_tags()
                     self._apply_rules(rules)
+            else:
+                self.set_tags()
 
             self.end_of_transmission()
 

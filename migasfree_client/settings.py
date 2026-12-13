@@ -28,7 +28,6 @@ if is_windows():
     data_path = os.path.join(sysconfig.get_paths()['data'], 'share')
 
     APP_DATA_PATH = os.path.join(program_data_path, 'migasfree-client')
-    DOC_PATH = os.path.join(data_path, 'doc')
     KEYS_PATH = os.path.join(APP_DATA_PATH, 'keys')
     DEVICES_PATH = os.path.join(APP_DATA_PATH, 'devices')
     MTLS_PATH = os.path.join(APP_DATA_PATH, 'mtls')
@@ -38,7 +37,6 @@ if is_windows():
     else:
         TMP_PATH = os.path.join(tempfile.gettempdir(), 'migasfree-client')
         LOG_FILE = os.path.join(TMP_PATH, 'migasfree.log')
-    ICON_PATH = os.path.join(data_path, 'icons', 'hicolor', 'scalable')
     LOCALE_PATH = os.path.join(data_path, 'locale')
 
     CONF_FILE = os.environ.get('MIGASFREE_CONF', os.path.join(APP_DATA_PATH, 'migasfree.conf'))
@@ -47,7 +45,6 @@ if is_windows():
     TRAITS_FILE = os.path.join(APP_DATA_PATH, 'computer_traits.json')
 else:
     APP_DATA_PATH = '/usr/share/migasfree-client'
-    DOC_PATH = '/usr/share/doc/migasfree-client'
     KEYS_PATH = '/var/migasfree-client/keys'
     DEVICES_PATH = '/var/migasfree-client/devices'
     MTLS_PATH = '/var/migasfree-client/mtls'
@@ -66,7 +63,6 @@ else:
         else:
             TMP_PATH = f'/tmp/migasfree-client-{os.getuid()}'
         LOG_FILE = os.path.join(TMP_PATH, 'migasfree.log')
-    ICON_PATH = '/usr/share/icons/hicolor/scalable'
     LOCALE_PATH = '/usr/share/locale'
 
     CONF_FILE = os.environ.get('MIGASFREE_CONF', '/etc/migasfree.conf')

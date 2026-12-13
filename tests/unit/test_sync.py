@@ -278,9 +278,8 @@ class TestMigasFreeSync(unittest.TestCase):
     def test_save_computer_success(self, mock_uuid, mock_net):
         """Test computer registration flow"""
         self.sync._url_request.run.return_value = {'id': 123}
-        with patch.object(self.sync, 'api_endpoint', return_value='http://api'):
-            result = self.sync._save_computer('user', 'pass')
-            self.assertEqual(result, 123)
+        result = self.sync._save_computer('user', 'pass')
+        self.assertEqual(result, 123)
 
     @patch('migasfree_client.availability.check_availability', return_value=(True, 0))
     @patch.object(MigasFreeSync, 'upload_old_errors')

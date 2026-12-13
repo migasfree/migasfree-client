@@ -22,9 +22,10 @@ import logging.config
 import logging.handlers
 import os
 import platform
+import shutil
 import ssl
 import sys
-from urllib.parse import urljoin, urlparse
+from urllib.parse import urlparse
 
 import requests
 from rich.console import Console
@@ -201,8 +202,6 @@ class MigasFreeCommand:
     """
     Interface class
     """
-
-    URLS = MigasApiClient.URLS
 
     CMD = 'migasfree'  # /usr/bin/migasfree
     LOCK_FILE = os.path.join(settings.TMP_PATH, f'{CMD}.pid')
@@ -479,9 +478,6 @@ class MigasFreeCommand:
     def _write_error(self, msg, append=False):
         self.renderer.write_error(msg, append=append)
 
-    def _usage_examples(self):
-        raise NotImplementedError
-
     def operation_ok(self, info=''):
         self.renderer.operation_ok(info)
 
@@ -621,11 +617,6 @@ class MigasFreeCommand:
     def api_protocol(self):
         return self.migas_protocol
 
-    def api_endpoint(self, path):
-        if hasattr(self, 'api') and self.api:
-            return self.api.endpoint(path)
-        return urljoin(self._url_base, path)
-
     def _check_path(self, path):
         if not os.path.isdir(path):
             try:
@@ -700,14 +691,8 @@ class MigasFreeCommand:
 
     @staticmethod
     def _search_pms():
-        cmd_to_find = 'command -v'
-        if utils.is_windows():
-            cmd_to_find = 'where'
-
         for item in get_available_pms():
-            cmd = f'{cmd_to_find} {item[0]}'
-            ret, _, _ = utils.execute(cmd, interactive=False)
-            if ret == 0:
+            if shutil.which(item[0]):
                 return item[1]
 
         return None

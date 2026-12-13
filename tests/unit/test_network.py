@@ -2,7 +2,7 @@
 Unit tests for migasfree_client.network module
 """
 
-from unittest.mock import mock_open, patch
+from unittest.mock import patch
 
 from migasfree_client import network
 
@@ -188,42 +188,3 @@ class TestMACAddress:
         mock_interfaces.return_value = []
         result = network.get_first_mac()
         assert result == ''
-
-
-class TestGateway:
-    """Tests for gateway detection"""
-
-    @patch(
-        'builtins.open',
-        new_callable=mock_open,
-        read_data="""Iface\tDestination\tGateway \tFlags\tRefCnt\tUse\tMetric\tMask\t\tMTU\tWindow\tIRTT
-eth0\t00000000\tC0A80101\t0003\t0\t0\t0\t00000000\t0\t0\t0
-eth0\tC0A80100\t00000000\t0001\t0\t0\t0\tFFFFFF00\t0\t0\t0
-""",
-    )
-    def test_get_gateway(self, mock_file):
-        """Test getting default gateway from /proc/net/route"""
-        result = network.get_gateway()
-        # C0A80101 in hex = 192.168.1.1 in little-endian
-        assert result == '1.1.168.192'  # Due to little-endian byte order
-
-    @patch(
-        'builtins.open',
-        new_callable=mock_open,
-        read_data="""Iface\tDestination\tGateway \tFlags\tRefCnt\tUse\tMetric\tMask\t\tMTU\tWindow\tIRTT
-eth0\tC0A80100\t00000000\t0001\t0\t0\t0\tFFFFFF00\t0\t0\t0
-""",
-    )
-    def test_get_gateway_no_default_route(self, mock_file):
-        """Test getting gateway when no default route exists"""
-        result = network.get_gateway()
-        assert result is None
-
-    @patch(
-        'builtins.open',
-        new_callable=mock_open,
-        read_data='short\neth0\t00000000\t0101A8C0\t0003\n',
-    )
-    def test_get_gateway_skips_short_lines_and_host_endian(self, mock_file):
-        result = network.get_gateway()
-        assert result == '192.168.1.1'

@@ -216,21 +216,6 @@ class TestFileOperations:
         leftovers = [name for name in os.listdir(tmp_dir) if name.startswith('.tmp_')]
         assert leftovers == []
 
-    def test_remove_file_existing(self, tmp_dir):
-        """Test removing existing file"""
-        file_path = os.path.join(tmp_dir, 'to_remove.txt')
-        with open(file_path, 'w') as f:
-            f.write('content')
-
-        utils.remove_file(file_path)
-        assert not os.path.exists(file_path)
-
-    def test_remove_file_nonexistent(self, tmp_dir):
-        """Test removing non-existent file doesn't raise error"""
-        file_path = os.path.join(tmp_dir, 'nonexistent.txt')
-        # Should not raise exception
-        utils.remove_file(file_path)
-
 
 class TestListComparison:
     """Tests for list comparison functions"""
@@ -283,19 +268,6 @@ class TestListComparison:
         list_b = ['pkgB', 'pkgD', 'pkgA']
         result = utils.compare_lists(list_a, list_b)
         assert result == ['+pkgD', '-pkgC']
-
-    def test_compare_files(self, tmp_dir):
-        """Test comparing two files"""
-        file_a = os.path.join(tmp_dir, 'file_a.txt')
-        file_b = os.path.join(tmp_dir, 'file_b.txt')
-
-        with open(file_a, 'w') as f:
-            f.write('line1\\nline2\\nline3')
-        with open(file_b, 'w') as f:
-            f.write('line1\\nline2_modified\\nline3')
-
-        result = utils.compare_files(file_a, file_b)
-        assert len(result) > 0
 
 
 class TestTypeConversion:
@@ -611,59 +583,6 @@ class TestGetHostname:
         assert '.' not in result
 
 
-class TestEscapeQuotes:
-    """Tests for escape_quotes function"""
-
-    def test_escape_quotes_with_quotes(self):
-        """Test escaping double quotes"""
-        text = 'Hello "World"'
-        result = utils.escape_quotes(text)
-        assert result == 'Hello \\"World\\"'
-
-    def test_escape_quotes_no_quotes(self):
-        """Test string without quotes remains unchanged"""
-        text = 'Hello World'
-        result = utils.escape_quotes(text)
-        assert result == text
-
-    def test_escape_quotes_multiple(self):
-        """Test escaping multiple quotes"""
-        text = '"one" "two" "three"'
-        result = utils.escape_quotes(text)
-        assert result == '\\"one\\" \\"two\\" \\"three\\"'
-
-    def test_escape_quotes_empty_string(self):
-        """Test empty string"""
-        result = utils.escape_quotes('')
-        assert result == ''
-
-
-class TestGrep:
-    """Tests for grep function"""
-
-    def test_grep_finds_matches(self):
-        """Test grep finds matching items"""
-        items = ['apple', 'apricot', 'banana', 'avocado']
-        result = utils.grep('^a', items)
-        assert 'apple' in result
-        assert 'apricot' in result
-        assert 'avocado' in result
-        assert 'banana' not in result
-
-    def test_grep_no_matches(self):
-        """Test grep returns empty list when no matches"""
-        items = ['apple', 'banana', 'cherry']
-        result = utils.grep('^z', items)
-        assert result == []
-
-    def test_grep_regex_pattern(self):
-        """Test grep with regex pattern"""
-        items = ['test1', 'test2', 'foo', 'test3']
-        result = utils.grep(r'^test\d+', items)
-        assert len(result) == 3
-        assert 'foo' not in result
-
-
 class TestGetUserInfo:
     """Tests for get_user_info function"""
 
@@ -705,27 +624,6 @@ class TestGetUserInfo:
         with patch('migasfree_client.utils.system.pwd') as mock_pwd:
             mock_pwd.getpwnam.side_effect = KeyError('not found')
             assert utils.get_user_info('ghost_user_xyz') is False
-
-
-class TestIsXsession:
-    """Tests for is_xsession function"""
-
-    @patch.dict(os.environ, {'DISPLAY': ':0'}, clear=False)
-    def test_is_xsession_with_display(self):
-        """Test is_xsession returns True when DISPLAY is set"""
-        result = utils.is_xsession()
-        assert result is True
-
-    def test_is_xsession_without_display(self):
-        """Test is_xsession returns False when DISPLAY is not set"""
-        with patch.dict(os.environ, {}, clear=True):
-            # Force DISPLAY to be absent
-            if 'DISPLAY' in os.environ:
-                del os.environ['DISPLAY']
-            with patch.object(os.environ, 'get', return_value=None):
-                result = os.environ.get('DISPLAY') is not None
-                # Just verify the logic
-                assert result is False or result is True
 
 
 class TestBytesToStrHelper:
@@ -1193,18 +1091,6 @@ class TestLockFile:
             assert exc_info.value.code == errno.EPERM
 
 
-def test_execute_as_user_handles_unknown_user():
-    """Test execute_as_user safely returns without error when get_user_info returns False"""
-    with patch('migasfree_client.utils.session.get_current_user', return_value='ghost~'), patch(
-        'migasfree_client.utils.session.get_user_info', return_value=False
-    ), patch('migasfree_client.utils.session.subprocess.Popen') as mock_popen, patch(
-        'migasfree_client.utils.session.logger.warning'
-    ) as mock_warn:
-        utils.execute_as_user(['echo', 'hi'])
-        mock_popen.assert_not_called()
-        mock_warn.assert_called_once()
-
-
 def test_init_lang_fallback_when_locale_is_none():
     """Test __init__ falls back to C.UTF-8 when LANG is unset and locale.getlocale() returns None"""
     import importlib
@@ -1302,43 +1188,6 @@ def test_execute_timeout_kills_hanging_process():
     )
     assert ret == 1
     assert 'expired timeout' in err
-
-
-@pytest.mark.skipif(sys.platform == 'win32', reason='POSIX group test')
-def test_demote_drops_supplementary_groups():
-    """Test demote() initializes target user's supplementary groups (or clears groups) before setgid/setuid"""
-    call_order = []
-
-    def record(name):
-        def _fn(*args):
-            call_order.append((name, args))
-
-        return _fn
-
-    with patch('pwd.getpwuid', return_value=MagicMock(pw_name='nobody')), patch(
-        'os.initgroups', side_effect=record('initgroups'), create=True
-    ), patch('os.setgid', side_effect=record('setgid')), patch('os.setuid', side_effect=record('setuid')):
-        utils.demote(65534, 65534)()
-
-    assert call_order == [
-        ('initgroups', ('nobody', 65534)),
-        ('setgid', (65534,)),
-        ('setuid', (65534,)),
-    ]
-
-    fallback_order = []
-    with patch('pwd.getpwuid', side_effect=KeyError('missing')), patch(
-        'os.setgroups', side_effect=lambda g: fallback_order.append(('setgroups', g)), create=True
-    ), patch('os.setgid', side_effect=lambda g: fallback_order.append(('setgid', g))), patch(
-        'os.setuid', side_effect=lambda u: fallback_order.append(('setuid', u))
-    ):
-        utils.demote(99999, 99999)()
-
-    assert fallback_order == [
-        ('setgroups', []),
-        ('setgid', 99999),
-        ('setuid', 99999),
-    ]
 
 
 def test_get_hardware_uuid_and_smbios_use_sudo_non_interactive_and_timeout():

@@ -13,45 +13,12 @@
 # You should have received a copy of the GNU General Public License
 # along with this program. If not, see <http://www.gnu.org/licenses/>.
 
-import errno
 import logging
 from urllib.parse import urljoin
-
-import requests
 
 from .url_request import UrlRequest
 
 logger = logging.getLogger('migasfree_client')
-
-
-class MigasApiError(Exception):
-    """Base exception for MigasApiClient errors."""
-
-    def __init__(self, message, code=None):
-        super().__init__(message)
-        self.message = message
-        self.code = code
-
-    def __str__(self):
-        if self.code is not None:
-            return f'{self.message} (code: {self.code})'
-        return str(self.message)
-
-
-class MigasApiConnectionError(MigasApiError):
-    """Raised when communication with the Migasfree server fails."""
-
-
-class MigasApiNotFoundError(MigasApiError):
-    """Raised when a requested resource is not found (HTTP 404)."""
-
-
-class MigasApiUnauthorizedError(MigasApiError):
-    """Raised on authentication or authorization failure (HTTP 401 / 403)."""
-
-
-class MigasApiSecurityError(MigasApiError):
-    """Raised when cryptographic verification (JWS/JWE/mTLS) fails."""
 
 
 class MigasApiClient:
@@ -80,7 +47,6 @@ class MigasApiClient:
         'upload_attributes': '/api/v1/safe/computers/attributes/',
         'upload_faults': '/api/v1/safe/computers/faults/',
         'upload_software': '/api/v1/safe/computers/software/',
-        'upload_devices_changes': '/api/v1/safe/computers/devices/changes/',
         'upload_sync': '/api/v1/safe/synchronizations/',
         'upload_sync_availability': '/manager/v1/public/synchronizations/availability/',
         # Label & Info API
@@ -157,7 +123,6 @@ class MigasApiClient:
         keys=None,
         upload_files=None,
         exit_on_error=False,
-        raise_for_status=False,
         debug=None,
         method='POST',
     ):
@@ -170,7 +135,6 @@ class MigasApiClient:
             keys: Optional dictionary of public/private key file paths.
             upload_files: Optional files dictionary for multipart upload.
             exit_on_error: Legacy parameter passed to UrlRequest.
-            raise_for_status: If True, convert error dictionaries to MigasApiError exceptions.
             debug: Optional debug flag override.
             method: HTTP method ('POST', 'GET', etc.).
 
@@ -181,7 +145,7 @@ class MigasApiClient:
         target_url = self.endpoint(url_key)
         is_debug = self.debug if debug is None else debug
 
-        response = self.transport.run(
+        return self.transport.run(
             url=target_url,
             data=data or {},
             debug=is_debug,
@@ -191,32 +155,6 @@ class MigasApiClient:
             upload_files=upload_files,
             method=method,
         )
-
-        if raise_for_status and isinstance(response, dict) and 'error' in response:
-            self._raise_error(response['error'])
-
-        return response
-
-    @staticmethod
-    def _raise_error(error_data):
-        """Map error dictionary to domain exceptions."""
-        if isinstance(error_data, dict):
-            info = error_data.get('info', 'Unknown API error')
-            code = error_data.get('code')
-        else:
-            info = str(error_data)
-            code = None
-
-        if code == requests.codes.not_found:
-            raise MigasApiNotFoundError(info, code=code)
-        if code in (requests.codes.unauthorized, requests.codes.forbidden):
-            raise MigasApiUnauthorizedError(info, code=code)
-        if code in (errno.ECONNREFUSED, errno.ETIMEDOUT):
-            raise MigasApiConnectionError(info, code=code)
-        if code == errno.EBADMSG:
-            raise MigasApiSecurityError(info, code=code)
-
-        raise MigasApiError(info, code=code)
 
     # ----------------------------------------------------------------------
     # Core & Authentication API
@@ -310,10 +248,6 @@ class MigasApiClient:
     def upload_software(self, software_data, exit_on_error=True):
         """Upload software packages inventory and changes."""
         return self.call('upload_software', data=software_data, exit_on_error=exit_on_error)
-
-    def upload_devices_changes(self, devices_data, exit_on_error=True):
-        """Upload detected changes in hardware devices (e.g. printers)."""
-        return self.call('upload_devices_changes', data=devices_data, exit_on_error=exit_on_error)
 
     def upload_sync(self, sync_data, exit_on_error=True):
         """Upload final synchronization summary."""

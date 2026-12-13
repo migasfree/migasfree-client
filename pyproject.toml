@@ -69,10 +69,6 @@ include = [
 version = {attr = "migasfree_client.__version__"}
 
 [tool.setuptools.data-files]
-"share/icons/hicolor/scalable/apps" = [
-    "icons/scalable/migasfree.svg",
-    "icons/scalable/migasfree-server-network.svg",
-]
 "share/doc/migasfree-client" = [
     "AUTHORS",
     "INSTALL",

@@ -15,7 +15,6 @@
 
 import contextlib
 import errno
-import json
 import logging
 import os
 import sys
@@ -23,7 +22,6 @@ import uuid
 
 from .. import settings
 from .data import get_config, remove_commented_lines
-from .fs import read_file
 from .process import timeout_execute
 from .system import get_distro_project, get_hostname, is_windows
 
@@ -274,31 +272,3 @@ def get_mfc_release():
     from .. import __version__
 
     return __version__
-
-
-def get_trait(prefix, key=None, state='after'):
-    if state not in ['before', 'after']:
-        return None
-
-    data = json.loads(read_file(settings.TRAITS_FILE))
-    data = data[state]
-
-    if prefix:
-        ret = list(filter(lambda item: item['prefix'] == prefix, data))
-        if key:
-            ret = [item.get(key) for item in ret]
-        if len(ret) == 1:
-            return ret[0]
-
-        return ret
-
-    return None
-
-
-def trait_value_exists(prefix, value, state='after'):
-    result = get_trait(prefix, 'value', state)
-
-    if isinstance(result, list):
-        return value in result
-
-    return result == value

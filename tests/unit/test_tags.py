@@ -184,6 +184,37 @@ class TestMigasFreeTags(unittest.TestCase):
             mock_apply.assert_called_once()
             mock_lock.assert_called_once()
 
+    @patch('sys.exit')
+    @patch('migasfree_client.cli.tags.MigasFreeTags._init_command')
+    def test_run_set_tags_executes_inside_lock(self, mock_init, mock_exit):
+        """Test set_tags runs inside lock_file_context before _apply_rules"""
+        events = []
+
+        class RecordingLock:
+            def __init__(self, *_args):
+                pass
+
+            def __enter__(self):
+                events.append('lock_enter')
+
+            def __exit__(self, *_args):
+                events.append('lock_exit')
+
+        args = MagicMock()
+        args.set = ['T1-V1']
+        args.get = False
+        args.communicate = None
+        args.cmd = 'tags'
+
+        with patch('migasfree_client.cli.tags.lock_file_context', RecordingLock), patch.object(
+            self.tags,
+            'set_tags',
+            side_effect=lambda: events.append('set_tags') or {'remove': [], 'preinstall': [], 'install': []},
+        ), patch.object(self.tags, '_apply_rules', side_effect=lambda _r: events.append('apply_rules')):
+            self.tags.run(args)
+
+        self.assertEqual(events, ['lock_enter', 'set_tags', 'apply_rules', 'lock_exit'])
+
     def test_set_tags_success(self):
         """Test set_tags successful flow"""
         self.tags._tags = ['T1-V1']

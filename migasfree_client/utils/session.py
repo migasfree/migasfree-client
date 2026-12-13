@@ -21,8 +21,7 @@ import sys
 
 from rich import print as rprint
 
-from .process import demote
-from .system import get_user_info, is_linux, is_windows
+from .system import get_user_info, is_windows
 
 _ = gettext.gettext
 logger = logging.getLogger('migasfree_client')
@@ -182,50 +181,6 @@ def get_user_display_graphic(pid):
         pass
 
     return ':0.0'  # Default display
-
-
-def is_xsession():
-    return os.environ.get('DISPLAY') is not None
-
-
-def get_current_user():
-    """
-    string get_current_user(void)
-    returns a string in format 'name~fullname'
-    """
-    _graphic_pid, _ = get_graphic_pid()
-    _graphic_user = os.environ.get('USER') if not _graphic_pid else get_graphic_user(_graphic_pid)
-
-    _info = get_user_info(_graphic_user)
-    _fullname = '' if not _info else _info['fullname']
-
-    return f'{_graphic_user}~{_fullname}'
-
-
-def execute_as_user(args):
-    # http://stackoverflow.com/questions/1770209/run-child-processes-as-different-user-from-a-long-running-process
-    user_name, _ = get_current_user().split('~', 1)
-    user_info = get_user_info(user_name)
-    if not isinstance(user_info, dict):
-        logger.warning('Cannot execute %s as unknown user: %s', args, user_name)
-        return
-
-    env = os.environ.copy()
-    if user_info.get('home'):
-        env['HOME'] = user_info['home']
-        env['PWD'] = user_info['home']
-    if user_info.get('name'):
-        env['LOGNAME'] = user_info['name']
-        env['USER'] = user_info['name']
-
-    if is_linux():
-        process = subprocess.Popen(
-            args, preexec_fn=demote(user_info.get('uid'), user_info.get('gid')), cwd=user_info.get('home'), env=env
-        )
-    else:
-        process = subprocess.Popen(args, cwd=user_info.get('home'), env=env)
-
-    process.wait()
 
 
 def query_yes_no(question, default='yes'):

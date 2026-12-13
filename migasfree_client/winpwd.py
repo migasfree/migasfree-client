@@ -31,7 +31,6 @@ The returned structure mimics pwd.struct_passwd:
 
 import os
 
-import win32api
 import win32net
 import win32security
 
@@ -218,43 +217,3 @@ def getpwnam(name):
         pw_dir=pw_dir,
         pw_shell=pw_shell,
     )
-
-
-def getpwall():
-    """
-    Return a list of all available password database entries.
-
-    Returns:
-        list: List of struct_passwd objects for all local users.
-    """
-    users = []
-    resume_handle = 0
-
-    try:
-        while True:
-            user_list, _total, resume_handle = win32net.NetUserEnum(
-                None,  # Server name (None = local)
-                0,  # Level (0 = basic info)
-                0,  # Filter (0 = all users)
-                resume_handle,  # Resume handle
-            )
-
-            for user_info in user_list:
-                try:
-                    username = user_info['name']
-                    users.append(getpwnam(username))
-                except (KeyError, Exception):
-                    # Skip users that can't be fully resolved
-                    pass
-
-            if resume_handle == 0:
-                break
-    except win32net.error:
-        # If NetUserEnum fails, return at least the current user
-        try:
-            current_user = win32api.GetUserName()
-            users.append(getpwnam(current_user))
-        except Exception:
-            pass
-
-    return users

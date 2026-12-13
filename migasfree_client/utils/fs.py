@@ -26,7 +26,6 @@ import tempfile
 
 import magic
 
-from .data import compare_lists
 from .system import is_linux, is_windows
 
 logger = logging.getLogger('migasfree_client')
@@ -204,27 +203,6 @@ def write_file_if_changed(filename, content):
             pass
 
     return write_file(filename, content)
-
-
-def remove_file(archive):
-    if os.path.isfile(archive):
-        os.remove(archive)
-
-
-def compare_files(a, b):
-    """
-    list compare_files(a, b)
-    returns ordered diff list
-    """
-    if not os.path.isfile(a) or not os.path.isfile(b):
-        return None
-
-    with open(a, encoding='utf-8') as f:
-        _list_a = f.readlines()
-    with open(b, encoding='utf-8') as f:
-        _list_b = f.readlines()
-
-    return compare_lists(_list_a, _list_b)
 
 
 def md5sum(archive, chunk_size=CHUNK_SIZE):
