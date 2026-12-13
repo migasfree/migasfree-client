@@ -13,6 +13,7 @@
 # You should have received a copy of the GNU General Public License
 # along with this program. If not, see <http://www.gnu.org/licenses/>.
 
+import contextlib
 import errno
 import gettext
 import json
@@ -20,7 +21,6 @@ import logging
 import os
 import ssl
 import sys
-import tempfile
 
 import requests
 from requests.adapters import HTTPAdapter
@@ -33,7 +33,7 @@ from requests_toolbelt import MultipartEncoder
 
 from .secure import CryptographicError, unwrap, wrap
 from .settings import TMP_PATH
-from .utils import build_magic, get_mfc_release, read_file, redact_sensitive_data, write_file
+from .utils import build_magic, get_mfc_release, redact_sensitive_data, write_file
 
 __author__ = 'Jose Antonio Chavarría'
 __license__ = 'GPLv3'
@@ -133,9 +133,9 @@ class UrlRequest:
         self._private_key = keys.get('private')
         self._public_key = keys.get('public')
 
-        # Initialize session with exponential backoff retry
+        # Initialize session with exponential backoff retry for idempotent methods only
         self.session = requests.Session()
-        methods = frozenset(['HEAD', 'GET', 'PUT', 'DELETE', 'OPTIONS', 'TRACE', 'POST'])
+        methods = frozenset(['HEAD', 'GET', 'PUT', 'DELETE', 'OPTIONS', 'TRACE'])
         retry_kwargs = {
             'total': 5,
             'backoff_factor': 1,
@@ -280,6 +280,7 @@ class UrlRequest:
         prev_exit_on_error = self._exit_on_error
         prev_private_key = self._private_key
         prev_public_key = self._public_key
+        opened_handles = []
         try:
             self._debug = debug
             self._exit_on_error = exit_on_error
@@ -303,7 +304,7 @@ class UrlRequest:
                 headers['content-type'] = 'application/json'
 
             if upload_files:
-                data, headers = self._prepare_upload_files(upload_files, data, safe, headers)
+                data, headers, opened_handles = self._prepare_upload_files(upload_files, data, safe, headers)
 
             url = url if url.endswith('/') else url + '/'
 
@@ -331,43 +332,45 @@ class UrlRequest:
 
             return self._evaluate_response(json_response, safe)
         finally:
+            self._close_handles(opened_handles)
             self._debug = prev_debug
             self._exit_on_error = prev_exit_on_error
             self._private_key = prev_private_key
             self._public_key = prev_public_key
 
+    @staticmethod
+    def _close_handles(handles):
+        for handle in handles:
+            with contextlib.suppress(OSError):
+                handle.close()
+
     def _prepare_upload_files(self, upload_files, data, safe, headers):
-        """Prepare files for multipart upload."""
+        """Prepare files for multipart upload using streaming file handles."""
         my_magic = build_magic()
         files = []
+        opened_handles = []
 
-        for _file in upload_files:
-            content = read_file(_file)
-            header = content[0:1023]
-            if isinstance(header, str):
-                header = header.encode('utf-8')
-            tmp_file = None
-            try:
-                with tempfile.NamedTemporaryFile(mode='wb', delete=False) as f_tmp:
-                    tmp_file = f_tmp.name
-                    f_tmp.write(header)  # only header
-                mime = my_magic.file(tmp_file)
-            finally:
-                if tmp_file and os.path.exists(tmp_file):
-                    os.remove(tmp_file)
-            files.append(('file', (_file, content, mime)))
+        try:
+            for _file in upload_files:
+                mime = my_magic.file(_file)
+                handle = open(_file, 'rb')  # noqa: SIM115
+                opened_handles.append(handle)
+                files.append(('file', (_file, handle, mime)))
+        except Exception:
+            self._close_handles(opened_handles)
+            raise
 
-        logger.debug('URL upload files: %s', files)
+        logger.debug('URL upload files: %s', [(name, mime) for _, (name, _, mime) in files])
 
         if safe:
             data = json.loads(data)
 
-        fields = data
+        fields = dict(data) if isinstance(data, dict) else data
         fields.update(dict(files))
         data = MultipartEncoder(fields=fields)
         headers['content-type'] = data.content_type
 
-        return data, headers
+        return data, headers, opened_handles
 
     def _process_simple_response(self, req, download):
         """Process response from run_simple request.

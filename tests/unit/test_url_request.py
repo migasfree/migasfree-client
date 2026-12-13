@@ -81,17 +81,18 @@ class TestUrlRequestInitialization:
         adapter = url_req.session.get_adapter('https://')
         assert adapter.verify_hostname is False
 
-    def test_init_retries_include_post(self):
-        """Test that retries are configured to include POST method"""
+    def test_init_retries_exclude_post(self):
+        """Test that retries are configured for idempotent methods only (POST excluded)"""
         url_req = UrlRequest()
         adapter = url_req.session.get_adapter('https://')
         retries = adapter.max_retries
         allowed = getattr(retries, 'allowed_methods', getattr(retries, 'method_whitelist', None))
         assert allowed is not None
-        assert 'POST' in allowed
-        # Verify 500, 502, 503, 504 trigger retries on POST
+        assert 'POST' not in allowed
+        assert 'GET' in allowed
         for code in (500, 502, 503, 504):
-            assert retries.is_retry('POST', code, has_retry_after=False) is True
+            assert retries.is_retry('POST', code, has_retry_after=False) is False
+            assert retries.is_retry('GET', code, has_retry_after=False) is True
         url_req.close()
 
     def test_init_retries_legacy_compatibility(self, monkeypatch):
@@ -107,7 +108,8 @@ class TestUrlRequestInitialization:
         monkeypatch.setattr('migasfree_client.url_request.Retry', DummyRetry)
         url_req = UrlRequest()
         assert 'method_whitelist' in called_kwargs
-        assert 'POST' in called_kwargs['method_whitelist']
+        assert 'POST' not in called_kwargs['method_whitelist']
+        assert 'GET' in called_kwargs['method_whitelist']
         url_req.close()
 
 
@@ -370,17 +372,13 @@ class TestFileUpload:
     """Tests for file upload functionality"""
 
     @responses.activate
-    @patch('migasfree_client.url_request.read_file')
     @patch('migasfree_client.url_request.build_magic')
-    @patch('migasfree_client.url_request.write_file')
-    @patch('os.remove')
-    def test_run_with_file_upload(self, mock_remove, mock_write, mock_magic, mock_read):
-        """Test request with file upload"""
+    def test_run_with_file_upload_streams_and_closes_handle(self, mock_magic, tmp_path):
+        """Test file upload streams via open(..., 'rb') without loading full file with read_file and closes handle"""
         url = 'http://example.com/api/upload'
-        file_path = '/tmp/test_file.txt'
-        file_content = b'file content here'
+        test_file = tmp_path / 'test_file.txt'
+        test_file.write_bytes(b'file content here')
 
-        mock_read.return_value = file_content
         mock_magic_instance = MagicMock()
         mock_magic_instance.file.return_value = 'text/plain'
         mock_magic.return_value = mock_magic_instance
@@ -388,12 +386,51 @@ class TestFileUpload:
         responses.add(responses.POST, url + '/', json={'uploaded': True}, status=200)
 
         url_req = UrlRequest()
-        # Must pass data as dict for file upload to work with update()
-        result = url_req.run(url, data={}, upload_files=[file_path], safe=False, exit_on_error=False)
+        opened = []
+        orig_open = open
 
-        # Verify file was read
-        mock_read.assert_called_once_with(file_path)
+        def tracking_open(path, mode='r', *args, **kwargs):
+            handle = orig_open(path, mode, *args, **kwargs)
+            if str(path) == str(test_file) and 'b' in mode:
+                opened.append(handle)
+            return handle
+
+        with patch('builtins.open', side_effect=tracking_open):
+            result = url_req.run(url, data={}, upload_files=[str(test_file)], safe=False, exit_on_error=False)
+
         assert result == {'uploaded': True}
+        assert len(opened) == 1
+        assert opened[0].closed is True
+        mock_magic_instance.file.assert_called_once_with(str(test_file))
+        body = responses.calls[0].request.body
+        assert b'file content here' in (body.to_string() if hasattr(body, 'to_string') else body)
+
+    @patch('migasfree_client.url_request.build_magic')
+    def test_prepare_upload_files_closes_opened_handles_on_error(self, mock_magic, tmp_path):
+        """Test _prepare_upload_files closes already-opened handles if a subsequent file fails"""
+        file1 = tmp_path / 'a.bin'
+        file1.write_bytes(b'abc')
+        missing = tmp_path / 'missing.bin'
+
+        mock_magic_instance = MagicMock()
+        mock_magic_instance.file.side_effect = ['application/octet-stream', FileNotFoundError('missing')]
+        mock_magic.return_value = mock_magic_instance
+
+        url_req = UrlRequest()
+        opened = []
+        orig_open = open
+
+        def tracking_open(path, mode='r', *args, **kwargs):
+            handle = orig_open(path, mode, *args, **kwargs)
+            if str(path) == str(file1) and 'b' in mode:
+                opened.append(handle)
+            return handle
+
+        with patch('builtins.open', side_effect=tracking_open), pytest.raises(FileNotFoundError):
+            url_req._prepare_upload_files([str(file1), str(missing)], {}, False, {})
+
+        assert len(opened) == 1
+        assert opened[0].closed is True
 
 
 class TestResponseProcessing:
