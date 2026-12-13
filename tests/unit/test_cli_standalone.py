@@ -127,9 +127,7 @@ class TestCliSubcommands:
     @patch('sys.exit', side_effect=SystemExit)
     @patch('shutil.rmtree')
     def test_remove_keys_run_error(self, mock_rmtree, mock_exit):
-        import shutil
-
-        mock_rmtree.side_effect = shutil.Error()
+        mock_rmtree.side_effect = PermissionError('Permission denied')
         cmd = MigasFreeRemoveKeys()
         cmd.console = MagicMock()
         cmd._check_user_is_root = MagicMock()
@@ -137,12 +135,35 @@ class TestCliSubcommands:
 
         args = MagicMock()
         args.all = False
-        args.debug = False
+        args.debug = True
         args.quiet = False
+        args.json = False
 
-        with pytest.raises(SystemExit):
-            cmd.run(args)
+        with patch('migasfree_client.command.set_debug_log_level') as mock_set_debug:
+            with pytest.raises(SystemExit):
+                cmd.run(args)
+            mock_set_debug.assert_called_once()
+        assert cmd._debug is True
         mock_exit.assert_called_once_with(errno.EPERM)
+
+    @patch('sys.exit', side_effect=SystemExit)
+    @patch('migasfree_client.cli.network.get_network_info')
+    def test_network_run_quiet(self, mock_get_net, mock_exit):
+        mock_get_net.return_value = {'net': '192.168.1.0', 'netmask': '255.255.255.0', 'ip': '192.168.1.50'}
+        cmd = MigasFreeNetwork()
+        cmd.console = MagicMock()
+
+        args = MagicMock()
+        args.json = False
+        args.quiet = True
+        args.debug = True
+
+        with patch('migasfree_client.command.set_debug_log_level') as mock_set_debug:
+            with pytest.raises(SystemExit):
+                cmd.run(args)
+            mock_set_debug.assert_called_once()
+        cmd.console.print.assert_not_called()
+        mock_exit.assert_called_once_with(ALL_OK)
 
     @patch('sys.exit', side_effect=SystemExit)
     @patch('migasfree_client.cli.mtls.mtls.import_mtls_certificate')

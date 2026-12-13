@@ -99,6 +99,21 @@ class TestNetworkUtilities:
         result = network.get_interfaces()
         assert result == ['eth0', 'wlan0']
 
+    @patch('migasfree_client.network.get_iface_address')
+    @patch('netifaces.interfaces')
+    def test_get_interfaces_filters_loopback_by_ipv4(self, mock_interfaces, mock_addr):
+        """Test Windows-style loopback adapter with 127.0.0.1 is filtered"""
+        mock_interfaces.return_value = ['{GUID-LOOP}', '{GUID-ETH0}']
+        mock_addr.side_effect = ['127.0.0.1', '192.168.1.50']
+        result = network.get_interfaces()
+        assert result == ['{GUID-ETH0}']
+
+    @patch('migasfree_client.network.get_iface_mask', return_value='')
+    @patch('migasfree_client.network.get_iface_address', return_value='')
+    def test_get_iface_net_and_cidr_empty_address(self, mock_addr, mock_mask):
+        assert network.get_iface_net('eth0') == ''
+        assert network.get_iface_cidr('eth0') == 0
+
     @patch('migasfree_client.network.get_interfaces')
     @patch('migasfree_client.network.get_iface_address')
     def test_get_ifname(self, mock_address, mock_interfaces):
@@ -203,3 +218,12 @@ eth0\tC0A80100\t00000000\t0001\t0\t0\t0\tFFFFFF00\t0\t0\t0
         """Test getting gateway when no default route exists"""
         result = network.get_gateway()
         assert result is None
+
+    @patch(
+        'builtins.open',
+        new_callable=mock_open,
+        read_data='short\neth0\t00000000\t0101A8C0\t0003\n',
+    )
+    def test_get_gateway_skips_short_lines_and_host_endian(self, mock_file):
+        result = network.get_gateway()
+        assert result == '192.168.1.1'

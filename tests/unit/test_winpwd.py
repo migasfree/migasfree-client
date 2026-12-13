@@ -69,17 +69,47 @@ class TestWinPwd(unittest.TestCase):
             else:
                 self.assertEqual(_get_user_home('other'), 'C:\\Users\\other')
 
+    @patch('migasfree_client.winpwd._get_user_sid', return_value='')
+    def test_get_user_home_under_local_system(self, mock_sid):
+        from migasfree_client.winpwd import _get_user_home
+
+        with patch.dict(
+            os.environ,
+            {
+                'USERNAME': 'SYSTEM',
+                'USERPROFILE': 'C:\\Windows\\system32\\config\\systemprofile',
+                'SYSTEMDRIVE': 'C:',
+            },
+        ):
+            self.assertEqual(_get_user_home('alice'), os.path.join('C:\\Users', 'alice'))
+
+    @patch('migasfree_client.winpwd.os.path.expandvars', return_value='D:\\Users\\alice')
+    @patch('migasfree_client.winpwd._get_user_sid', return_value='S-1-5-21-123')
+    def test_get_user_home_from_registry_profile_list(self, mock_sid, mock_expand):
+        from migasfree_client.winpwd import _get_user_home
+
+        mock_winreg = MagicMock()
+        mock_winreg.HKEY_LOCAL_MACHINE = 1
+        mock_winreg.QueryValueEx.return_value = ('%SYSTEMDRIVE%\\Users\\alice', 1)
+
+        with patch.dict(sys.modules, {'winreg': mock_winreg}):
+            result = _get_user_home('alice')
+            self.assertEqual(result, 'D:\\Users\\alice')
+            mock_expand.assert_called_once_with('%SYSTEMDRIVE%\\Users\\alice')
+
     @patch('migasfree_client.winpwd._get_username_from_sid', return_value='testuser')
     @patch('migasfree_client.winpwd.getpwnam')
     def test_getpwuid_sid_string(self, mock_getpwnam, mock_get_username):
         getpwuid('S-1-5-21-XXX')
         mock_getpwnam.assert_called_with('testuser')
 
-    @patch('win32api.GetUserName', return_value='current')
-    @patch('migasfree_client.winpwd.getpwnam')
-    def test_getpwuid_int(self, mock_getpwnam, mock_get_username):
-        getpwuid(1000)
-        mock_getpwnam.assert_called_with('current')
+    def test_getpwuid_int_raises_key_error(self):
+        with self.assertRaises(KeyError):
+            getpwuid(1000)
+
+    def test_getpwuid_empty_raises_key_error(self):
+        with self.assertRaises(KeyError):
+            getpwuid('')
 
     @patch('win32net.NetUserGetInfo')
     @patch('migasfree_client.winpwd._get_user_sid', return_value='S-1-2-3')

@@ -27,7 +27,8 @@ class MigasFreeVersion(MigasFreeCommand):
     CMD = 'migasfree version'
 
     def run(self, args=None):
-        if hasattr(args, 'quiet') and args.quiet:
+        super().run(args, init_command=False, show_config=False)
+        if self._quiet:
             self.console.print(utils.get_mfc_release())
         else:
             self._show_config_options()

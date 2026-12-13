@@ -177,8 +177,6 @@ class Yum(Pms):
             .replace(f'file://{KEYS_PATH}/{server}/repositories.pub', f'file://{repo_key_path}')
             for repo in repositories
         )
-        if not content:
-            return True
 
         return write_file_if_changed(self._repo, content)
 

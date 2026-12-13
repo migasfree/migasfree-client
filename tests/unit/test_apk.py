@@ -95,6 +95,45 @@ lua5.4-libs-5.4.6-r1
         self.assertTrue(self.apk.import_server_key('/tmp/tmpabc123', server='server.example.com'))
         mock_write.assert_called_once_with('/etc/apk/keys/server.example.com.rsa.pub', b'RSA_PUB', mode=0o644)
 
+    def test_create_repos_managed_block_preserves_distro_and_clears_empty(self):
+        import os
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            repo_file = os.path.join(tmpdir, 'repositories')
+            self.apk._repo = repo_file
+            with open(repo_file, 'w', encoding='utf-8') as f:
+                f.write('https://dl-cdn.alpinelinux.org/alpine/v3.20/main\n')
+
+            repos = [{'source_template': '{protocol}://{server}/repo/alpine/v1\n'}]
+            self.assertTrue(self.apk.create_repos('https', 'server.example.com', repos))
+            with open(repo_file, encoding='utf-8') as f:
+                first_content = f.read()
+
+            self.assertIn('https://dl-cdn.alpinelinux.org/alpine/v3.20/main', first_content)
+            self.assertIn('# BEGIN migasfree repositories', first_content)
+            self.assertIn('https://server.example.com/repo/alpine/v1', first_content)
+
+            # Re-running does not duplicate entries
+            self.assertTrue(self.apk.create_repos('https', 'server.example.com', repos))
+            with open(repo_file, encoding='utf-8') as f:
+                second_content = f.read()
+            self.assertEqual(first_content, second_content)
+
+            # Updating repositories replaces the previous migasfree repo line
+            new_repos = [{'source_template': '{protocol}://{server}/repo/alpine/v2\n'}]
+            self.assertTrue(self.apk.create_repos('https', 'server.example.com', new_repos))
+            with open(repo_file, encoding='utf-8') as f:
+                updated_content = f.read()
+            self.assertNotIn('/v1', updated_content)
+            self.assertIn('https://server.example.com/repo/alpine/v2', updated_content)
+
+            # Empty repositories removes managed block while preserving distro repo
+            self.assertTrue(self.apk.create_repos('https', 'server.example.com', []))
+            with open(repo_file, encoding='utf-8') as f:
+                cleared_content = f.read()
+            self.assertEqual(cleared_content, 'https://dl-cdn.alpinelinux.org/alpine/v3.20/main\n')
+
 
 if __name__ == '__main__':
     unittest.main()

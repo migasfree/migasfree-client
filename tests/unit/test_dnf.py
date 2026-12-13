@@ -234,9 +234,10 @@ class TestDnf(unittest.TestCase):
 
     @patch('migasfree_client.pms.yum.write_file_if_changed')
     def test_create_repos_empty(self, mock_write_file):
+        mock_write_file.return_value = True
         result = self.dnf.create_repos('https', 'server.example.com', [])
         self.assertTrue(result)
-        mock_write_file.assert_not_called()
+        mock_write_file.assert_called_once_with(self.dnf._repo, '')
 
     @patch('migasfree_client.pms.yum.write_file_if_changed')
     def test_create_repos(self, mock_write_file):

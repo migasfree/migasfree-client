@@ -87,6 +87,12 @@ i | repo1      | bash         | 5.0       | x86_64
         self.assertTrue(self.zypper.clean_all())
         self.assertEqual(mock_execute.call_count, 2)
 
+    @patch('migasfree_client.pms.yum.execute')
+    def test_get_system_architecture_inherits_yum_rpm(self, mock_execute):
+        mock_execute.return_value = (0, 'x86_64\n', '')
+        self.assertEqual(self.zypper.get_system_architecture(), 'x86_64')
+        mock_execute.assert_called_once_with([self.zypper._pm, '--eval', '%{_arch}'], interactive=False)
+
 
 if __name__ == '__main__':
     unittest.main()

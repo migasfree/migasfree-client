@@ -73,6 +73,20 @@ class TestMigasFreeLabel(unittest.TestCase):
         self.assertIn('UUID-999', printed_panels[0].renderable)
         self.assertIn('helpdesk@example.com', printed_panels[0].renderable)
 
+    def test_show_console_label_includes_port(self):
+        """Test console panel renders port when migas_port is configured"""
+        self.label.migas_protocol = 'https'
+        self.label.migas_server = 'migasfree.example.com'
+        self.label.migas_port = '8443'
+        info = {'search': 'DEV-LABEL', 'uuid': 'UUID-999', 'helpdesk': 'support'}
+
+        self.label._show_console_label(info)
+
+        printed_panels = [
+            call[0][0] for call in self.label.console.print.call_args_list if call[0] and isinstance(call[0][0], Panel)
+        ]
+        self.assertIn('https://migasfree.example.com:8443', printed_panels[0].renderable)
+
     @patch('sys.exit')
     @patch.object(MigasFreeLabel, '_show_label')
     def test_run(self, mock_show, mock_exit):

@@ -207,7 +207,8 @@ class UrlRequest:
         """Build proxy configuration dict if proxy is set."""
         if not self._proxy:
             return None
-        return {'http': self._proxy, 'https': self._proxy}
+        proxy = self._proxy if '://' in self._proxy else f'http://{self._proxy}'
+        return {'http': proxy, 'https': proxy}
 
     def _build_mtls_params(self):
         """Build mTLS certificate and verify parameters."""

@@ -131,18 +131,6 @@ class Zypper(Yum):
 
         return False
 
-    def get_system_architecture(self):
-        """
-        string get_system_architecture(void)
-        """
-
-        cmd = [self._pm, '-q', '--qf', '%{arch}', '-f', '/etc/lsb-release']
-        logger.debug(' '.join(cmd))
-
-        _ret, _arch, _ = execute(cmd, interactive=False)
-
-        return _arch.strip() if _ret == ALL_OK else ''
-
     def available_packages(self):
         """
         list available_packages(void)

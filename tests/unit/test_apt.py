@@ -312,12 +312,26 @@ class TestApt(unittest.TestCase):
         result = self.apt.available_packages()
         self.assertEqual(result, [])
 
+    @patch('os.remove')
+    @patch('os.path.isfile', return_value=True)
     @patch('migasfree_client.pms.apt.write_file_if_changed')
     @patch('migasfree_client.pms.apt.execute')
-    def test_create_repos_empty(self, mock_execute, mock_write_file):
+    def test_create_repos_empty(self, mock_execute, mock_write_file, mock_isfile, mock_remove):
         result = self.apt.create_repos('https', 'server.example.com', [])
         self.assertTrue(result)
         mock_write_file.assert_not_called()
+        mock_execute.assert_not_called()
+        mock_remove.assert_any_call(os.path.join(self.apt._repo_dir, self.apt._repo_list))
+        mock_remove.assert_any_call(os.path.join(self.apt._repo_dir, self.apt._repo_sources))
+
+    @patch('os.remove')
+    @patch('os.path.isfile', return_value=False)
+    @patch('migasfree_client.pms.apt.write_file_if_changed')
+    def test_create_repos_empty_no_existing_files(self, mock_write_file, mock_isfile, mock_remove):
+        result = self.apt.create_repos('https', 'server.example.com', [])
+        self.assertTrue(result)
+        mock_write_file.assert_not_called()
+        mock_remove.assert_not_called()
 
     @patch('os.remove')
     @patch('os.path.isfile')

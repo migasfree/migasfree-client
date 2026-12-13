@@ -58,8 +58,11 @@ class MigasFreeConf(MigasFreeCommand):
 
         if not to_write:
             if getattr(args, 'json', False):
+                server_display = (
+                    f'{self.migas_server}:{self.migas_port}' if getattr(self, 'migas_port', '') else self.migas_server
+                )
                 ret = {
-                    'server': self.migas_server,
+                    'server': server_display,
                     'project': self.migas_project,
                     'computer_name': self.migas_computer_name,
                     'user': utils.get_graphic_user(None),
@@ -111,7 +114,7 @@ class MigasFreeConf(MigasFreeCommand):
         elif key in ('Package_Proxy_Cache', 'Proxy'):
             if not value:
                 return True  # Empty to disable
-            match = re.match(r'^([^:]+):(\d+)$', value)
+            match = re.match(r'^(?:https?://)?([^:/\s]+):(\d+)/?$', value)
             if not match:
                 return False
             port = int(match.group(2))
@@ -130,62 +133,72 @@ class MigasFreeConf(MigasFreeCommand):
         with open(conf_file, encoding='utf-8') as fh:
             content = fh.read()
 
-        # Build regex for active key (allowing empty value after = with .*)
-        _pat = r'^((?![ \t]*#)[ \t]*' + re.escape(key) + r'[ \t]*=[ \t]*)(.*)$'
-        # Build regex for commented key
-        _comment_pat = r'^([ \t]*#[ \t]*' + re.escape(key) + r'[ \t]*=.*)$'
+        lines = content.splitlines(keepends=True)
+        section_header_pat = re.compile(r'^[ \t]*\[([^\]]+)\][ \t]*(?:\r?\n)?$')
+        target_section = section.lower()
+
+        section_start = None
+        section_end = len(lines)
+        for idx, line in enumerate(lines):
+            header_match = section_header_pat.match(line)
+            if header_match:
+                if section_start is not None:
+                    section_end = idx
+                    break
+                if header_match.group(1).strip().lower() == target_section:
+                    section_start = idx
+
+        active_pat = re.compile(
+            r'^((?![ \t]*#)[ \t]*' + re.escape(key) + r'[ \t]*=[ \t]*)(.*?)(\r?\n)?$',
+            re.IGNORECASE,
+        )
+        comment_pat = re.compile(
+            r'^([ \t]*#[ \t]*' + re.escape(key) + r'[ \t]*=.*?)(\r?\n)?$',
+            re.IGNORECASE,
+        )
 
         if value == '':
-            if re.search(_pat, content, re.IGNORECASE | re.MULTILINE):
-                # Comment out the active key
-                new_content = re.sub(
-                    _pat,
-                    r'# \1\2',
-                    content,
-                    count=1,
-                    flags=re.IGNORECASE | re.MULTILINE,
-                )
-            else:
+            if section_start is None:
                 return
-        else:
-            # Format boolean correctly if choices was true/false
-            if str(value).lower() == 'true':
-                value = 'True'
-            elif str(value).lower() == 'false':
-                value = 'False'
+            for idx in range(section_start + 1, section_end):
+                match = active_pat.match(lines[idx])
+                if match:
+                    newline = match.group(3) or ''
+                    lines[idx] = f'# {match.group(1)}{match.group(2)}{newline}'
+                    utils.write_file(conf_file, ''.join(lines))
+                    return
+            return
 
-            if re.search(_pat, content, re.IGNORECASE | re.MULTILINE):
-                # Replace existing active value
-                new_content = re.sub(
-                    _pat,
-                    lambda m: f'{m.group(1)}{value}',
-                    content,
-                    count=1,
-                    flags=re.IGNORECASE | re.MULTILINE,
-                )
-            elif re.search(_comment_pat, content, re.IGNORECASE | re.MULTILINE):
-                # Key is commented out, insert active key right below it
-                new_content = re.sub(
-                    _comment_pat,
-                    r'\1' + f'\n{key} = {value}',
-                    content,
-                    count=1,
-                    flags=re.IGNORECASE | re.MULTILINE,
-                )
-            else:
-                # Key not found, append to section
-                # Find the section and append
-                section_pat = r'(\[' + re.escape(section) + r'\])'
-                if re.search(section_pat, content, re.IGNORECASE):
-                    new_content = re.sub(
-                        section_pat,
-                        f'\\1\n{key} = {value}',
-                        content,
-                        count=1,
-                        flags=re.IGNORECASE,
-                    )
-                else:
-                    # Section not found, append everything to end
-                    new_content = content + f'\n[{section}]\n{key} = {value}\n'
+        if str(value).lower() == 'true':
+            value = 'True'
+        elif str(value).lower() == 'false':
+            value = 'False'
 
+        if section_start is not None:
+            for idx in range(section_start + 1, section_end):
+                match = active_pat.match(lines[idx])
+                if match:
+                    newline = match.group(3) or ''
+                    lines[idx] = f'{match.group(1)}{value}{newline}'
+                    utils.write_file(conf_file, ''.join(lines))
+                    return
+
+            for idx in range(section_start + 1, section_end):
+                match = comment_pat.match(lines[idx])
+                if match:
+                    newline = match.group(2) or '\n'
+                    if not match.group(2):
+                        lines[idx] = f'{match.group(1)}{newline}'
+                    lines.insert(idx + 1, f'{key} = {value}{newline}')
+                    utils.write_file(conf_file, ''.join(lines))
+                    return
+
+            if not lines[section_start].endswith(('\n', '\r')):
+                lines[section_start] += '\n'
+            lines.insert(section_start + 1, f'{key} = {value}\n')
+            utils.write_file(conf_file, ''.join(lines))
+            return
+
+        prefix = '' if (not content or content.endswith(('\n', '\r'))) else '\n'
+        new_content = f'{content}{prefix}\n[{section}]\n{key} = {value}\n'
         utils.write_file(conf_file, new_content)

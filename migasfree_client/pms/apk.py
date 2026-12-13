@@ -17,7 +17,7 @@ import logging
 import os
 import re
 
-from ..utils import ALL_OK, execute, read_file, sanitize_path, write_file
+from ..utils import ALL_OK, execute, read_file, sanitize_path, write_file, write_file_if_changed
 from .pms import Pms, invalidate_installed_cache
 
 __author__ = 'Jose Antonio Chavarría'
@@ -187,30 +187,60 @@ class Apk(Pms):
 
         return sorted(_result)
 
+    _BEGIN_MARKER = '# BEGIN migasfree repositories'
+    _END_MARKER = '# END migasfree repositories'
+
     def create_repos(self, protocol, server, repositories):
         """
         bool create_repos(string protocol, string server, list repositories)
         """
 
-        current_content = ''
+        current_lines = []
         if os.path.exists(self._repo):
-            with open(self._repo, encoding='utf-8') as f:
-                current_content = f.read()
-
-        new_lines = []
-        for repo in repositories:
-            line = repo.get('source_template').format(protocol=protocol, server=server)
-            if line.strip() not in current_content:
-                new_lines.append(line)
-
-        if new_lines:
             try:
-                with open(self._repo, 'a', encoding='utf-8') as f:
-                    f.write('\n' + '\n'.join(new_lines) + '\n')
+                with open(self._repo, encoding='utf-8') as f:
+                    current_lines = f.read().splitlines()
             except OSError:
                 return False
 
-        return True
+        desired_lines = []
+        for repo in repositories:
+            template = repo.get('source_template', '')
+            if not template:
+                continue
+            formatted = template.format(protocol=protocol, server=server)
+            for item in formatted.splitlines():
+                stripped = item.strip()
+                if stripped and stripped not in desired_lines:
+                    desired_lines.append(stripped)
+
+        desired_set = set(desired_lines)
+        preserved_lines = []
+        in_migasfree_block = False
+        for line in current_lines:
+            stripped = line.strip()
+            if stripped == self._BEGIN_MARKER:
+                in_migasfree_block = True
+                continue
+            if stripped == self._END_MARKER:
+                in_migasfree_block = False
+                continue
+            if in_migasfree_block or stripped in desired_set:
+                continue
+            preserved_lines.append(line)
+
+        while preserved_lines and not preserved_lines[-1].strip():
+            preserved_lines.pop()
+
+        if desired_lines:
+            if preserved_lines:
+                preserved_lines.append('')
+            preserved_lines.append(self._BEGIN_MARKER)
+            preserved_lines.extend(desired_lines)
+            preserved_lines.append(self._END_MARKER)
+
+        new_content = '\n'.join(preserved_lines) + ('\n' if preserved_lines else '')
+        return write_file_if_changed(self._repo, new_content)
 
     @invalidate_installed_cache
     def import_server_key(self, file_key, server=None):

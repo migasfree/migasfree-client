@@ -1024,11 +1024,11 @@ class MigasFreeCommand:
             self._json = False
             settings.JSON_OUTPUT = False
 
-        if hasattr(args, 'debug') and args.debug:
+        if getattr(args, 'debug', False) is True:
             self._debug = True
             set_debug_log_level()
 
-        if hasattr(args, 'quiet') and args.quiet:
+        if getattr(args, 'quiet', False) is True:
             self._quiet = True
 
         if init_command:

@@ -48,10 +48,14 @@ class MigasFreeLabel(MigasFreeCommand):
         server_label = _('SERVER:')
         helpdesk_label = _('HELPDESK:')
         panel_title = _('MIGASFREE LABEL')
+        server_url = f'{self.migas_protocol}://{self.migas_server}'
+        if getattr(self, 'migas_port', ''):
+            server_url = f'{server_url}:{self.migas_port}'
+
         card_content = (
             f'[bold cyan]{project_label}[/bold cyan] {info.get("search")}\n'
             f'[bold cyan]{uuid_label}[/bold cyan]          {info.get("uuid")}\n'
-            f'[bold cyan]{server_label}[/bold cyan]        {self.migas_protocol}://{self.migas_server}\n'
+            f'[bold cyan]{server_label}[/bold cyan]        {server_url}\n'
             f'[bold cyan]{helpdesk_label}[/bold cyan]      {info.get("helpdesk")}'
         )
 

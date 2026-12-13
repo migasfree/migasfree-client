@@ -34,28 +34,27 @@ class MigasFreeRemoveKeys(MigasFreeCommand):
     CMD = 'migasfree remove-keys'
 
     def run(self, args=None):
+        super().run(args, init_command=False, show_config=False)
         self._check_user_is_root()
-        is_all = getattr(args, 'all', False)
-        is_debug = getattr(args, 'debug', False)
-        is_quiet = getattr(args, 'quiet', True)
+        is_all = getattr(args, 'all', False) is True
 
         keys_path = settings.KEYS_PATH if is_all else self._get_keys_path()
 
-        if is_debug:
+        if self._debug:
             logger.debug(_('Trying to remove %s directory') % keys_path)
 
         try:
             shutil.rmtree(keys_path)
-        except shutil.Error:
-            if not is_quiet:
-                self.console.print(_('An error occurred while deleting directory %s') % keys_path)
-            sys.exit(errno.EPERM)
         except FileNotFoundError:
-            if not is_quiet:
+            if not self._quiet:
                 self.console.print(_('No such directory %s') % keys_path)
             sys.exit(errno.EACCES)
+        except (OSError, shutil.Error):
+            if not self._quiet:
+                self.console.print(_('An error occurred while deleting directory %s') % keys_path)
+            sys.exit(errno.EPERM)
 
-        if not is_quiet:
+        if not self._quiet:
             self.console.print(_('Directory %s has been removed') % keys_path)
 
         sys.exit(utils.ALL_OK)

@@ -162,10 +162,8 @@ class Wpt(Pms):
         """
 
         content = ''.join(
-            f'{repo.get("source_template").format(protocol=protocol, server=server)}' for repo in repositories
+            f'{repo.get("source_template", "").format(protocol=protocol, server=server)}' for repo in repositories
         )
-        if not content:
-            return True
 
         return write_file_if_changed(self._repo, content)
 

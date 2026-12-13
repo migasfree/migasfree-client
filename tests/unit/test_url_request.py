@@ -692,3 +692,14 @@ class TestMtlsSupport:
         call_kwargs = mock_request.call_args[1]
         assert 'cert' in call_kwargs
         assert call_kwargs['cert'] is None
+
+    def test_build_proxies_adds_default_scheme_and_preserves_existing(self):
+        assert UrlRequest()._build_proxies() is None
+        assert UrlRequest(proxy='proxy.example.com:3128')._build_proxies() == {
+            'http': 'http://proxy.example.com:3128',
+            'https': 'http://proxy.example.com:3128',
+        }
+        assert UrlRequest(proxy='https://proxy.example.com:8443')._build_proxies() == {
+            'http': 'https://proxy.example.com:8443',
+            'https': 'https://proxy.example.com:8443',
+        }

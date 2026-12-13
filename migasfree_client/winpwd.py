@@ -1,4 +1,4 @@
-# Copyright (c) 2021-2025 Jose Antonio Chavarría <jachavar@gmail.com>
+# Copyright (c) 2021-2026 Jose Antonio Chavarría <jachavar@gmail.com>
 #
 # This program is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
@@ -122,21 +122,42 @@ def _get_user_home(username):
     Returns:
         The home directory path.
     """
+    sid = _get_user_sid(username)
+    if sid and isinstance(sid, str):
+        try:
+            import winreg
+
+            key_path = f'SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\ProfileList\\{sid}'
+            with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, key_path) as key:
+                profile_path, _ = winreg.QueryValueEx(key, 'ProfileImagePath')
+                if profile_path:
+                    return os.path.expandvars(profile_path)
+        except (ImportError, OSError):
+            pass
+
     # For current user, use environment variable
     current_user = os.environ.get('USERNAME', '')
-    if username.lower() == current_user.lower():
-        return os.environ.get('USERPROFILE', '')
+    user_profile = os.environ.get('USERPROFILE', '')
+    if username.lower() == current_user.lower() and user_profile:
+        return user_profile
 
-    # For other users, construct the path
-    users_dir = os.path.dirname(os.environ.get('USERPROFILE', 'C:\\Users'))
+    # Avoid system/service profile folders such as LOCAL SYSTEM's system32\config\systemprofile
+    lower_profile = user_profile.lower()
+    if user_profile and 'system32\\config' not in lower_profile and 'serviceprofiles' not in lower_profile:
+        users_dir = os.path.dirname(user_profile)
+    else:
+        system_drive = os.environ.get('SYSTEMDRIVE', 'C:')
+        users_dir = f'{system_drive}\\Users'
+
     return os.path.join(users_dir, username)
 
 
 def getpwuid(uid):
     """
-    Return the password database entry for the given numeric user ID.
+    Return the password database entry for the given user ID.
 
-    On Windows, the UID is treated as a SID string.
+    On Windows, the UID is a SID string; numeric POSIX UIDs are unsupported
+    and raise KeyError.
 
     Args:
         uid: User ID (SID string on Windows).
@@ -147,18 +168,12 @@ def getpwuid(uid):
     Raises:
         KeyError: If the user is not found.
     """
-    if isinstance(uid, int):
-        # On Windows, we can't look up users by numeric ID
-        # Try to get the current user instead
-        try:
-            username = win32api.GetUserName()
-            return getpwnam(username)
-        except Exception as e:
-            raise KeyError(f'getpwuid(): uid not found: {uid}') from e
+    if not uid or isinstance(uid, int):
+        raise KeyError(f'getpwuid(): uid not found: {uid}')
 
     # Treat uid as SID string
     username = _get_username_from_sid(str(uid))
-    if username is None:
+    if not username:
         raise KeyError(f'getpwuid(): uid not found: {uid}')
 
     return getpwnam(username)

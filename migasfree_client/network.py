@@ -1,4 +1,4 @@
-# Copyright (c) 2011-2025 Jose Antonio Chavarría <jachavar@gmail.com>
+# Copyright (c) 2011-2026 Jose Antonio Chavarría <jachavar@gmail.com>
 #
 # This program is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
@@ -53,8 +53,16 @@ def get_iface_net(iface):
     string get_iface_net(string)
     returns a dotted-quad string
     """
-    iface_address = struct.unpack('=L', socket.inet_aton(get_iface_address(iface)))[0]
-    iface_mask = struct.unpack('=L', socket.inet_aton(get_iface_mask(iface)))[0]
+    addr = get_iface_address(iface)
+    mask = get_iface_mask(iface)
+    if not addr or not mask:
+        return ''
+
+    try:
+        iface_address = struct.unpack('=L', socket.inet_aton(addr))[0]
+        iface_mask = struct.unpack('=L', socket.inet_aton(mask))[0]
+    except OSError:
+        return ''
 
     return socket.inet_ntoa(struct.pack('=L', iface_address & iface_mask))
 
@@ -64,7 +72,15 @@ def get_iface_cidr(iface):
     int get_iface_cidr(string)
     returns an integer number between 0 and 32
     """
-    bin_str = bin(struct.unpack('=L', socket.inet_aton(get_iface_mask(iface)))[0])[2:]
+    mask = get_iface_mask(iface)
+    if not mask:
+        return 0
+
+    try:
+        bin_str = bin(struct.unpack('=L', socket.inet_aton(mask))[0])[2:]
+    except OSError:
+        return 0
+
     cidr = 0
     for c in bin_str:
         if c == '1':
@@ -80,13 +96,20 @@ def get_gateway():
     from http://stackoverflow.com/questions/2761829/
         python-get-default-gateway-for-a-local-interface-ip-address-in-linux
     """
-    with open('/proc/net/route') as fh:
-        for line in fh:
-            fields = line.strip().split()
-            if fields[1] != '00000000' or not int(fields[3], 16) & 2:
-                continue
+    try:
+        with open('/proc/net/route') as fh:
+            for line in fh:
+                fields = line.strip().split()
+                if len(fields) < 4:
+                    continue
+                if fields[1] != '00000000' or not int(fields[3], 16) & 2:
+                    continue
 
-            return socket.inet_ntoa(struct.pack('<L', int(fields[2], 16)))
+                return socket.inet_ntoa(struct.pack('=L', int(fields[2], 16)))
+    except (OSError, ValueError):
+        return None
+
+    return None
 
 
 def get_interfaces():
@@ -94,7 +117,17 @@ def get_interfaces():
     if 'lo' in _interfaces:
         _interfaces.remove('lo')  # loopback interface is not interesting
 
-    return _interfaces
+    result = []
+    for iface in _interfaces:
+        try:
+            addr = get_iface_address(iface)
+        except (KeyError, IndexError, OSError, ValueError):
+            addr = ''
+        if addr.startswith('127.'):
+            continue
+        result.append(iface)
+
+    return result
 
 
 def get_ifname():
@@ -119,10 +152,12 @@ def get_network_info():
     if not _ifname:
         return {}
 
+    net = get_iface_net(_ifname)
+    cidr = get_iface_cidr(_ifname)
     return {
         'ip': get_iface_address(_ifname),
         'netmask': get_iface_mask(_ifname),
-        'net': f'{get_iface_net(_ifname)}/{get_iface_cidr(_ifname)}',
+        'net': f'{net}/{cidr}' if net else '',
     }
 
 

@@ -31,6 +31,7 @@ class MigasFreeImportMtls(MigasFreeCommand):
     CMD = 'migasfree import-mtls'
 
     def run(self, args=None):
+        super().run(args, init_command=False, show_config=False)
         self._check_user_is_root()
         self._show_message(_('Importing mTLS certificate...'))
 

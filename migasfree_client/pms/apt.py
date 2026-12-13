@@ -437,12 +437,19 @@ class Apt(Pms):
                     repos_options.append({'uri': match.group(1), 'options': {'signed-by': key_path}})
 
         content = ''.join(new_content)
-        if not content:
-            return True
-
-        # Choose format by APT version
         list_path = os.path.join(self._repo_dir, self._repo_list)
         sources_path = os.path.join(self._repo_dir, self._repo_sources)
+        if not content:
+            try:
+                for path in (list_path, sources_path):
+                    if os.path.isfile(path):
+                        os.remove(path)
+                return True
+            except OSError as e:
+                logger.error('Error removing repository file: %s', str(e))
+                return False
+
+        # Choose format by APT version
         self._repo = list_path
 
         try:

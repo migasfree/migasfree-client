@@ -1000,6 +1000,19 @@ class TestIdempotency:
                 args, _ = mock_write.call_args
                 assert args[0].endswith('sources.list')
 
+            with patch('migasfree_client.pms.wpt.write_file_if_changed', return_value=True) as mock_write:
+                assert pms.create_repos('http', 'server.com', []) is True
+                mock_write.assert_called_once_with(pms._repo, '')
+
+    def test_pacman_create_repos_empty_clears_file(self):
+        from migasfree_client.pms.pacman import Pacman
+
+        pms = Pacman()
+        pms._include_config = MagicMock()
+        with patch('migasfree_client.pms.pacman.write_file_if_changed', return_value=True) as mock_write:
+            assert pms.create_repos('http', 'server.com', []) is True
+            mock_write.assert_called_once_with(pms._repo, '')
+
 
 class TestGetGraphicPid:
     @patch('migasfree_client.utils.session.is_windows', return_value=False)
