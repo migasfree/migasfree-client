@@ -28,7 +28,7 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v6
         with:
-          python-version: '3.10' # Recommended for cx_Freeze MSI creation
+          python-version: '3.12' # Matches WPT >= 3.12 and current cx_Freeze support
 
       - name: Install dependencies
         run: |
@@ -60,7 +60,7 @@ jobs:
           path: dist
 
       - name: Release MSI
-        uses: softprops/action-gh-release@v1
+        uses: softprops/action-gh-release@v2
         with:
           files: dist/*.msi
         env:
