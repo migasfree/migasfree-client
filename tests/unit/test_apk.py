@@ -13,6 +13,7 @@
 # You should have received a copy of the GNU General Public License
 # along with this program. If not, see <http://www.gnu.org/licenses/>.
 
+import os
 import unittest
 from unittest.mock import patch
 
@@ -93,7 +94,8 @@ lua5.4-libs-5.4.6-r1
     @patch('migasfree_client.pms.apk.read_file', return_value=b'RSA_PUB')
     def test_import_server_key_uses_deterministic_server_name(self, mock_read, mock_write):
         self.assertTrue(self.apk.import_server_key('/tmp/tmpabc123', server='server.example.com'))
-        mock_write.assert_called_once_with('/etc/apk/keys/server.example.com.rsa.pub', b'RSA_PUB', mode=0o644)
+        expected_path = os.path.join('/etc/apk/keys', 'server.example.com.rsa.pub')
+        mock_write.assert_called_once_with(expected_path, b'RSA_PUB', mode=0o644)
 
     def test_create_repos_managed_block_preserves_distro_and_clears_empty(self):
         import os

@@ -333,9 +333,9 @@ class TestSystemFunctions:
         try:
             if hasattr(os, 'geteuid'):
                 delattr(os, 'geteuid')
-            with patch('os.getuid', return_value=0):
+            with patch('os.getuid', return_value=0, create=True):
                 assert utils.is_root_user() is True
-            with patch('os.getuid', return_value=1000):
+            with patch('os.getuid', return_value=1000, create=True):
                 assert utils.is_root_user() is False
         finally:
             if original_geteuid is not None:
@@ -964,6 +964,15 @@ class TestLockFile:
         for path in list(utils.mfc._LOCK_HANDLES.keys()):
             utils.release_lock_file(path)
 
+    @staticmethod
+    def _read_locked_pid(lock_path):
+        if utils.is_windows():
+            fd = utils.mfc._LOCK_HANDLES[os.path.abspath(lock_path)]
+            os.lseek(fd, 0, os.SEEK_SET)
+            return os.read(fd, 64).decode('utf-8').strip()
+        with open(lock_path, encoding='utf-8') as f:
+            return f.read().strip()
+
     def test_acquire_and_release(self):
         """Test acquiring and releasing a lock file"""
         with tempfile.TemporaryDirectory() as tmpdir:
@@ -972,9 +981,7 @@ class TestLockFile:
             assert fd is not None
             assert os.path.exists(lock_path)
 
-            with open(lock_path, encoding='utf-8') as f:
-                content = f.read().strip()
-            assert content == str(os.getpid())
+            assert self._read_locked_pid(lock_path) == str(os.getpid())
             assert os.path.abspath(lock_path) in utils.mfc._LOCK_HANDLES
 
             utils.release_lock_file(lock_path)
@@ -990,8 +997,7 @@ class TestLockFile:
             with lock_file_context('migasfree', lock_path):
                 assert os.path.exists(lock_path)
                 inode_during = os.stat(lock_path).st_ino
-                with open(lock_path, encoding='utf-8') as f:
-                    assert f.read().strip() == str(os.getpid())
+                assert self._read_locked_pid(lock_path) == str(os.getpid())
             assert os.path.exists(lock_path)
             assert os.stat(lock_path).st_ino == inode_during
             with open(lock_path, encoding='utf-8') as f:
@@ -1020,16 +1026,17 @@ class TestLockFile:
 
             fd = utils.check_lock_file('migasfree', lock_path)
             assert fd is not None
-            with open(lock_path, encoding='utf-8') as f:
-                assert f.read().strip() == str(os.getpid())
+            assert self._read_locked_pid(lock_path) == str(os.getpid())
             utils.release_lock_file(lock_path)
 
     def test_lock_collision_exits(self):
         """Test that a collision exits with errno.EPERM and logs warning"""
         with tempfile.TemporaryDirectory() as tmpdir:
             lock_path = os.path.join(tmpdir, 'test.pid')
-            with patch(
-                'fcntl.flock', side_effect=BlockingIOError(errno.EAGAIN, 'Resource temporarily unavailable')
+            mock_fcntl = MagicMock()
+            mock_fcntl.flock.side_effect = BlockingIOError(errno.EAGAIN, 'Resource temporarily unavailable')
+            with patch('migasfree_client.utils.mfc.is_windows', return_value=False), patch.dict(
+                'sys.modules', {'fcntl': mock_fcntl}
             ), patch('migasfree_client.utils.mfc.logger.warning') as mock_log, pytest.raises(SystemExit) as exc_info:
                 utils.check_lock_file('migasfree', lock_path)
 
@@ -1043,8 +1050,10 @@ class TestLockFile:
             with open(lock_path, 'w', encoding='utf-8') as f:
                 f.write('12345\n')
 
-            with patch(
-                'fcntl.flock', side_effect=BlockingIOError(errno.EAGAIN, 'Resource temporarily unavailable')
+            mock_fcntl = MagicMock()
+            mock_fcntl.flock.side_effect = BlockingIOError(errno.EAGAIN, 'Resource temporarily unavailable')
+            with patch('migasfree_client.utils.mfc.is_windows', return_value=False), patch.dict(
+                'sys.modules', {'fcntl': mock_fcntl}
             ), patch('migasfree_client.utils.mfc.logger.warning') as mock_log, pytest.raises(SystemExit) as exc_info:
                 utils.check_lock_file('migasfree', lock_path)
 
@@ -1129,13 +1138,12 @@ def test_execute_verbose_large_stderr_no_deadlock():
     assert len(err) == 131072
 
 
-def test_write_file_bare_relative_filename(monkeypatch):
+def test_write_file_bare_relative_filename(monkeypatch, tmp_path):
     """Test write_file succeeds for a bare filename with no directory component"""
-    with tempfile.TemporaryDirectory() as tmpdir:
-        monkeypatch.chdir(tmpdir)
-        assert utils.write_file('bare.txt', 'hello') is True
-        with open(os.path.join(tmpdir, 'bare.txt'), encoding='utf-8') as f:
-            assert f.read() == 'hello'
+    monkeypatch.chdir(tmp_path)
+    assert utils.write_file('bare.txt', 'hello') is True
+    with open(tmp_path / 'bare.txt', encoding='utf-8') as f:
+        assert f.read() == 'hello'
 
 
 def test_redact_sensitive_data_masks_secrets():

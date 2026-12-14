@@ -9,6 +9,7 @@ import unittest
 from unittest.mock import MagicMock, patch
 
 from migasfree_client.cli.sync import MigasFreeSync
+from migasfree_client.utils import is_windows
 
 
 class TestMigasFreeSync(unittest.TestCase):
@@ -210,10 +211,12 @@ class TestMigasFreeSync(unittest.TestCase):
         with tempfile.TemporaryDirectory() as events_dir:
             p1_dir = os.path.join(events_dir, 'p1')
             os.makedirs(p1_dir)
-            script_path = os.path.join(p1_dir, 'event.sh')
+            script_name = 'event.bat' if is_windows() else 'event.sh'
+            script_path = os.path.join(p1_dir, script_name)
             with open(script_path, 'w') as f:
-                f.write('#!/bin/sh\nexit 0\n')
-            os.chmod(script_path, 0o755)
+                f.write('@echo off\r\nexit /b 0\r\n' if is_windows() else '#!/bin/sh\nexit 0\n')
+            if not is_windows():
+                os.chmod(script_path, 0o755)
 
             with patch('migasfree_client.settings.EVENTS_SYNC_PATH', events_dir), patch(
                 'migasfree_client.utils.read_file', return_value=traits_json

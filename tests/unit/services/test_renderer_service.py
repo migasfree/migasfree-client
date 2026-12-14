@@ -25,6 +25,7 @@ import unittest
 from unittest.mock import MagicMock, patch
 
 from migasfree_client.services.renderer import ConsoleRenderer
+from migasfree_client.utils import is_windows
 
 
 class TestConsoleRenderer(unittest.TestCase):
@@ -74,8 +75,9 @@ class TestConsoleRenderer(unittest.TestCase):
 
     def test_operation_failed_normal_mode(self):
         self.renderer.operation_failed('Something went wrong')
-        self.mock_error_console.print.assert_called_once()
-        self.assertIn('ERROR', self.mock_error_console.print.call_args[0][0])
+        target_console = self.mock_console if is_windows() else self.mock_error_console
+        target_console.print.assert_called_once()
+        self.assertIn('ERROR', target_console.print.call_args[0][0])
 
     @patch('sys.stdout', new_callable=io.StringIO)
     def test_operation_failed_json_mode(self, mock_stdout):
@@ -99,7 +101,8 @@ class TestConsoleRenderer(unittest.TestCase):
                 error_file=err_file,
             )
             renderer.report_error('Test error logged')
-            self.mock_error_console.print.assert_called_once()
+            target_console = self.mock_console if is_windows() else self.mock_error_console
+            target_console.print.assert_called_once()
 
             with open(err_file, encoding='utf-8') as f:
                 content = f.read()

@@ -97,7 +97,9 @@ class TestMtls(unittest.TestCase):
 
         mock_pkcs12.load_key_and_certificates.return_value = (mock_key, mock_cert, [])
 
-        with patch('builtins.open', mock_open(read_data=b'p12data')):
+        with patch('migasfree_client.mtls.is_linux', return_value=True), patch(
+            'builtins.open', mock_open(read_data=b'p12data')
+        ):
             result = mtls._extract_from_p12('file.p12', 'cert.pem', 'key.pem')
 
         self.assertTrue(result['success'])

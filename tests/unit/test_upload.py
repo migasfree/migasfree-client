@@ -1,4 +1,5 @@
 import errno
+import os
 import unittest
 from unittest.mock import MagicMock, patch
 
@@ -176,7 +177,7 @@ class TestMigasFreeUpload(unittest.TestCase):
         ), patch.object(self.upload, 'get_server_info'), patch.object(self.upload, '_upload_set') as mock_upload_set:
             self.upload.run(args)
 
-        self.assertEqual(self.upload._directory, '/tmp/my-pset')
+        self.assertEqual(self.upload._directory, os.path.normpath('/tmp/my-pset/'))
         self.assertEqual(self.upload._url_request._project, 'Windows-11')
         self.assertEqual(self.upload.api.project, 'Windows-11')
         mock_upload_set.assert_called_once()
