@@ -322,6 +322,10 @@ class TestPackagingConsistency:
         assert 'Version:        5.0.0' in rpm_spec
         assert 'Requires:       python3-rich' in rpm_spec
         assert '%setup -n migasfree_client-5.0.0' in rpm_spec
+        assert '%define _unpackaged_files_terminate_build 0' in rpm_spec
+        assert 'python3 setup.py install' in rpm_spec
+        assert 'sh scripts/rpm-install.sh' not in rpm_spec
+        assert '%changelog' in rpm_spec
         assert 'bdist_rpm' not in rpm_spec
 
     def test_setup_msi_includes_critical_runtime_packages_and_mo_helper(self):

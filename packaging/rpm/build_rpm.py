@@ -17,6 +17,7 @@
 
 import argparse
 import configparser
+import datetime
 import glob
 import os
 import re
@@ -24,6 +25,9 @@ import shutil
 import subprocess
 import sys
 import tempfile
+
+_RPM_WEEKDAYS = ('Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun')
+_RPM_MONTHS = ('', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec')
 
 
 def _read_version(project_root):
@@ -66,26 +70,58 @@ def _read_optional_script(project_root, rel_path):
     return '\n'.join(lines).strip()
 
 
+def _read_install_script(project_root, rel_path):
+    """Read RPM install script, separating RPM macro lines from shell commands."""
+    full_path = os.path.join(project_root, rel_path)
+    if not os.path.isfile(full_path):
+        raise FileNotFoundError(f'RPM install script not found: {full_path}')
+
+    macros = []
+    body = []
+    with open(full_path, encoding='utf-8') as f:
+        for line in f.read().splitlines():
+            if line.startswith('#!'):
+                continue
+            stripped = line.lstrip()
+            if stripped.startswith(('%define ', '%global ')):
+                macros.append(stripped)
+            else:
+                body.append(line)
+
+    return macros, '\n'.join(body).strip()
+
+
+def _format_rpm_changelog_date(today=None):
+    """Return an English locale RPM changelog date (e.g. 'Mon Dec 14 2026')."""
+    if today is None:
+        today = datetime.date.today()
+    return f'{_RPM_WEEKDAYS[today.weekday()]} {_RPM_MONTHS[today.month]} {today.day} {today.year}'
+
+
 def generate_spec(project_root, distro, source_tarball):
     """Generate an RPM spec file compatible with Python 3.6 through Python 3.13+."""
     version = _read_version(project_root)
     cfg = _read_distro_config(project_root, distro)
+    install_macros, install_body = _read_install_script(project_root, cfg['install_script'])
     tarball_name = os.path.basename(source_tarball)
     sdist_dir = tarball_name[:-7] if tarball_name.endswith('.tar.gz') else tarball_name
 
-    lines = [
-        'Name:           migasfree-client',
-        f'Version:        {version}',
-        f'Release:        {cfg["release"]}%{{?dist}}',
-        'Summary:        Synchronizes a computer from a migasfree server',
-        'License:        GPL-3.0-or-later',
-        'URL:            https://migasfree.org',
-        f'Source0:        {tarball_name}',
-        'BuildArch:      noarch',
-        'BuildRequires:  python3-devel',
-        'BuildRequires:  python3-setuptools',
-        'BuildRequires:  gettext',
-    ]
+    lines = list(install_macros)
+    lines.extend(
+        [
+            'Name:           migasfree-client',
+            f'Version:        {version}',
+            f'Release:        {cfg["release"]}%{{?dist}}',
+            'Summary:        Synchronizes a computer from a migasfree server',
+            'License:        GPL-3.0-or-later',
+            'URL:            https://migasfree.org',
+            f'Source0:        {tarball_name}',
+            'BuildArch:      noarch',
+            'BuildRequires:  python3-devel',
+            'BuildRequires:  python3-setuptools',
+            'BuildRequires:  gettext',
+        ]
+    )
     for req in cfg['requires']:
         lines.append(f'Requires:       {req}')
 
@@ -103,7 +139,8 @@ def generate_spec(project_root, distro, source_tarball):
             '',
             '%install',
             'rm -rf "%{buildroot}"',
-            f'RPM_BUILD_ROOT="%{{buildroot}}" sh {cfg["install_script"]}',
+            'export RPM_BUILD_ROOT="%{buildroot}"',
+            install_body,
         ]
     )
 
@@ -118,7 +155,15 @@ def generate_spec(project_root, distro, source_tarball):
     lines.extend(['', '%files -f INSTALLED_FILES', '%defattr(-,root,root,-)'])
     if cfg['doc_files']:
         lines.append(f'%doc {cfg["doc_files"]}')
-    lines.append('')
+    lines.extend(
+        [
+            '',
+            '%changelog',
+            f'* {_format_rpm_changelog_date()} Jose Antonio Chavarría <jachavar@gmail.com> - {version}-{cfg["release"]}',
+            '- Automated RPM package build',
+            '',
+        ]
+    )
 
     return '\n'.join(lines)
 
