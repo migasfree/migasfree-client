@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-13 16:53+0100\n"
+"POT-Creation-Date: 2026-12-30 12:33+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -293,70 +293,78 @@ msgid "Return current network information as JSON"
 msgstr ""
 
 #: ../migasfree_client/__main__.py:214
-msgid "Get available applications from catalog"
-msgstr ""
-
-#: ../migasfree_client/__main__.py:215
-msgid "Filter by category ID"
+msgid "View active session information"
 msgstr ""
 
 #: ../migasfree_client/__main__.py:216
-msgid "Return applications as JSON"
-msgstr ""
-
-#: ../migasfree_client/__main__.py:218
-msgid "Get software catalog categories"
+msgid "Return active session information as JSON"
 msgstr ""
 
 #: ../migasfree_client/__main__.py:219
-msgid "Return categories as JSON"
+msgid "Get available applications from catalog"
+msgstr ""
+
+#: ../migasfree_client/__main__.py:220
+msgid "Filter by category ID"
 msgstr ""
 
 #: ../migasfree_client/__main__.py:221
-msgid "Get hardware and logical device information"
+msgid "Return applications as JSON"
+msgstr ""
+
+#: ../migasfree_client/__main__.py:223
+msgid "Get software catalog categories"
 msgstr ""
 
 #: ../migasfree_client/__main__.py:224
-msgid "Get available (unassigned) physical devices"
+msgid "Return categories as JSON"
 msgstr ""
 
 #: ../migasfree_client/__main__.py:226
+msgid "Get hardware and logical device information"
+msgstr ""
+
+#: ../migasfree_client/__main__.py:229
+msgid "Get available (unassigned) physical devices"
+msgstr ""
+
+#: ../migasfree_client/__main__.py:231
 msgid "Get logical device relations"
 msgstr ""
 
-#: ../migasfree_client/__main__.py:227
+#: ../migasfree_client/__main__.py:232
 msgid "Get capabilities by ID"
 msgstr ""
 
-#: ../migasfree_client/__main__.py:228
+#: ../migasfree_client/__main__.py:233
 msgid "Assign logical device to computer"
 msgstr ""
 
-#: ../migasfree_client/__main__.py:230
+#: ../migasfree_client/__main__.py:235
 msgid "Unassign logical device from computer"
 msgstr ""
 
-#: ../migasfree_client/__main__.py:233
+#: ../migasfree_client/__main__.py:238
 msgid "Set default logical device for computer"
 msgstr ""
 
-#: ../migasfree_client/__main__.py:236
+#: ../migasfree_client/__main__.py:241
 msgid "Filter logical relations by device ID"
 msgstr ""
 
-#: ../migasfree_client/__main__.py:238
+#: ../migasfree_client/__main__.py:243
 msgid "Return data as JSON"
 msgstr ""
 
-#: ../migasfree_client/__main__.py:240
+#: ../migasfree_client/__main__.py:245
 msgid "Evaluate script file"
 msgstr ""
 
-#: ../migasfree_client/__main__.py:241
+#: ../migasfree_client/__main__.py:246
 msgid "Script file to execute"
 msgstr ""
 
-#: ../migasfree_client/__main__.py:260
+#: ../migasfree_client/__main__.py:265
 #, python-format
 msgid "%(program)s version: %(version)s"
 msgstr ""
@@ -579,6 +587,38 @@ msgstr ""
 #: ../migasfree_client/cli/search.py:50
 #, python-format
 msgid "Searching: %s ..."
+msgstr ""
+
+#: ../migasfree_client/cli/session.py:64
+msgid "Session Information:"
+msgstr ""
+
+#: ../migasfree_client/cli/session.py:65 ../migasfree_client/cli/upload.py:111
+msgid "User"
+msgstr ""
+
+#: ../migasfree_client/cli/session.py:66
+msgid "Fullname"
+msgstr ""
+
+#: ../migasfree_client/cli/session.py:67
+msgid "UID"
+msgstr ""
+
+#: ../migasfree_client/cli/session.py:68
+msgid "GID"
+msgstr ""
+
+#: ../migasfree_client/cli/session.py:69
+msgid "Home"
+msgstr ""
+
+#: ../migasfree_client/cli/session.py:70
+msgid "Shell"
+msgstr ""
+
+#: ../migasfree_client/cli/session.py:71
+msgid "Display"
 msgstr ""
 
 #: ../migasfree_client/cli/sync.py:105
@@ -1026,10 +1066,6 @@ msgstr ""
 msgid "Store"
 msgstr ""
 
-#: ../migasfree_client/cli/upload.py:111
-msgid "User"
-msgstr ""
-
 #: ../migasfree_client/cli/upload.py:114
 msgid "File"
 msgstr ""
@@ -1438,34 +1474,34 @@ msgstr ""
 msgid "\"%s\" command expired timeout"
 msgstr ""
 
-#: ../migasfree_client/utils/session.py:198
+#: ../migasfree_client/utils/session.py:218
 msgid "yes"
 msgstr ""
 
-#: ../migasfree_client/utils/session.py:198
+#: ../migasfree_client/utils/session.py:218
 msgid "y"
 msgstr ""
 
-#: ../migasfree_client/utils/session.py:198
+#: ../migasfree_client/utils/session.py:218
 msgid "no"
 msgstr ""
 
-#: ../migasfree_client/utils/session.py:198
+#: ../migasfree_client/utils/session.py:218
 msgid "n"
 msgstr ""
 
-#: ../migasfree_client/utils/session.py:200
+#: ../migasfree_client/utils/session.py:220
 msgid "[y/n]"
 msgstr ""
 
-#: ../migasfree_client/utils/session.py:202
+#: ../migasfree_client/utils/session.py:222
 msgid "[Y/n]"
 msgstr ""
 
-#: ../migasfree_client/utils/session.py:204
+#: ../migasfree_client/utils/session.py:224
 msgid "[y/N]"
 msgstr ""
 
-#: ../migasfree_client/utils/session.py:217
+#: ../migasfree_client/utils/session.py:237
 msgid "Please respond with 'yes' or 'no' (or 'y' or 'n')."
 msgstr ""
