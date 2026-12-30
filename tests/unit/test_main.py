@@ -383,6 +383,7 @@ def test_route_all_cli_subcommands():
         (['attributes'], 'migasfree_client.cli.attributes.MigasFreeAttributes.run'),
         (['version'], 'migasfree_client.cli.version.MigasFreeVersion.run'),
         (['network'], 'migasfree_client.cli.network.MigasFreeNetwork.run'),
+        (['session'], 'migasfree_client.cli.session.MigasFreeSession.run'),
         (['remove-keys'], 'migasfree_client.cli.keys.MigasFreeRemoveKeys.run'),
         (['import-mtls', 'cert.tar'], 'migasfree_client.cli.mtls.MigasFreeImportMtls.run'),
         (['conf'], 'migasfree_client.cli.conf.MigasFreeConf.run'),

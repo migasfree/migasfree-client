@@ -52,6 +52,7 @@ from .process import (
     timeout_execute,
 )
 from .session import (
+    get_current_user,
     get_graphic_pid,
     get_graphic_user,
     get_user_display_graphic,
@@ -81,6 +82,7 @@ __all__ = [
     'execute',
     'get_available_classes',
     'get_config',
+    'get_current_user',
     'get_discovered_plugins',
     'get_distro_name',
     'get_distro_project',

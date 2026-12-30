@@ -22,6 +22,7 @@ from migasfree_client.cli.keys import MigasFreeRemoveKeys
 from migasfree_client.cli.mtls import MigasFreeImportMtls
 from migasfree_client.cli.network import MigasFreeNetwork
 from migasfree_client.cli.register import MigasFreeRegister
+from migasfree_client.cli.session import MigasFreeSession
 from migasfree_client.cli.version import MigasFreeVersion
 from migasfree_client.utils import ALL_OK
 
@@ -162,6 +163,73 @@ class TestCliSubcommands:
             with pytest.raises(SystemExit):
                 cmd.run(args)
             mock_set_debug.assert_called_once()
+        cmd.console.print.assert_not_called()
+        mock_exit.assert_called_once_with(ALL_OK)
+
+    @patch('sys.exit', side_effect=SystemExit)
+    @patch('migasfree_client.cli.session.utils.get_user_info')
+    @patch('migasfree_client.cli.session.utils.get_user_display_graphic', return_value=':0')
+    @patch('migasfree_client.cli.session.utils.get_graphic_user', return_value='alice')
+    @patch('migasfree_client.cli.session.utils.get_graphic_pid', return_value=['1234', 'gnome-session'])
+    def test_session_run_json(self, mock_pid, mock_user, mock_display, mock_info, mock_exit):
+        mock_info.return_value = {
+            'name': 'alice',
+            'uid': 1000,
+            'gid': 1000,
+            'fullname': 'Alice Smith',
+            'home': '/home/alice',
+            'shell': '/bin/bash',
+        }
+        cmd = MigasFreeSession()
+        cmd.console = MagicMock()
+
+        args = MagicMock()
+        args.json = True
+        args.quiet = False
+        args.debug = False
+
+        with pytest.raises(SystemExit):
+            cmd.run(args)
+        cmd.console.print.assert_called_once_with(
+            '{"user": "alice", "fullname": "Alice Smith", "uid": 1000, "gid": 1000, '
+            '"home": "/home/alice", "shell": "/bin/bash", "display": ":0"}',
+            soft_wrap=True,
+            markup=False,
+        )
+        mock_exit.assert_called_once_with(ALL_OK)
+
+    @patch('sys.exit', side_effect=SystemExit)
+    @patch('migasfree_client.cli.session.utils.get_user_info', return_value=False)
+    @patch('migasfree_client.cli.session.utils.get_graphic_pid', return_value=[None, None])
+    def test_session_run_no_graphic_fallback_and_plain(self, mock_pid, mock_info, mock_exit):
+        cmd = MigasFreeSession()
+        cmd.console = MagicMock()
+
+        args = MagicMock()
+        args.json = False
+        args.quiet = False
+        args.debug = False
+
+        with patch.dict('os.environ', {'USERNAME': 'winuser'}, clear=True), pytest.raises(SystemExit):
+            cmd.run(args)
+        mock_info.assert_called_once_with('winuser')
+        assert cmd.console.print.call_count == 8
+        mock_exit.assert_called_once_with(ALL_OK)
+
+    @patch('sys.exit', side_effect=SystemExit)
+    @patch('migasfree_client.cli.session.utils.get_user_info', return_value=False)
+    @patch('migasfree_client.cli.session.utils.get_graphic_pid', return_value=[None, None])
+    def test_session_run_quiet(self, mock_pid, mock_info, mock_exit):
+        cmd = MigasFreeSession()
+        cmd.console = MagicMock()
+
+        args = MagicMock()
+        args.json = False
+        args.quiet = True
+        args.debug = False
+
+        with patch.dict('os.environ', {}, clear=True), pytest.raises(SystemExit):
+            cmd.run(args)
         cmd.console.print.assert_not_called()
         mock_exit.assert_called_once_with(ALL_OK)
 

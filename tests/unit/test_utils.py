@@ -626,6 +626,36 @@ class TestGetUserInfo:
             assert utils.get_user_info('ghost_user_xyz') is False
 
 
+class TestGetCurrentUser:
+    """Tests for get_current_user compatibility helper"""
+
+    def test_get_current_user_with_graphic_session(self):
+        with patch('migasfree_client.utils.session.get_graphic_pid', return_value=['1234', 'gnome-session']), patch(
+            'migasfree_client.utils.session.get_graphic_user', return_value='alice'
+        ), patch(
+            'migasfree_client.utils.session.get_user_info',
+            return_value={'name': 'alice', 'fullname': 'Alice Smith'},
+        ):
+            assert utils.get_current_user() == 'alice~Alice Smith'
+
+    def test_get_current_user_no_graphic_session_env_fallback(self):
+        with patch('migasfree_client.utils.session.get_graphic_pid', return_value=[None, None]), patch(
+            'migasfree_client.utils.session.get_user_info', return_value=False
+        ):
+            with patch.dict(os.environ, {'USER': 'bob'}, clear=True):
+                assert utils.get_current_user() == 'bob~'
+            with patch.dict(os.environ, {'USERNAME': 'winbob'}, clear=True):
+                assert utils.get_current_user() == 'winbob~'
+            with patch.dict(os.environ, {}, clear=True):
+                assert utils.get_current_user() == '~'
+
+    def test_get_current_user_graphic_user_none_returns_empty_prefix(self):
+        with patch('migasfree_client.utils.session.get_graphic_pid', return_value=['1234', 'explorer.exe']), patch(
+            'migasfree_client.utils.session.get_graphic_user', return_value=None
+        ), patch('migasfree_client.utils.session.get_user_info', return_value=False):
+            assert utils.get_current_user() == '~'
+
+
 class TestBytesToStrHelper:
     """Tests for _bytes_to_str helper function"""
 

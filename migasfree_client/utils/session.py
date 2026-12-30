@@ -183,6 +183,26 @@ def get_user_display_graphic(pid):
     return ':0.0'  # Default display
 
 
+def get_current_user():
+    """
+    string get_current_user(void)
+    returns a string in format 'name~fullname'
+
+    Deprecated for server-side formulas: use `migasfree session --json` instead.
+    Kept for backwards compatibility with legacy Python formulas (no runtime warning).
+    """
+    graphic_pid, _ = get_graphic_pid()
+    if not graphic_pid:
+        graphic_user = os.environ.get('USER') or os.environ.get('USERNAME') or ''
+    else:
+        graphic_user = get_graphic_user(graphic_pid) or ''
+
+    info = get_user_info(graphic_user)
+    fullname = info.get('fullname', '') if isinstance(info, dict) else ''
+
+    return f'{graphic_user}~{fullname}'
+
+
 def query_yes_no(question, default='yes'):
     """Ask a yes/no question via raw_input() and return their answer.
 

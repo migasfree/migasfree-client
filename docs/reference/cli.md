@@ -26,7 +26,7 @@ For security reasons, these cryptographic keys (located in `/var/migasfree-clien
 **As a result, any CLI command that interacts with the Migasfree Server API MUST be executed with administrative privileges (`root` or `sudo`).**
 
 * **Requires `sudo`**: `sync`, `register`, `install`, `purge`, `apps`, `categories`, `attributes`, `traits`, `tags`, `info`, `label`, `devices`, `upload`, `import-mtls`, `remove-keys`, and `conf` (when modifying settings)
-* **Does NOT require `sudo`**: `search`, `packages`, `version`, `network`, `user-check`, `eval`, and `conf` (read-only)
+* **Does NOT require `sudo`**: `search`, `packages`, `version`, `network`, `session`, `user-check`, `eval`, and `conf` (read-only)
 
 If you attempt to run a command that requires root privileges or server keys without sufficient permissions, the CLI safely aborts (`User has insufficient privileges to execute this command` with `EACCES`, or `Permission denied reading security keys...` with `EPERM`).
 
@@ -725,6 +725,53 @@ migasfree network
 # Get network details in JSON format
 migasfree network --json
 ```
+
+---
+
+### session
+
+Retrieves active desktop/user session information without requiring elevated privileges or server access.
+
+```bash
+migasfree session [options]
+```
+
+**Options:**
+
+| Option         | Description                                       |
+| -------------- | ------------------------------------------------- |
+| `-j`, `--json` | Output session information as structured JSON     |
+
+**JSON fields:**
+
+| Field      | Description                                                                 |
+| ---------- | --------------------------------------------------------------------------- |
+| `user`     | Active graphical login name (falls back to `USER` / `USERNAME`, or `""`)    |
+| `fullname` | Full name from system account database (empty string if unavailable)        |
+| `uid`      | Numeric UID on Linux, SID string on Windows, or `""` if unavailable         |
+| `gid`      | Numeric GID on Linux, or `""` on Windows / if unavailable                   |
+| `home`     | User home directory (empty string if unavailable)                           |
+| `shell`    | User shell / command interpreter (empty string if unavailable)              |
+| `display`  | Graphical `DISPLAY` on Linux, or `""` when no graphical session / Windows   |
+
+**Examples:**
+
+```bash
+# Get active session details (text format)
+migasfree session
+
+# Get active session details in JSON format
+migasfree session --json
+```
+
+---
+
+## Contract for Server-Side Formulas
+
+Server-side attribute and fault formulas executed by `migasfree sync` should consume stable CLI subcommands with `--json` (for example, `migasfree session --json` and `migasfree network --json`) rather than importing internal `migasfree_client.*` Python modules.
+
+> [!NOTE]
+> `migasfree_client.utils.get_current_user()` is **deprecated** for new formulas. It remains available without a runtime warning strictly for backwards compatibility with legacy Python formulas; migrate them to `migasfree session --json` when updating server formulas.
 
 ---
 

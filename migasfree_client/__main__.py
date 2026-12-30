@@ -211,6 +211,11 @@ def parse_args(argv):
         '-j', '--json', action='store_true', help=_('Return current network information as JSON')
     )
 
+    subparser_session = subparsers.add_parser('session', help=_('View active session information'))
+    subparser_session.add_argument(
+        '-j', '--json', action='store_true', help=_('Return active session information as JSON')
+    )
+
     subparser_apps = subparsers.add_parser('apps', help=_('Get available applications from catalog'))
     subparser_apps.add_argument('-c', '--category', action='store', metavar='ID', help=_('Filter by category ID'))
     subparser_apps.add_argument('-j', '--json', action='store_true', help=_('Return applications as JSON'))
@@ -304,6 +309,10 @@ def main(argv=None):
         from migasfree_client.cli.network import MigasFreeNetwork
 
         MigasFreeNetwork().run(args)
+    elif args.cmd == 'session':
+        from migasfree_client.cli.session import MigasFreeSession
+
+        MigasFreeSession().run(args)
     elif args.cmd == 'remove-keys':
         from migasfree_client.cli.keys import MigasFreeRemoveKeys
 
